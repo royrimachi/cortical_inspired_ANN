@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Load biological_blueprint.csv and write sanity heatmaps and feedforward figures.
 
-Outputs (default directory: PartI/plots/):
+Outputs (default directory: brain_data_extraction/plots/):
   - connectivity_heatmap.png         — linear P_density
   - connectivity_log_heatmap.png     — log10(P_density), zeros masked (grey)
   - weight_heatmap.png               — linear mu_weight (magma; grey = no data)
@@ -34,9 +34,9 @@ if str(_SCRIPTS) not in sys.path:
 
 from mock_extraction._common import bin_label  # noqa: E402
 
-_PARTI_ROOT = _SCRIPTS.parent
-_DEFAULT_CSV = _PARTI_ROOT / "data" / "generated" / "prod-run" / "biological_blueprint.csv"
-_DEFAULT_OUT = _PARTI_ROOT / "plots"
+_EXTRACTION_ROOT = _SCRIPTS.parent
+_DEFAULT_CSV = _EXTRACTION_ROOT / "data" / "generated" / "prod-run" / "biological_blueprint.csv"
+_DEFAULT_OUT = _EXTRACTION_ROOT / "plots"
 
 _BAD_COLOR = "#b0b0b0"
 _WEIGHT_CMAP = "magma"

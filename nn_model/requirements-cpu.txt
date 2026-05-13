@@ -1,0 +1,7 @@
+# CPU-only PyTorch (laptops / CI without GPU).
+# pip install -r requirements-cpu.txt
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch>=2.1
+numpy>=1.23
+pandas>=2.0
+pytest>=7.0

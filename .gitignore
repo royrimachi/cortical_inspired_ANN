@@ -2,3 +2,5 @@
 Transformer/
 O1_data.xz
 generated/
+__pycache__/
+*.py[cod]

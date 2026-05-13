@@ -8,11 +8,11 @@ This note fixes the **computational topology** for Part III: a recurrent network
 
 ## Data sources (production run)
 
-| Role | Path (from repo `TFG/`) |
+| Role | Path (from Part I repo root) |
 |------|-------------------------|
-| Master pathway table (\(P_{\text{density}}\), \(\mu_{\text{weight}}\), \(\sigma_{\text{weight}}\), \(\mu_{\text{dist}}\), …) | [`PartI/data/generated/prod-run/biological_blueprint.csv`](../PartI/data/generated/prod-run/biological_blueprint.csv) |
-| Spatial pathway stats only | [`PartI/data/generated/prod-run/matrix_D_spatial.csv`](../PartI/data/generated/prod-run/matrix_D_spatial.csv) |
-| Bin index ↔ label (`bin_index`, `bin_label`, layer × cell class) | [`PartI/scripts/mock_extraction/_common.py`](../PartI/scripts/mock_extraction/_common.py) |
+| Master pathway table (\(P_{\text{density}}\), \(\mu_{\text{weight}}\), \(\sigma_{\text{weight}}\), \(\mu_{\text{dist}}\), …) | [`brain_data_extraction/data/generated/prod-run/biological_blueprint.csv`](../data/generated/prod-run/biological_blueprint.csv) |
+| Spatial pathway stats only | [`brain_data_extraction/data/generated/prod-run/matrix_D_spatial.csv`](../data/generated/prod-run/matrix_D_spatial.csv) |
+| Bin index ↔ label (`bin_index`, `bin_label`, layer × cell class) | [`brain_data_extraction/scripts/mock_extraction/_common.py`](../scripts/mock_extraction/_common.py) |
 
 **Cited values** below are from `biological_blueprint.csv` (prod-run), rows identified by `(src_bin, tgt_bin)`.
 
@@ -117,7 +117,7 @@ n_{\max}
 \right),
 \]
 
-with \(\lambda\) chosen so \(\sum_b n_b\) hits a GPU budget, and \(N_{\text{ref}}\) a reference count (e.g. \(N_{\text{src}}\) at L4_PC). **Design note:** the L4_PC feedforward row in [`PartI/plots/l4_pc_drive_p_density.png`](../PartI/plots/l4_pc_drive_p_density.png) argues against shrinking **L4_PC** capacity far below other bins without justification.
+with \(\lambda\) chosen so \(\sum_b n_b\) hits a GPU budget, and \(N_{\text{ref}}\) a reference count (e.g. \(N_{\text{src}}\) at L4_PC). **Design note:** the L4_PC feedforward row in [`brain_data_extraction/plots/l4_pc_drive_p_density.png`](../plots/l4_pc_drive_p_density.png) argues against shrinking **L4_PC** capacity far below other bins without justification.
 
 ---
 
@@ -154,7 +154,7 @@ The readout is a **design choice**: a linear map \(y_t = C h_t^{(8)}\) (or \(C [
 
 ### Primary feedforward “highways” (prod-run numbers)
 
-From [`PartI/data/generated/prod-run/biological_blueprint.csv`](../PartI/data/generated/prod-run/biological_blueprint.csv):
+From [`brain_data_extraction/data/generated/prod-run/biological_blueprint.csv`](../data/generated/prod-run/biological_blueprint.csv):
 
 | Pathway | \(P_{\text{density}}\) | \(\mu_{\text{weight}}\) |
 |---------|------------------------|-------------------------|
@@ -227,7 +227,7 @@ s=0..15
 (sources)
 ```
 
-Non-zero blocks \((s,t)\) form the **support** of the population graph; full heatmaps are in [`PartI/plots/connectivity_heatmap.png`](../PartI/plots/connectivity_heatmap.png) and related figures from [`PartI/scripts/visualize_blueprint.py`](../PartI/scripts/visualize_blueprint.py).
+Non-zero blocks \((s,t)\) form the **support** of the population graph; full heatmaps are in [`brain_data_extraction/plots/connectivity_heatmap.png`](../plots/connectivity_heatmap.png) and related figures from [`brain_data_extraction/scripts/visualize_blueprint.py`](../scripts/visualize_blueprint.py).
 
 ---
 
