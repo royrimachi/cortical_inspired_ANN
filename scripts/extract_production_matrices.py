@@ -2,6 +2,8 @@
 """CLI: stream O1 intra-cortical edges and write biological_blueprint CSVs (HLL multiplicity).
 
 Multiplicity and P_occupancy_hat use HyperLogLog (see extraction_coverage.json for precision).
+Outputs are written as *.tmp then renamed atomically per file; extraction_coverage.json is
+updated last with run_status=complete when the full publish succeeds.
 Use --max-edges for smoke tests; full scan is the default and can take hours.
 """
 from __future__ import annotations

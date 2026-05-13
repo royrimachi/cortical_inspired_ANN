@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import sys
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
@@ -34,6 +35,45 @@ DEFAULT_OUTPUT_DIR = _PARTI_ROOT / "data" / "generated"
 
 EDGE_POP_H5_GROUP = "S1nonbarrel_neurons__S1nonbarrel_neurons__chemical"
 EDGE_PROP_GROUP = "0"
+
+# Staged output names (allowlisted for tmp cleanup only).
+_FINAL_MATRIX_CSV = (
+    "matrix_A_cardinality.csv",
+    "matrix_B_probability.csv",
+    "matrix_C_strength.csv",
+    "matrix_D_spatial.csv",
+    "matrix_E_recurrence.csv",
+)
+_FINAL_MASTER = "biological_blueprint.csv"
+_FINAL_COVERAGE = "extraction_coverage.json"
+
+
+def _tmp_name(final: str) -> str:
+    return f"{final}.tmp"
+
+
+def _allowlisted_tmp_paths(output_dir: Path) -> list[Path]:
+    names = [*_FINAL_MATRIX_CSV, _FINAL_MASTER, _FINAL_COVERAGE]
+    return [output_dir / _tmp_name(n) for n in names]
+
+
+def _cleanup_allowlisted_tmp(output_dir: Path) -> None:
+    """Remove stale *.tmp from a prior killed publish (allowlist only)."""
+    for p in _allowlisted_tmp_paths(output_dir):
+        try:
+            if p.is_file():
+                p.unlink()
+        except OSError:
+            pass
+
+
+def expected_edges_seen(ntot: int, edge_stride: int, max_edges: int | None) -> int:
+    """How many edge rows are evaluated (after stride), capped by max_edges."""
+    stride = max(1, edge_stride)
+    eligible = (ntot + stride - 1) // stride
+    if max_edges is not None:
+        return min(max_edges, eligible)
+    return eligible
 
 
 @dataclass
@@ -200,27 +240,116 @@ def run_extraction(
         f"coverage invariant: seen={cov.edges_seen} counted={cov.edges_counted} "
         f"skipped={cov.skipped_edges()}"
     )
+    exp_seen = expected_edges_seen(ntot, edge_stride, max_edges)
+    assert cov.edges_seen == exp_seen, (
+        f"edges_seen {cov.edges_seen} != expected {exp_seen} "
+        f"(ntot={ntot}, stride={edge_stride}, max_edges={max_edges})"
+    )
 
     total_syn = st.total_synapses()
     rows = _build_pathway_rows(st, n_per_bin, total_syn)
-    _write_csvs(output_dir, rows, cov, ntot, max_edges, edge_stride, chunk_rows, h5_path)
 
-    meta = {
+    meta: dict[str, Any] = {
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
         "circuit_config": str(CIRCUIT_CONFIG),
         "edges_h5": str(h5_path),
         "total_edge_rows_in_file": ntot,
-        "edges_seen": cov.edges_seen,
-        "edges_counted": cov.edges_counted,
-        "skipped_edges": cov.skipped_edges(),
+        "expected_edges_seen": exp_seen,
         "max_edges": max_edges,
         "edge_stride": edge_stride,
         "chunk_rows": chunk_rows,
         **asdict(cov),
         **HyperLogLog(DEFAULT_PRECISION).merge_metadata(),
+        "run_status": "complete",
     }
-    (output_dir / "extraction_coverage.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+    _publish_outputs_atomic(output_dir, rows, meta)
     return meta
+
+
+def _publish_outputs_atomic(output_dir: Path, rows: list[dict[str, Any]], meta: dict[str, Any]) -> None:
+    """Write all artifacts as *.tmp, then os.replace to final names; JSON last.
+
+    ``os.replace`` is atomic per file on POSIX; the bundle of CSVs + JSON is not one
+    filesystem transaction. ``extraction_coverage.json`` is replaced last so
+    ``run_status`` implies CSVs and blueprint finished.
+    """
+    import csv
+
+    _cleanup_allowlisted_tmp(output_dir)
+
+    fieldnames = list(rows[0].keys()) if rows else []
+    matrix_specs: list[tuple[str, list[str]]] = [
+        (
+            "matrix_A_cardinality.csv",
+            ["src_bin", "tgt_bin", "src_label", "tgt_label", "n_src", "n_tgt", "n_synapses", "rho_synapses_per_pair"],
+        ),
+        (
+            "matrix_B_probability.csv",
+            [
+                "src_bin",
+                "tgt_bin",
+                "src_label",
+                "tgt_label",
+                "n_src",
+                "n_tgt",
+                "P_density",
+                "P_occupancy_hat",
+                "cardinality_method",
+                "multiplicity_is_estimate",
+                "n_unique_pairs_hll",
+                "avg_multiplicity_hat",
+            ],
+        ),
+        (
+            "matrix_C_strength.csv",
+            ["src_bin", "tgt_bin", "src_label", "tgt_label", "n_synapses", "mu_weight", "sigma_weight"],
+        ),
+        (
+            "matrix_D_spatial.csv",
+            ["src_bin", "tgt_bin", "src_label", "tgt_label", "n_synapses", "mu_dist", "sigma_dist"],
+        ),
+        (
+            "matrix_E_recurrence.csv",
+            ["src_bin", "tgt_bin", "src_label", "tgt_label", "n_synapses", "within_same_bin", "diag_fraction"],
+        ),
+    ]
+
+    def write_csv(path: Path, cols: list[str]) -> None:
+        with path.open("w", newline="", encoding="utf-8") as fp:
+            w = csv.DictWriter(fp, fieldnames=cols, extrasaction="ignore")
+            w.writeheader()
+            for r in rows:
+                w.writerow({c: r.get(c, "") for c in cols})
+
+    publish_ok = False
+    try:
+        for final, cols in matrix_specs:
+            tmp = output_dir / _tmp_name(final)
+            write_csv(tmp, cols)
+
+        tmp_master = output_dir / _tmp_name(_FINAL_MASTER)
+        with tmp_master.open("w", newline="", encoding="utf-8") as fp:
+            w = csv.DictWriter(fp, fieldnames=fieldnames, extrasaction="ignore")
+            w.writeheader()
+            for r in rows:
+                w.writerow(r)
+
+        tmp_cov = output_dir / _tmp_name(_FINAL_COVERAGE)
+        tmp_cov.write_text(json.dumps(meta, indent=2), encoding="utf-8")
+
+        for final, _cols in matrix_specs:
+            os.replace(output_dir / _tmp_name(final), output_dir / final)
+        os.replace(tmp_master, output_dir / _FINAL_MASTER)
+        os.replace(tmp_cov, output_dir / _FINAL_COVERAGE)
+
+        publish_ok = True
+    finally:
+        if not publish_ok:
+            _cleanup_allowlisted_tmp(output_dir)
+
+    print("=== extraction coverage ===", file=sys.stderr)
+    print(json.dumps(meta, indent=2, default=str), file=sys.stderr)
+    print(f"published under {output_dir}", file=sys.stderr)
 
 
 def _build_pathway_rows(
@@ -279,72 +408,3 @@ def _build_pathway_rows(
                 }
             )
     return rows
-
-
-def _write_csvs(
-    output_dir: Path,
-    rows: list[dict[str, Any]],
-    cov: CoverageCounters,
-    ntot: int,
-    max_edges: int | None,
-    edge_stride: int,
-    chunk_rows: int,
-    h5_path: Path,
-) -> None:
-    import csv
-
-    fieldnames = list(rows[0].keys()) if rows else []
-
-    def write(name: str, cols: list[str]) -> None:
-        path = output_dir / name
-        with path.open("w", newline="", encoding="utf-8") as fp:
-            w = csv.DictWriter(fp, fieldnames=cols, extrasaction="ignore")
-            w.writeheader()
-            for r in rows:
-                w.writerow({c: r.get(c, "") for c in cols})
-
-    write(
-        "matrix_A_cardinality.csv",
-        ["src_bin", "tgt_bin", "src_label", "tgt_label", "n_src", "n_tgt", "n_synapses", "rho_synapses_per_pair"],
-    )
-    write(
-        "matrix_B_probability.csv",
-        [
-            "src_bin",
-            "tgt_bin",
-            "src_label",
-            "tgt_label",
-            "n_src",
-            "n_tgt",
-            "P_density",
-            "P_occupancy_hat",
-            "cardinality_method",
-            "multiplicity_is_estimate",
-            "n_unique_pairs_hll",
-            "avg_multiplicity_hat",
-        ],
-    )
-    write(
-        "matrix_C_strength.csv",
-        ["src_bin", "tgt_bin", "src_label", "tgt_label", "n_synapses", "mu_weight", "sigma_weight"],
-    )
-    write(
-        "matrix_D_spatial.csv",
-        ["src_bin", "tgt_bin", "src_label", "tgt_label", "n_synapses", "mu_dist", "sigma_dist"],
-    )
-    write(
-        "matrix_E_recurrence.csv",
-        ["src_bin", "tgt_bin", "src_label", "tgt_label", "n_synapses", "within_same_bin", "diag_fraction"],
-    )
-
-    master = output_dir / "biological_blueprint.csv"
-    with master.open("w", newline="", encoding="utf-8") as fp:
-        w = csv.DictWriter(fp, fieldnames=fieldnames, extrasaction="ignore")
-        w.writeheader()
-        for r in rows:
-            w.writerow(r)
-
-    print("=== extraction coverage ===", file=sys.stderr)
-    print(json.dumps(asdict(cov), indent=2), file=sys.stderr)
-    print(f"skipped_edges={cov.skipped_edges()} total_file_rows={ntot}", file=sys.stderr)
-    print(f"wrote CSVs under {output_dir}", file=sys.stderr)
