@@ -10,9 +10,9 @@ from typing import Literal
 
 import numpy as np
 
-# PartI/scripts/mock_extraction -> PartI root is parents[2]
-_PARTI_ROOT = Path(__file__).resolve().parents[2]
-CIRCUIT_CONFIG = _PARTI_ROOT / "data" / "external" / "11113043" / "O1_data" / "circuit_config.json"
+# brain_data_extraction/scripts/mock_extraction -> extraction root parents[2], repo root parents[3]
+_EXTRACTION_ROOT = Path(__file__).resolve().parents[2]
+CIRCUIT_CONFIG = _EXTRACTION_ROOT / "data" / "external" / "11113043" / "O1_data" / "circuit_config.json"
 NODE_POP = "S1nonbarrel_neurons"
 INTRA_POP = "S1nonbarrel_neurons__S1nonbarrel_neurons__chemical"
 

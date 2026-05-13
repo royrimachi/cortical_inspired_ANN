@@ -30,8 +30,8 @@ from mock_extraction._common import (  # noqa: E402
 
 from .hll import DEFAULT_PRECISION, HyperLogLog, pack_pair
 
-_PARTI_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_OUTPUT_DIR = _PARTI_ROOT / "data" / "generated"
+_EXTRACTION_ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_OUTPUT_DIR = _EXTRACTION_ROOT / "data" / "generated"
 
 EDGE_POP_H5_GROUP = "S1nonbarrel_neurons__S1nonbarrel_neurons__chemical"
 EDGE_PROP_GROUP = "0"
