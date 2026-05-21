@@ -16,4 +16,8 @@ if [[ "${CONDA_DEFAULT_ENV:-}" != "parti_nn" ]]; then
 fi
 
 export PYTHONPATH="${PWD}/src${PYTHONPATH:+:${PYTHONPATH}}"
-exec pytest tests -q "$@"
+if [[ "${RUN_SLOW_TESTS:-}" == "1" ]]; then
+  exec pytest tests -q "$@"
+else
+  exec pytest tests -q -m "not slow" "$@"
+fi

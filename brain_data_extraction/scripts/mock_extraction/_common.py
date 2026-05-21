@@ -135,7 +135,8 @@ def sample_bin_nodes(
     return rng.choice(pool, size=n, replace=False)
 
 
-def load_circuit():
+def load_circuit(circuit_config: Path | None = None):
     import bluepysnap
 
-    return bluepysnap.Circuit(str(CIRCUIT_CONFIG))
+    p = circuit_config if circuit_config is not None else CIRCUIT_CONFIG
+    return bluepysnap.Circuit(str(p))

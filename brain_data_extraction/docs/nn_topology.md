@@ -137,13 +137,25 @@ with hyperparameters \(\alpha \ge 0\), \(\sigma_0 > 0\). Forward pass does **not
 
 ## 6. Dynamics, input, and readout
 
-**Recurrent core (schematic):**
+**Naming:** blueprint **mask** threshold is often written \(\tau\) in code (`P_density > tau`). **Membrane** time constants for leak dynamics are **`tau_m_*` (ms)** in `nn_model` — do not mix the two symbols. Prefer loading class \(\tau_m\) from `membrane_tau_ms.json` (see `brain_data_extraction/scripts/extract_membrane_tau.py` and `nn_model` `--tau-config` / `PARTI_TAU_M_JSON`) instead of duplicating literals in shell scripts.
+
+**Recurrent core (Phase 1–2, no leak):**
 
 \[
-h_{t+1} = \sigma\big(W h_t + B u_t + b\big),
+h_{t+1} = \sigma\big(\gamma \,(W h_t + B u_t + b)\big),
 \]
 
-with \(\sigma\) a pointwise nonlinearity, \(u_t\) a low-dimensional external drive, and \(B\) injecting into selected bins.
+with \(\sigma\) a pointwise nonlinearity (e.g. \(\tanh\)), \(\gamma\) the scalar `global_gain`, \(u_t\) a low-dimensional external drive, and \(B\) injecting into selected bins.
+
+**Phase 3 (optional leaky integrator):** the implemented discrete-time update is
+
+\[
+h_{t+1} = (1-\alpha)\odot h_t + \alpha\odot \sigma\big(\gamma\,(W h_t + B u_t + b)\big),
+\]
+
+with per-unit \(\alpha\in(0,1]\) constant within each population bin (built from \(\alpha_b \le \Delta t/\tau_{m,b}\) when leak is enabled). When \(\alpha=\mathbf{1}\), this reduces to the equation above.
+
+**Inhibitory pathway gain:** for presynaptic bins with Dale \(\sigma_s=-1\), recurrent blocks \(W^{(s\to t)}\) are multiplied by **`inh_gain`** \(\ge 1\) after the sign (optional; default 1).
 
 | Role | Bin | `src_bin` / segment index |
 |------|-----|---------------------------|
@@ -209,11 +221,11 @@ flowchart TB
 flowchart LR
   ht["h_t in R^N_total 16 blocks"]
   Wblk["Block-sparse W: 16x16 blocks W^(s to t)"]
-  hnext["h_t+1 = sigma W h_t + B u_t"]
+  hnext["h_t+1 leaky sigma gamma W h_t + B u_t"]
   ht --> Wblk --> hnext
 ```
 
-**Caption:** Only blocks with \(M_{st}=1\) are materialized; each living block has shape \(n_s \times n_t\) and obeys the Dale sign \(\sigma_s\) on presynaptic bin \(s\).
+**Caption:** Only blocks with \(M_{st}=1\) are materialized; each living block has shape \(n_s \times n_t\) and obeys the Dale sign \(\sigma_s\) on presynaptic bin \(s\). With leak enabled, the map from \(h_t\) to \(h_{t+1}\) is the convex blend in §6 rather than a single \(\sigma(\cdot)\) application.
 
 ---
 

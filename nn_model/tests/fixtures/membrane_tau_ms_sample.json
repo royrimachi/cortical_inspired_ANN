@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "source": "literature_fallback",
+  "tau_ms": {
+    "PC": 19.5,
+    "PV": 9.5,
+    "SST": 14.5,
+    "VIP": 15.5
+  }
+}
