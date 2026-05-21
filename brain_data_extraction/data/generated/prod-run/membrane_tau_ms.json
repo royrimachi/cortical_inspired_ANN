@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "source": "hoc_soma_proxy",
+  "created_utc": "2026-05-14T19:46:47.543501+00:00",
+  "circuit_config": "/home/tfg/TFG/PartI/brain_data_extraction/data/external/11113043/O1_data/circuit_config.json",
+  "tau_ms": {
+    "PC": 27.571610722399193,
+    "PV": 19.199927570379035,
+    "SST": 46.85709487499948,
+    "VIP": 46.85709487499948
+  },
+  "formula_hoc_proxy": "tau_ms = cm_somatic_uF_per_cm2 / g_pas_S_per_cm2 * 1e-3",
+  "literature_reference_tau_ms": {
+    "PC": 20.0,
+    "PV": 10.0,
+    "SST": 15.0,
+    "VIP": 15.0
+  },
+  "detail": {
+    "per_class": {
+      "PC": {
+        "n_pool": 187739,
+        "n_sampled": 800,
+        "n_tau_ok": 800,
+        "n_parse_or_file_fail": 0
+      },
+      "PV": {
+        "n_pool": 12615,
+        "n_sampled": 800,
+        "n_tau_ok": 800,
+        "n_parse_or_file_fail": 0
+      },
+      "SST": {
+        "n_pool": 5011,
+        "n_sampled": 800,
+        "n_tau_ok": 800,
+        "n_parse_or_file_fail": 0
+      },
+      "VIP": {
+        "n_pool": 3652,
+        "n_sampled": 800,
+        "n_tau_ok": 800,
+        "n_parse_or_file_fail": 0
+      }
+    },
+    "sonata_tau_column": null,
+    "model_column": "model_template"
+  },
+  "literature_fallback_classes": []
+}

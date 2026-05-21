@@ -16,5 +16,6 @@ dependencies:
   - pandas
   - matplotlib
   - scipy
+  - pytest
   - pip:
     - bluepysnap>=3.0.0

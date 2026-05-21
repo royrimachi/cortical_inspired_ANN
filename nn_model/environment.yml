@@ -18,3 +18,9 @@ dependencies:
   - pandas
   - matplotlib
   - pytest
+  - pytorch::torchvision
+  - scikit-learn
+  - seaborn
+  - jupyter
+  - ipykernel
+  - ipywidgets

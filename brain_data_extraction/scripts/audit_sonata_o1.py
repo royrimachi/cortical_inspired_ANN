@@ -45,6 +45,10 @@ def main() -> int:
         print(f"ERROR: circuit_config not found: {CFG_PATH}", file=sys.stderr)
         return 1
 
+    scripts = Path(__file__).resolve().parent
+    if str(scripts) not in sys.path:
+        sys.path.insert(0, str(scripts))
+
     base_dir = CFG_PATH.parent
     with CFG_PATH.open() as fp:
         cfg = json.load(fp)
@@ -106,6 +110,34 @@ def main() -> int:
     print("  " + ", ".join(props[:40]))
     if len(props) > 40:
         print("  ...")
+
+    _mem_kw = ("tau", "cm", "pas", "model", "template", "emodel", "morph", "conduct", "capac")
+    mem_props = [p for p in props if any(k in p.lower() for k in _mem_kw)]
+    print("\n=== Membrane / model-related node properties (name filter) ===")
+    if not mem_props:
+        print("  (none matched filter)")
+    else:
+        print(f"  count={len(mem_props)}")
+        print("  " + ", ".join(mem_props))
+
+    _model_cols = [p for p in props if p in ("model_template", "model_type", "parsed_model_template")]
+    if _model_cols:
+        col = _model_cols[0]
+        print(f"\n=== Sample unique {col} (up to 12, cortical layers 2–6) ===")
+        try:
+            import numpy as np
+
+            from mock_extraction._common import sample_node_ids  # noqa: E402
+
+            rng = np.random.default_rng(0)
+            sid = sample_node_ids(pop, rng, min(5000, int(pop.size)))
+            vals = sorted(set(pop.get(sid, col).astype(str).to_numpy().tolist()))
+            for v in vals[:12]:
+                print(f"    {v}")
+            if len(vals) > 12:
+                print(f"    ... ({len(vals)} unique)")
+        except Exception as e:  # noqa: BLE001
+            print(f"  (sample failed: {e!r})")
 
     print("\n=== Edge property names (first chemical intra) ===")
     intra = "S1nonbarrel_neurons__S1nonbarrel_neurons__chemical"
