@@ -1,4 +1,38 @@
+# Legacy / misc
 11113043/
 Transformer/
 O1_data.xz
-generated/
+__pycache__/
+*.py[cod]
+
+# Extraction outputs (ignore except prod-run small tables)
+brain_data_extraction/data/generated/*
+!brain_data_extraction/data/generated/prod-run/
+brain_data_extraction/data/generated/prod-run/*
+!brain_data_extraction/data/generated/prod-run/*.csv
+!brain_data_extraction/data/generated/prod-run/*.json
+!brain_data_extraction/data/generated/prod-run/*.log
+
+# Training outputs (keep runs/README.md)
+nn_model/runs/*
+!nn_model/runs/README.md
+nn_model/plots/
+nn_model/data/
+
+# Build / cache
+**/.pytest_cache/
+**/*.egg-info/
+**/__pycache__/
+
+# Checkpoints and caches (rebuild via cortical_v2_prep / training)
+*.pt
+*.pth
+!nn_model/tests/fixtures/**
+
+# Prep artifacts (rebuild: cortical-v2-prep extract + build_mnist_cache)
+cortical_v2_prep/artifacts/
+
+# Large external / raw data (document acquisition in GETTING_STARTED)
+brain_data_extraction/data/external/
+brain_data_extraction/data/raw/
+*.xz

@@ -1,0 +1,26 @@
+# Conda env for NN work (separate from bbp_env).
+# Create: conda env create -f environment.yml
+# Activate: conda activate parti_nn
+#
+# CUDA build: pytorch + pytorch-cuda must match your NVIDIA driver.
+# If solve fails, install PyTorch manually from https://pytorch.org and keep numpy/pandas here.
+name: parti_nn
+channels:
+  - pytorch
+  - nvidia
+  - conda-forge
+dependencies:
+  - python=3.11
+  - pip
+  - pytorch::pytorch
+  - pytorch::pytorch-cuda=12.4
+  - numpy
+  - pandas
+  - matplotlib
+  - pytest
+  - pytorch::torchvision
+  - scikit-learn
+  - seaborn
+  - jupyter
+  - ipykernel
+  - ipywidgets

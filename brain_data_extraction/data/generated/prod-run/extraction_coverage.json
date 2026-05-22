@@ -1,0 +1,22 @@
+{
+  "timestamp_utc": "2026-05-13T14:08:45.678877+00:00",
+  "circuit_config": "/home/tfg/TFG/PartI/data/external/11113043/O1_data/circuit_config.json",
+  "edges_h5": "/home/tfg/TFG/PartI/data/external/11113043/O1_data/S1nonbarrel_neurons__S1nonbarrel_neurons__chemical/edges.h5",
+  "total_edge_rows_in_file": 407127134,
+  "expected_edges_seen": 407127134,
+  "max_edges": null,
+  "edge_stride": 1,
+  "chunk_rows": 1000000,
+  "edges_seen": 407127134,
+  "edges_counted": 401071593,
+  "skipped_src_L1": 5686694,
+  "skipped_tgt_L1": 511840,
+  "skipped_src_other": 0,
+  "skipped_tgt_other": 0,
+  "skipped_src_binned_tgt_L1": 368847,
+  "skipped_L1_src_any": 5686694,
+  "hll_precision": 12,
+  "hll_registers": 4096,
+  "hll_version": "hll64_morton_v1",
+  "run_status": "complete"
+}

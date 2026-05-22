@@ -1,0 +1,78 @@
+# Cortical V2 prep — human review
+
+Pre-model phase only: frozen topology + MNIST cache. No GRU / training here.
+
+## Linus / V2 mapping
+
+| Concept | Prep artifact |
+|---------|---------------|
+| Fixed scaffold `W_bio` | `artifacts/w_bio_blocks.pt` |
+| Mask `M` | `artifacts/topology.pt` → `M` |
+| Dale `Σ` (per source bin) | `topology.pt` → `dale_sign` |
+| Trainable `ΔW` / `softplus(ΔΘ)⊙Σ` | **Not in prep** (nn_model/v2/) |
+| PV/SST/VIP gate wiring | **Model phase** |
+| Thalamic routing L4/L6 PC | **Model phase** (`W_in` mask) |
+| Readout L23+L5 PC | **Model phase** |
+
+## Locked conventions
+
+- **Column state** `h_t ∈ R^{H×1}`; block multiply `z_tgt += W_st @ h_src`.
+- **Block shape** on disk: `(n_tgt, n_src)` keyed `s_SS_t_TT`.
+- **`W_bio` pre-signed** at extract; `w_bio_presigned=true`, do not re-apply Dale in V2 forward.
+- **`n_b` policy:** floor + proportional largest-remainder (not V1 `lambda_scale` + cap).
+
+## Hyperparameters (manifest)
+
+- `H_ceiling` = 512
+- `N_native` = 209017 (pathway-level `max_t n_src[b,t]` per bin)
+- Compression ≈ 408.2×
+- `tau_mask` = 0.01
+- Active blocks = 92
+- `csv_mu_sign_convention` = magnitude
+- Blueprint SHA256: `2cc185ab715de828…`
+
+## Native vs capped bin widths
+
+| Bin | N_raw | n_b | % of H |
+|-----|------:|----:|-------:|
+| L23_PC | 53475 | 119 | 23.24% |
+| L23_PV | 4356 | 13 | 2.54% |
+| L23_SST | 1636 | 7 | 1.37% |
+| L23_VIP | 1368 | 7 | 1.37% |
+| L4_PC | 32134 | 73 | 14.26% |
+| L4_PV | 1176 | 7 | 1.37% |
+| L4_SST | 599 | 5 | 0.98% |
+| L4_VIP | 354 | 5 | 0.98% |
+| L5_PC | 35365 | 80 | 15.62% |
+| L5_PV | 3488 | 11 | 2.15% |
+| L5_SST | 1033 | 6 | 1.17% |
+| L5_VIP | 972 | 6 | 1.17% |
+| L6_PC | 66765 | 147 | 28.71% |
+| L6_PV | 3595 | 12 | 2.34% |
+| L6_SST | 1743 | 8 | 1.56% |
+| L6_VIP | 958 | 6 | 1.17% |
+| **TOTAL** | **209017** | **512** | 100% |
+
+## Artifact paths
+
+- `/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/topology.pt`
+- `/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/w_bio_blocks.pt`
+- `/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/manifest.json`
+- `/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/summary.txt`
+- `/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/bin_widths.png`
+- `/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/pmnist_cache_p4.pt` (gitignored)
+
+## V1 vs V2 width policy (do not mix experiments)
+
+V1 `biological_n_per_bin` uses `lambda_scale * n_src` then iterative cap.
+This prep uses **H_ceiling=512** with floor=4 and proportional allocation.
+Old capped dev runs (~800 units) are a different scale.
+
+## Verification log
+
+# verify run
+topology OK: H=512 blocks=92 sign_violations=0
+reload determinism OK; csv_sha256 match
+MNIST cache OK: train (55000, 196, 4) val (5000, 196, 4)
+G0 sklearn: train_n=5000 val_n=1000 acc=0.8940 (threshold>0.85)
+G0_INTERPRETATION: non-temporal ceiling on flattened permuted pixels; permutation-invariant linear readout.
