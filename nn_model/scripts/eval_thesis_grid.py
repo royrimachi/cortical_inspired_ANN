@@ -20,7 +20,7 @@ def _ensure_src_on_path() -> None:
 
 def main() -> int:
     _ensure_src_on_path()
-    from nn_model.v2.eval import evaluate_test_split, load_model_from_run
+    from nn_model_biological.common.eval import evaluate_test_split, load_model_from_run
 
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument(

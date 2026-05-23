@@ -3,8 +3,8 @@ import sys
 from pathlib import Path
 
 try:
-    from nn_model.v2.config import V2CellConfig
-    from nn_model.v2.cortical_gru_cell import CorticallyGatedResidualGRUCell
+    from nn_model_biological.config import BioCellConfig
+    from nn_model_biological.gru_bio.cell import CorticallyGatedResidualGRUCell
 except ImportError as e:
     print(f"Error d'importació: {e}")
     sys.exit(1)
@@ -30,7 +30,6 @@ print(f"Reset Bias b_r initial mean: {cell.b_r.mean().item():.4f}") # Ha de ser 
 gate_stack = cell.gates_h
 get_w_fn = None
 
-# Busquem com ha anomenat en Cursor el mètode per demanar la matriu efectiva [512, 512]
 for method_name in ['effective_weight', 'effective_W', 'get_effective_W', 'compute_W', 'W_eff']:
     if hasattr(gate_stack, method_name) and callable(getattr(gate_stack, method_name)):
         get_w_fn = getattr(gate_stack, method_name)
@@ -44,7 +43,6 @@ if get_w_fn is None:
             # Intentem imitar l'equació de síntesi segons el contracte: M * (W_bio + lambda * softplus(delta) * Sigma)
             lambda_h = getattr(gate_stack, 'lambda_', 1.0)
             delta = gate_stack.delta_theta
-            # Si el Cursor manté la matriu a nivell de classe:
             M = getattr(cell, 'M_dense', getattr(gate_stack, 'M_dense', 1.0))
             Sigma = getattr(cell, 'Sigma_dense', getattr(gate_stack, 'Sigma', 1.0))
             return M * (gate_stack.W_bio + lambda_h * (torch.softplus(delta) * Sigma))

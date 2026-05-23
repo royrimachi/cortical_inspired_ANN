@@ -10,7 +10,7 @@ _SRC = _ROOT / "src"
 if str(_SRC) not in sys.path:
     sys.path.insert(0, str(_SRC))
 
-from cortical_v2_prep.config import PrepConfig
+from cortical_v2_prep.config import load_config
 from cortical_v2_prep.viz import load_prep_artifacts, plot_bin_strength_matrix
 
 
@@ -28,5 +28,5 @@ def generate_strength_matrix_plot(artifacts_dir: Path | None = None) -> Path:
 
 
 if __name__ == "__main__":
-    cfg = PrepConfig()
+    cfg = load_config()
     generate_strength_matrix_plot(cfg.artifacts_dir)

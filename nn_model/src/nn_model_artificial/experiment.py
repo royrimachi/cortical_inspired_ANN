@@ -1,4 +1,4 @@
-"""Artificial baseline experiment runner (isolated from nn_model.v2)."""
+"""Artificial baseline experiment runner (isolated from nn_model_biological)."""
 
 from __future__ import annotations
 
@@ -22,7 +22,8 @@ from nn_model_artificial.data import (
     make_loaders,
 )
 from nn_model_artificial.device import batch_to_device, resolve_device, seed_all
-from nn_model_artificial.model import BaselineGRUModel
+from nn_model_artificial.model import BaselineGRUModel, BaselineRNNModel
+from nn_model_artificial.param_match import ModelType
 
 log = logging.getLogger(__name__)
 
@@ -44,9 +45,16 @@ class RunResult:
     baseline_trainable: int
 
 
-def make_run_dir(runs_root: Path, spec: RunSpec, *, lr: float) -> Path:
+def make_run_dir(
+    runs_root: Path,
+    spec: RunSpec,
+    *,
+    lr: float,
+    model_type: str = "gru",
+) -> Path:
     ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
-    name = spec.run_name or f"EXP_{ts}_p{spec.pixels_per_step}_lr{lr:g}_artificial_gru"
+    tag = f"artificial_{model_type}"
+    name = spec.run_name or f"EXP_{ts}_p{spec.pixels_per_step}_lr{lr:g}_{tag}"
     out = runs_root / name
     out.mkdir(parents=True, exist_ok=True)
     return out
@@ -163,17 +171,30 @@ def train_epoch(
     return total_loss / max(n, 1), total_acc / max(n, 1)
 
 
+def _build_baseline(
+    model_type: ModelType,
+    input_dim: int,
+    hidden_size: int,
+    num_classes: int,
+) -> nn.Module:
+    if model_type == "gru":
+        return BaselineGRUModel(input_dim, hidden_size, num_classes=num_classes)
+    return BaselineRNNModel(input_dim, hidden_size, num_classes=num_classes)
+
+
 def run_experiment(
     spec: RunSpec,
     *,
     cache_path: Path,
     hidden_size: int,
     reference_trainable: int,
+    model_type: ModelType = "gru",
     runs_root: Path | None = None,
     device: torch.device | str | None = None,
     cfg_base: ArtificialModelConfig | None = None,
+    param_ledger: dict | None = None,
 ) -> RunResult:
-    """Train BaselineGRUModel with V2-matched RNG + loader protocol."""
+    """Train matched GRU/RNN baseline with V2-matched RNG + loader protocol."""
     seed_all(int(spec.seed))
     dev = resolve_device(str(device) if device is not None else None)
 
@@ -184,7 +205,7 @@ def run_experiment(
         output_dir.mkdir(parents=True, exist_ok=True)
     else:
         root = runs_root or (Path(__file__).resolve().parents[2] / "runs" / "artificial_gru")
-        output_dir = make_run_dir(root, spec, lr=spec.lr)
+        output_dir = make_run_dir(root, spec, lr=spec.lr, model_type=model_type)
 
     metrics_path = output_dir / "metrics.csv"
     if metrics_path.is_file():
@@ -204,7 +225,9 @@ def run_experiment(
 
     from nn_model_artificial.param_match import count_trainable_parameters
 
-    model = BaselineGRUModel(cfg.input_dim, cfg.hidden_size, cfg.num_classes).to(dev)
+    model = _build_baseline(
+        model_type, cfg.input_dim, cfg.hidden_size, cfg.num_classes
+    ).to(dev)
     baseline_trainable = count_trainable_parameters(model)
 
     train_loader, val_loader, _test_loader = make_loaders(
@@ -219,7 +242,7 @@ def run_experiment(
 
     started = datetime.now(timezone.utc).isoformat()
     config_payload: dict[str, Any] = {
-        "model_type": "artificial_gru",
+        "model_type": f"artificial_{model_type}",
         **{k: (str(v) if isinstance(v, Path) else v) for k, v in asdict(cfg).items()},
         "run_id": spec.run_id,
         "output_dir": str(output_dir),
@@ -230,6 +253,7 @@ def run_experiment(
         "reference_trainable": int(reference_trainable),
         "baseline_trainable": int(baseline_trainable),
         "param_match_delta": int(baseline_trainable - reference_trainable),
+        "param_ledger": param_ledger,
         "loader_contract": loader_contract_summary(
             cache, batch_size=cfg.batch_size, seed=spec.seed
         ),
@@ -243,7 +267,7 @@ def run_experiment(
     print(f"  ARTIFICIAL RUN {spec.run_id}  ->  {output_dir}")
     print(
         f"  p={cache.pixels_per_step} T={cache.seq_len} D={cache.input_dim} "
-        f"H_gru={cfg.hidden_size} lr={spec.lr} epochs={spec.epochs} seed={spec.seed}"
+        f"H={cfg.hidden_size} type={model_type} lr={spec.lr} epochs={spec.epochs} seed={spec.seed}"
     )
     print(
         f"  trainable: ref={reference_trainable:,} baseline={baseline_trainable:,} "

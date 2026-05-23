@@ -1,4 +1,4 @@
-"""p-MNIST cache I/O — contract aligned with nn_model.v2.data (no v2 imports).
+"""p-MNIST cache I/O — contract aligned with nn_model_biological.common.data (no v2 imports).
 
 Train/val/test partitions come from the shared cache file (fixed at prep time).
 Batch order parity with a V2 run requires the same ``seed`` passed to ``seed_all``

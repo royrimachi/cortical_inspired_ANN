@@ -1,0 +1,18 @@
+suite_id: p16_smoke
+pixels_per_step: 16
+cortical_ref_key: p16_cortical
+train_families:
+  - gru
+  - rnn
+phases:
+  - train
+  - eval
+  - report
+device: cpu
+epochs_override: 2
+max_train_batches: 3
+max_val_batches: 3
+stress:
+  noise_sigmas: [0.0, 0.1]
+  chunk_dropout_fracs: [0.0, 0.1]
+  truncated_fractions: [1.0, 0.5]

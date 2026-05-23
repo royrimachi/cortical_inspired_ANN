@@ -1,5 +1,5 @@
-"""Engineering baselines (isolated from biological nn_model.v2)."""
+"""Engineering baselines (isolated from nn_model_biological)."""
 
-from nn_model_artificial.model import BaselineGRUModel
+from nn_model_artificial.model import BaselineGRUModel, BaselineRNNModel
 
-__all__ = ["BaselineGRUModel"]
+__all__ = ["BaselineGRUModel", "BaselineRNNModel"]

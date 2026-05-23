@@ -1,0 +1,12 @@
+suite_id: robustness_p16
+pixels_per_step: 16
+cortical_ref_key: p16_cortical
+train_families: []
+phases:
+  - eval
+  - report
+device: cuda
+stress:
+  noise_sigmas: [0.0, 0.05, 0.1, 0.2]
+  chunk_dropout_fracs: [0.0, 0.1, 0.2]
+  truncated_fractions: [1.0, 0.75, 0.5]

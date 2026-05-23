@@ -4,9 +4,9 @@ Isolated package for Linus validation: parameter-matched `nn.GRU` on the same p-
 
 ## Isolation
 
-- Code lives under [`src/nn_model_artificial/`](../src/nn_model_artificial/) — **no** imports from `nn_model.v2`.
+- Code lives under [`src/nn_model_artificial/`](../src/nn_model_artificial/) — **no** imports from `nn_model_biological`.
 - Biological V2 under `src/nn_model/v2/` is unchanged.
-- Comparison only at repo boundary: [`scripts/compare_v2_artificial.py`](../scripts/compare_v2_artificial.py).
+- Comparison only at repo boundary: [`scripts/compare_bio_artificial.py`](../scripts/compare_bio_artificial.py).
 
 ## Parameter matching
 
@@ -18,7 +18,7 @@ Note: V2 forward uses sparse `M`; trainable `delta_theta` is **dense** `H×H` pe
 
 ## Data loader parity (metrics.csv fairness)
 
-Artificial training uses the **same protocol** as [`nn_model.v2.data`](../src/nn_model/v2/data.py):
+Artificial training uses the **same protocol** as [`nn_model_biological.common.data`](../src/nn_model/v2/data.py):
 
 - Fixed train/val/test tensors from `pmnist_cache_p*.pt` (partitioning at prep time).
 - `seed_all(spec.seed)` **once** before `make_loaders`.
@@ -46,9 +46,9 @@ python scripts/eval_artificial_gru_pmnist.py \
 ## Compare (thesis table)
 
 ```bash
-python scripts/compare_v2_artificial.py \
+python scripts/compare_bio_artificial.py \
   --v2-run-dir runs/v2_grid_thesis_overnight/EXP_20260520_003345_p16_lr0.003_poollast \
   --artificial-run-dir runs/artificial_gru/EXP_...
 ```
 
-Notebook: [`notebooks/v2_vs_artificial_comparison.ipynb`](../notebooks/v2_vs_artificial_comparison.ipynb).
+Notebook: [`notebooks/bio_vs_artificial_comparison.ipynb`](../notebooks/bio_vs_artificial_comparison.ipynb).
