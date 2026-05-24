@@ -90,55 +90,31 @@ Training optimizes on **train** and selects `best_model.pt` by **val** each epoc
 
 At fixed match count (~120k for GRU B at p=16), increasing `p` increases `D` (pixels per step). The input projection `D×H` absorbs more of the budget, so binary search returns **slightly smaller `H`** at p=28 than at p=16 (e.g. GRU B-match: H≈139 @ p=16 after the corrected ledger). Suite artifacts trained against the old B≈347k target are **not comparable** to the corrected ledger without re-running `p16_50ep_B` / `p28_matchB`. The cortical column uses **thalamic row masking** instead of a full dense `D×H` input matrix, so this trade-off is architectural—not a bug in the ledger.
 
-## Reference runs
+## Artificial-only training (PC2 — recommended)
 
-[`runs/benchmark/refs.json`](../runs/benchmark/refs.json):
-
-- `p16_cortical_50ep` — epoch-fair cortical @ p=16 (~83% val, 50 epochs)
-- `p16_cortical` — extended P16_C (150 epochs, ~90.7% val)
-- `p28_cortical` — p=28 cortical (100 epochs in ref config)
-
-Artificial **`epochs_override`** in YAML (often **10** — val usually peaks by epoch 1–2 for GRU). Checkpoints still store **best val epoch**.
-
-## Suite configs
-
-| Protocol | p | Match | Cortical ref | Art. epochs |
-|----------|---|-------|--------------|-------------|
-| `p16_50ep.yaml` | 16 | A | `p16_cortical_50ep` | 50 |
-| `p16_50ep_B.yaml` | 16 | B | `p16_cortical_50ep` | 10 |
-| `p28_matchA.yaml` | 28 | A | `p28_cortical` | 10 |
-| `p28_matchB.yaml` | 28 | B | `p28_cortical` | 10 |
-
-All four configs set `output_layout: artificial_v2` (per-gate ledger B, organized checkpoint tree).
-
-## PC2 batch run (recommended)
+No `refs.json`, no biological training runs. Targets A/B come from **artifacts topology** via `cortical_ledger_from_artifacts()`.
 
 ```bash
 cd TFG/PartI/nn_model
 export PYTHONPATH=src
 
-# 1) Preflight — refs, cache, ledger, expected H (no GPU)
-python scripts/preflight_bio_art_benchmark.py --suite-date 20260525
+python scripts/preflight_artificial_grid.py --run-date 20260525
 
-# 2) All four suites (A + B @ p16 and p28)
-export SUITE_DATE=20260525
-export DEVICE=cuda
-bash scripts/run_bio_art_pc2.sh
+python scripts/train_artificial_grid.py \
+  --pixels-per-step 16,28 --match A,B --model-type gru,rnn \
+  --epochs-a 50 --epochs-b 10 --dry-run --run-date 20260525
 
-# 3) One suite only
-mkdir -p runs/artificial/suites/p16_B_${SUITE_DATE}
-python scripts/run_bio_art_benchmark.py \
-  --protocol benchmark/configs/p16_50ep_B.yaml \
-  --suite-dir runs/artificial/suites/p16_B_${SUITE_DATE} \
-  --phase train,eval,report --device cuda \
-  2>&1 | tee runs/artificial/suites/p16_B_${SUITE_DATE}/run.log
-
-# 4) LaTeX rows for thesis tables
-python scripts/print_thesis_benchmark_rows.py \
-  --suite-dir runs/artificial/suites/p16_B_${SUITE_DATE}
+EPOCHS_A=50 EPOCHS_B=10 RUN_DATE=20260525 DEVICE=cuda \
+  bash scripts/run_bio_art_pc2.sh
 ```
 
-`run_bio_art_pc2.sh` creates each suite directory with `mkdir -p` **before** `tee`, so logs land in `runs/artificial/suites/p*_*_<date>/run.log`.
+Writes `runs/artificial/grid_manifest_<date>.json` at the end (relative paths, H, targets). GPU memory is released between sequential jobs.
+
+See [`runs/artificial/README.md`](../runs/artificial/README.md).
+
+## Full comparison suite (optional, later)
+
+Requires [`runs/benchmark/refs.json`](../runs/benchmark/refs.json) (gitignored — create locally) pointing at **completed cortical runs**:
 
 ## Single-suite CLI (legacy layout optional)
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
+from pathlib import Path
 from typing import Any, Literal
 
 import torch
@@ -235,3 +236,24 @@ def build_artificial(
     if model_type == "gru":
         return BaselineGRUModel(input_dim, hidden_size, num_classes=num_classes)
     return BaselineRNNModel(input_dim, hidden_size, num_classes=num_classes)
+
+
+def cortical_ledger_from_artifacts(
+    artifacts_dir: Path | str,
+    *,
+    pixels_per_step: int,
+    cell_type: str = "gru_bio",
+) -> ParamLedger:
+    """Ledger A/B from cortical topology only (no biological training run required)."""
+    from nn_model_biological.config import BioCellConfig, BioModelConfig
+    from nn_model_biological.common.task_model import PMNISTBioModel
+
+    art = Path(artifacts_dir).expanduser().resolve()
+    p = int(pixels_per_step)
+    cfg = BioModelConfig(
+        cell=BioCellConfig(cell_type=cell_type, artifacts_dir=art),  # type: ignore[arg-type]
+        input_dim=p,
+        pixels_per_step=p,
+    )
+    model = PMNISTBioModel.from_artifacts(art, cfg, device="cpu")
+    return ledger_cortical(model)

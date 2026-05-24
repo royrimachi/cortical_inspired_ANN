@@ -1,40 +1,39 @@
 #!/usr/bin/env bash
-# Train + eval + report for all four artificial benchmark suites on PC2.
-# Checkpoints: runs/artificial/{gru,rnn}/{A,B}/p{p}_${SUITE_DATE}/
-# Suite meta:  runs/artificial/suites/p{p}_{A|B}_${SUITE_DATE}/
+# Plug-and-play artificial grid for PC2 (no refs.json, no biological runs).
+# Requires EPOCHS_A and EPOCHS_B to be set explicitly.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 export PYTHONPATH="${PYTHONPATH:-}:$(pwd)/src"
 
-SUITE_DATE="${SUITE_DATE:-$(date +%Y%m%d)}"
+RUN_DATE="${RUN_DATE:-$(date +%Y%m%d)}"
 DEVICE="${DEVICE:-cuda}"
-PHASE="${PHASE:-train,eval,report}"
 
-declare -A PROTOCOLS=(
-  [p16_50ep]="16:A:benchmark/configs/p16_50ep.yaml"
-  [p16_50ep_B]="16:B:benchmark/configs/p16_50ep_B.yaml"
-  [p28_matchA]="28:A:benchmark/configs/p28_matchA.yaml"
-  [p28_matchB]="28:B:benchmark/configs/p28_matchB.yaml"
-)
+if [[ -z "${EPOCHS_A:-}" || -z "${EPOCHS_B:-}" ]]; then
+  echo "ERROR: set EPOCHS_A and EPOCHS_B before running (no defaults)." >&2
+  echo "  Example: EPOCHS_A=50 EPOCHS_B=10 bash scripts/run_bio_art_pc2.sh" >&2
+  exit 1
+fi
 
-echo "=== Preflight (SUITE_DATE=${SUITE_DATE}) ==="
-python scripts/preflight_bio_art_benchmark.py --suite-date "${SUITE_DATE}"
+mkdir -p runs/artificial
+LOG="runs/artificial/grid_${RUN_DATE}.log"
 
-for spec in p16_50ep p16_50ep_B p28_matchA p28_matchB; do
-  IFS=: read -r P MATCH CONFIG <<< "${PROTOCOLS[$spec]}"
-  OUT="runs/artificial/suites/p${P}_${MATCH}_${SUITE_DATE}"
-  mkdir -p "$OUT"
-  echo ""
-  echo "=== ${spec} -> ${OUT} ==="
-  python scripts/run_bio_art_benchmark.py \
-    --protocol "${CONFIG}" \
-    --suite-dir "${OUT}" \
-    --phase "${PHASE}" \
-    --device "${DEVICE}" \
-    2>&1 | tee "${OUT}/run.log"
-done
+echo "=== Preflight (RUN_DATE=${RUN_DATE}) ===" | tee "${LOG}"
+python scripts/preflight_artificial_grid.py --run-date "${RUN_DATE}" | tee -a "${LOG}"
 
-echo ""
-echo "Done. Suites under runs/artificial/suites/p*_{A,B}_${SUITE_DATE}/"
-echo "Checkpoints under runs/artificial/{gru,rnn}/{A,B}/p*_${SUITE_DATE}/"
+echo "" | tee -a "${LOG}"
+echo "=== Training grid (EPOCHS_A=${EPOCHS_A} EPOCHS_B=${EPOCHS_B}) ===" | tee -a "${LOG}"
+
+python scripts/train_artificial_grid.py \
+  --pixels-per-step 16,28 \
+  --match A,B \
+  --model-type gru,rnn \
+  --epochs-a "${EPOCHS_A}" \
+  --epochs-b "${EPOCHS_B}" \
+  --device "${DEVICE}" \
+  --run-date "${RUN_DATE}" \
+  2>&1 | tee -a "${LOG}"
+
+echo "" | tee -a "${LOG}"
+echo "Done. Manifest: runs/artificial/grid_manifest_${RUN_DATE}.json" | tee -a "${LOG}"
+echo "Checkpoints: runs/artificial/{gru,rnn}/{A,B}/p*_${RUN_DATE}/" | tee -a "${LOG}"
