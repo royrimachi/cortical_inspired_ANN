@@ -242,13 +242,14 @@ def main() -> int:
         run_date=run_date,
     )
 
-    print(f"artifacts_dir: {artifacts_dir}")
-    print(f"run_date: {run_date}  jobs: {len(jobs)}")
+    print(f"artifacts_dir: {artifacts_dir}", flush=True)
+    print(f"run_date: {run_date}  jobs: {len(jobs)}", flush=True)
     for job in jobs:
         print(
             f"  p={job.pixels_per_step} {job.match} {job.model_type}: "
             f"target={job.match_target_count:,} H={job.hidden_size} epochs={job.epochs} "
-            f"-> {job.runs_root.relative_to(_NN_MODEL_ROOT)}"
+            f"-> {job.runs_root.relative_to(_NN_MODEL_ROOT)}",
+            flush=True,
         )
 
     if args.dry_run:
@@ -262,7 +263,10 @@ def main() -> int:
     failed = 0
 
     for i, job in enumerate(jobs, start=1):
-        print(f"\n=== Job {i}/{len(jobs)}: p={job.pixels_per_step} {job.match} {job.model_type} ===")
+        print(
+            f"\n=== Job {i}/{len(jobs)}: p={job.pixels_per_step} {job.match} {job.model_type} ===",
+            flush=True,
+        )
         cache_path = _cache_path(artifacts_dir, job.pixels_per_step)
         ref_ledger = cortical_ledger_from_artifacts(
             artifacts_dir, pixels_per_step=job.pixels_per_step
@@ -285,7 +289,8 @@ def main() -> int:
             run_entries.append(entry)
             print(
                 f"  done best_val={entry.get('best_val_acc', 0):.4f} "
-                f"@ ep {entry.get('best_epoch', '?')} -> {entry['output_dir']}"
+                f"@ ep {entry.get('best_epoch', '?')} -> {entry['output_dir']}",
+                flush=True,
             )
         except Exception as exc:
             failed += 1
@@ -303,7 +308,7 @@ def main() -> int:
                     "error": repr(exc),
                 }
             )
-            print(f"  FAILED: {exc!r}", file=sys.stderr)
+            print(f"  FAILED: {exc!r}", file=sys.stderr, flush=True)
 
     manifest: dict[str, Any] = {
         "schema": "artificial_grid_v1",
@@ -332,7 +337,7 @@ def main() -> int:
     manifest_path = _NN_MODEL_ROOT / "runs" / "artificial" / f"grid_manifest_{run_date}.json"
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
     manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
-    print(f"\nWrote manifest -> {manifest_path.relative_to(_NN_MODEL_ROOT)}")
+    print(f"\nWrote manifest -> {manifest_path.relative_to(_NN_MODEL_ROOT)}", flush=True)
 
     return 1 if failed else 0
 

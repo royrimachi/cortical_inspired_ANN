@@ -104,11 +104,15 @@ python scripts/train_artificial_grid.py \
   --pixels-per-step 16,28 --match A,B --model-type gru,rnn \
   --epochs-a 50 --epochs-b 10 --dry-run --run-date 20260525
 
+EPOCHS_A=50 EPOCHS_B=10 bash scripts/run_bio_art_pc2.sh --preflight-only
+
 EPOCHS_A=50 EPOCHS_B=10 RUN_DATE=20260525 DEVICE=cuda \
   bash scripts/run_bio_art_pc2.sh
+# Detached: prints PID; log -> runs/artificial/grid_<date>.log
+# tail -f runs/artificial/grid_20260525.log
 ```
 
-Writes `runs/artificial/grid_manifest_<date>.json` at the end (relative paths, H, targets). GPU memory is released between sequential jobs.
+`run_bio_art_pc2.sh` runs preflight in the foreground, then starts training with `nohup` (unless `FOREGROUND=1`). Writes `runs/artificial/grid_manifest_<date>.json` when all 8 jobs finish. GPU memory is released between sequential jobs.
 
 See [`runs/artificial/README.md`](../runs/artificial/README.md).
 
