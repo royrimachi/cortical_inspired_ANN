@@ -7,7 +7,7 @@ import logging
 from dataclasses import replace
 from pathlib import Path
 
-from nn_model_biological.config import BioCellConfig, BioModelConfig
+from nn_model_biological.config import BioCellConfig, BioModelConfig, normalize_cell_type
 from nn_model_biological.common.device import resolve_device
 from nn_model_biological.common.experiment import RunSpec, make_run_dir, run_experiment
 
@@ -19,6 +19,12 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--runs-root", type=Path, default=None)
     p.add_argument("--output-dir", type=Path, default=None)
     p.add_argument("--run-id", type=str, default="single")
+    p.add_argument(
+        "--cell-type",
+        type=str,
+        default="gru_bio",
+        help="gru_bio | rnn_bio | rnn_bio_full (legacy: gru_gated, elman_pc, elman_full)",
+    )
     p.add_argument("--run-name", type=str, default=None)
     p.add_argument("--cache", type=Path, default=None)
     p.add_argument("--pixels-per-step", type=int, default=16)
@@ -79,7 +85,8 @@ def main(argv: list[str] | None = None) -> None:
     if resuming and warm_start:
         p.error("Use only one of --resume-run-dir or --init-from-run")
 
-    cell_cfg = BioCellConfig()
+    cell_type = normalize_cell_type(args.cell_type)
+    cell_cfg = BioCellConfig(cell_type=cell_type)
     if args.artifacts_dir is not None:
         cell_cfg = replace(cell_cfg, artifacts_dir=Path(args.artifacts_dir).resolve())
     artifacts_dir = cell_cfg.artifacts_dir
@@ -107,6 +114,7 @@ def main(argv: list[str] | None = None) -> None:
 
     spec = RunSpec(
         run_id=args.run_id,
+        cell_type=cell_type,
         pixels_per_step=args.pixels_per_step,
         lr=args.lr,
         readout_pool=args.readout_pool,

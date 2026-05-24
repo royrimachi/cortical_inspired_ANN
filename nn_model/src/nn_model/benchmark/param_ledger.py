@@ -110,7 +110,11 @@ def ledger_cortical(model: nn.Module) -> ParamLedger:
             f"M_dense nnz differs across gates: {dict(zip(('r', 'z', 'h'), m_nnz_per_gate))}"
         )
     m_nnz = m_nnz_per_gate[0]
-    plastic_active = 3 * m_nnz
+    plastic_r_pv = _plastic_nnz_m_and_col(cell.gates_r, cell.col_mask_pv)
+    plastic_z_sst = _plastic_nnz_m_and_col(cell.gates_z, cell.col_mask_sst)
+    plastic_z_vip = _plastic_nnz_m_and_col(cell.gates_z, cell.col_mask_vip)
+    plastic_h_pc = _plastic_nnz_m_and_col(cell.gates_h, cell.col_mask_pc)
+    plastic_active = plastic_r_pv + plastic_z_sst + plastic_z_vip + plastic_h_pc
 
     gate_biases = 3 * H
     thal_rows = int(thalamus.row_mask.sum().item())
@@ -130,6 +134,11 @@ def ledger_cortical(model: nn.Module) -> ParamLedger:
 
     breakdown = {
         "plasticity_gradient_active": plastic_active,
+        "plasticity_r_pv": plastic_r_pv,
+        "plasticity_z_sst": plastic_z_sst,
+        "plasticity_z_vip": plastic_z_vip,
+        "plasticity_h_pc": plastic_h_pc,
+        "plasticity_mask_slots_3x_nnz": 3 * m_nnz,
         "gate_biases": gate_biases,
         "thalamic_active": thal_active,
         "readout": readout_active,
@@ -158,15 +167,15 @@ def _ledger_cortical_elman(model: nn.Module, cell: Any) -> ParamLedger:
     stack = cell.gates_rec
     m_nnz = int((stack.M_dense > 0.5).sum().item())
 
-    plastic_ledger = m_nnz
-    plastic_forward = _plastic_nnz_m_and_col(stack, cell.col_mask_rec)
+    plastic_active = _plastic_nnz_m_and_col(stack, cell.col_mask_rec)
+    rnn_variant = str(cell.recurrence_mode)
 
     gate_biases = H
     thal_rows = int(thalamus.row_mask.sum().item())
     thal_active = thal_rows * int(thalamus.input_dim)
     readout_active = sum(p.numel() for p in readout.parameters() if p.requires_grad)
 
-    b = int(plastic_ledger + gate_biases + thal_active + readout_active)
+    b = int(plastic_active + gate_biases + thal_active + readout_active)
     a = _trainable(model)
     c = _total_storage(model)
 
@@ -175,20 +184,21 @@ def _ledger_cortical_elman(model: nn.Module, cell: Any) -> ParamLedger:
     )
 
     breakdown = {
-        "plasticity_gradient_active_ledger": plastic_ledger,
-        "plasticity_forward_pc_mask": plastic_forward,
+        "plasticity_gradient_active": plastic_active,
+        "plasticity_M_dense_nnz": m_nnz,
         "gate_biases": gate_biases,
         "thalamic_active": thal_active,
         "readout": readout_active,
         "trainable_total_A": a,
         "frozen_W_bio_and_masks": w_bio_storage,
         "M_dense_nnz": m_nnz,
-        "recurrence_mode": str(cell.recurrence_mode),
+        "rnn_variant": rnn_variant,
+        "recurrence_mode": rnn_variant,
         "cell_type": str(cell.cfg.cell_type),
     }
 
     return ParamLedger(
-        family="rnn_bio",
+        family=f"rnn_bio_{rnn_variant}",
         trainable=a,
         gradient_active=b,
         total_storage=c,

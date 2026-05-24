@@ -45,10 +45,82 @@ def test_elman_ledger_counts_p16() -> None:
     led_g = ledger_cortical(gru)
     led_e = ledger_cortical(elman)
     assert led_g.trainable == 798_160
-    assert led_g.gradient_active == 347_283
+    assert led_g.gradient_active == 120_465
     assert led_e.trainable == 272_848
-    assert led_e.gradient_active == 119_441
-    assert led_e.breakdown["plasticity_forward_pc_mask"] == 89_844
+    assert led_e.gradient_active == 95_876
+    assert led_e.breakdown["plasticity_gradient_active"] == 89_844
+    assert led_e.breakdown["rnn_variant"] == "pc"
+
+
+def test_elman_full_forward_shape() -> None:
+    cfg = BioCellConfig(cell_type="rnn_bio_full")
+    cell = CorticalElmanCell.from_artifacts(
+        cfg.artifacts_dir, cfg, recurrence_mode="full", device="cpu"
+    )
+    h = torch.zeros(4, cell.H)
+    drive = torch.randn(4, cell.H)
+    h2 = cell(h, drive)
+    assert h2.shape == (4, cell.H)
+    assert cell.recurrence_mode == "full"
+
+
+def test_elman_full_col_mask_all_ones() -> None:
+    cfg = BioCellConfig(cell_type="rnn_bio_full")
+    cell = CorticalElmanCell.from_artifacts(
+        cfg.artifacts_dir, cfg, recurrence_mode="full", device="cpu"
+    )
+    assert cell.col_mask_rec.shape == (cell.H,)
+    assert torch.all(cell.col_mask_rec > 0.5).item()
+
+
+def test_elman_full_plasticity_greater_than_pc() -> None:
+    refs = load_refs()
+    cortical_dir = resolve_cortical_ref("p16_cortical_50ep", refs)
+    v2_cfg, _ = load_run_config(cortical_dir)
+    pc_cfg = BioModelConfig(
+        cell=BioCellConfig(
+            artifacts_dir=v2_cfg.cell.artifacts_dir,
+            cell_type="rnn_bio",
+        )
+    )
+    full_cfg = BioModelConfig(
+        cell=BioCellConfig(
+            artifacts_dir=v2_cfg.cell.artifacts_dir,
+            cell_type="rnn_bio_full",
+        )
+    )
+    pc = PMNISTBioModel.from_artifacts(pc_cfg.cell.artifacts_dir, pc_cfg, device="cpu")
+    full = PMNISTBioModel.from_artifacts(
+        full_cfg.cell.artifacts_dir, full_cfg, device="cpu"
+    )
+    led_pc = ledger_cortical(pc)
+    led_full = ledger_cortical(full)
+    fwd_pc = led_pc.breakdown["plasticity_gradient_active"]
+    fwd_full = led_full.breakdown["plasticity_gradient_active"]
+    assert fwd_full > fwd_pc
+    assert fwd_pc == 89_844
+
+
+def test_elman_full_ledger_counts_p16() -> None:
+    refs = load_refs()
+    cortical_dir = resolve_cortical_ref("p16_cortical_50ep", refs)
+    v2_cfg, _ = load_run_config(cortical_dir)
+    full_cfg = BioModelConfig(
+        cell=BioCellConfig(
+            artifacts_dir=v2_cfg.cell.artifacts_dir,
+            cell_type="rnn_bio_full",
+        )
+    )
+    full = PMNISTBioModel.from_artifacts(
+        full_cfg.cell.artifacts_dir, full_cfg, device="cpu"
+    )
+    led = ledger_cortical(full)
+    m_nnz = led.breakdown["M_dense_nnz"]
+    assert led.trainable == 272_848
+    assert led.gradient_active == 119_441
+    assert led.breakdown["plasticity_gradient_active"] == m_nnz
+    assert led.breakdown["rnn_variant"] == "full"
+    assert led.family == "rnn_bio_full"
 
 
 def test_config_roundtrip_cell_type(tmp_path) -> None:

@@ -1,7 +1,11 @@
+# ledger_version: per_gate_B_v2
+# output_layout: artificial_v2
+# Preflight: python scripts/preflight_bio_art_benchmark.py --suite-date YYYYMMDD
 suite_id: p28_matchA
 pixels_per_step: 28
 cortical_ref_key: p28_cortical
 param_match_target: trainable_A
+output_layout: artificial_v2
 epochs_override: 10
 train_families:
   - gru

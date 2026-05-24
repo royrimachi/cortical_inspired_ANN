@@ -1,4 +1,10 @@
-"""Cortically constrained Elman (RNN-bio) cell — single PC recurrence, no r/z gates."""
+"""Cortically constrained Elman (RNN-bio) — leaky residual Elman, no r/z gates.
+
+| Class / mode | ``cell_type`` | Recurrence columns |
+|--------------|---------------|--------------------|
+| ``RNNBioPCCell`` / ``recurrence_mode="pc"`` | ``rnn_bio`` | PC laminar bins only |
+| ``RNNBioFullCell`` / ``recurrence_mode="full"`` | ``rnn_bio_full`` | All columns allowed by ``M`` |
+"""
 
 from __future__ import annotations
 
@@ -79,7 +85,7 @@ class CorticalElmanCell(nn.Module):
             column_mask_from_bins(offsets_t, roles.pc_bins, H=topo.H, device=dev, dtype=dtype),
         )
         if mode == "full":
-            col_rec = torch.ones(topo.H, topo.H, device=dev, dtype=dtype)
+            col_rec = torch.ones(topo.H, device=dev, dtype=dtype)
         else:
             col_rec = self.col_mask_pc
         self.register_buffer("col_mask_rec", col_rec)
@@ -159,3 +165,55 @@ class CorticalElmanCell(nn.Module):
                 "delta_h": delta_h,
             }
         return h_next
+
+
+class RNNBioPCCell(CorticalElmanCell):
+    """RNN-bio with PC-column recurrence only (``cell_type=rnn_bio``)."""
+
+    def __init__(
+        self,
+        topo: V2Topology,
+        cfg: BioCellConfig | None = None,
+        *,
+        device: torch.device | str | None = None,
+    ) -> None:
+        super().__init__(topo, cfg, recurrence_mode="pc", device=device)
+
+    @classmethod
+    def from_artifacts(
+        cls,
+        artifacts_dir: Path | None = None,
+        cfg: BioCellConfig | None = None,
+        *,
+        device: torch.device | str | None = None,
+    ) -> RNNBioPCCell:
+        cfg = cfg or BioCellConfig(cell_type="rnn_bio")
+        art = artifacts_dir or cfg.artifacts_dir
+        topo = load_v2_artifacts(Path(art))
+        return cls(topo, cfg, device=device)
+
+
+class RNNBioFullCell(CorticalElmanCell):
+    """RNN-bio with full ``W_eff`` fan-in (all ``M`` columns; ``cell_type=rnn_bio_full``)."""
+
+    def __init__(
+        self,
+        topo: V2Topology,
+        cfg: BioCellConfig | None = None,
+        *,
+        device: torch.device | str | None = None,
+    ) -> None:
+        super().__init__(topo, cfg, recurrence_mode="full", device=device)
+
+    @classmethod
+    def from_artifacts(
+        cls,
+        artifacts_dir: Path | None = None,
+        cfg: BioCellConfig | None = None,
+        *,
+        device: torch.device | str | None = None,
+    ) -> RNNBioFullCell:
+        cfg = cfg or BioCellConfig(cell_type="rnn_bio_full")
+        art = artifacts_dir or cfg.artifacts_dir
+        topo = load_v2_artifacts(Path(art))
+        return cls(topo, cfg, device=device)

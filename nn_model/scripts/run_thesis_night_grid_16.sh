@@ -11,6 +11,7 @@ RUNS_ROOT="${RUNS_ROOT:-$ROOT/runs/v2_grid_thesis_p16}"
 EPOCHS="${EPOCHS:-150}"
 BATCH_SIZE="${BATCH_SIZE:-64}"
 DEVICE="${DEVICE:-cuda}"
+ONLY="${ONLY:-}"
 
 # Builtin τ must be literature defaults, not accidental env override.
 unset PARTI_TAU_M_JSON || true
@@ -30,7 +31,7 @@ fi
 mkdir -p "$RUNS_ROOT"
 
 echo "=== Preflight ==="
-env PYTHONPATH=src python scripts/train_grid_thesis.py \
+env PYTHONUNBUFFERED=1 PYTHONPATH=src python -u scripts/train_grid_thesis.py \
   --artifacts-dir "$ARTIFACTS" \
   --runs-root "$RUNS_ROOT" \
   --pixels-per-step 16 \
@@ -45,11 +46,21 @@ echo ""
 echo "=== Starting full thesis grid p=16 ==="
 echo "  runs_root=$RUNS_ROOT  epochs=$EPOCHS  batch=$BATCH_SIZE  device=$DEVICE"
 echo "  tau_json=$TAU_JSON"
+if [[ -n "$ONLY" ]]; then
+  echo "  only=$ONLY"
+else
+  echo "  only=(full grid including P16_Elman)"
+fi
 echo "  builtin τ: PC=20 PV=10 SST=15 VIP=15 ms (6 runs)"
 echo "  extracted τ: P16_TauExt uses HOC-proxy values from JSON (1 run)"
 echo ""
 
-nohup env PYTHONPATH=src python scripts/train_grid_thesis.py \
+ONLY_ARGS=()
+if [[ -n "$ONLY" ]]; then
+  ONLY_ARGS=(--only "$ONLY")
+fi
+
+nohup env PYTHONUNBUFFERED=1 PYTHONPATH=src python -u scripts/train_grid_thesis.py \
   --artifacts-dir "$ARTIFACTS" \
   --runs-root "$RUNS_ROOT" \
   --pixels-per-step 16 \
@@ -58,6 +69,7 @@ nohup env PYTHONPATH=src python scripts/train_grid_thesis.py \
   --batch-size "$BATCH_SIZE" \
   --tau-json "$TAU_JSON" \
   --require-tau-json \
+  "${ONLY_ARGS[@]}" \
   > "$RUNS_ROOT/night.log" 2>&1 &
 
 echo "PID=$! log=$RUNS_ROOT/night.log"

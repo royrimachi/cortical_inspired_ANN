@@ -138,8 +138,8 @@ def _build_grid_specs(
     specs = [
         _base(f"{prefix}Base", 1e-3, 1.0),
         _base(f"{prefix}C", 3e-3, 1.0),
-        _base(f"{prefix}Elman", 3e-3, 1.0, cell_type="rnn_bio", grad_clip_max=10.0),
-        _base(f"{prefix}ElmanFull", 3e-3, 1.0, cell_type="rnn_bio_full", grad_clip_max=10.0),
+        _base(f"{prefix}Elman", 5e-3, 1.0, cell_type="rnn_bio", grad_clip_max=10.0),
+        _base(f"{prefix}ElmanFull", 5e-3, 1.0, cell_type="rnn_bio_full", grad_clip_max=10.0),
         _base(f"{prefix}Mem", 1e-3, 0.5),
         _base(f"{prefix}Stiff", 5e-4, 2.0),
         _base(f"{prefix}Tail", 1e-3, 1.0, pool="mean_tail"),
@@ -170,7 +170,17 @@ def _preflight_cuda(device: str) -> None:
     _cleanup_gpu()
 
 
+def _configure_stdio_line_buffering() -> None:
+    if hasattr(sys.stdout, "reconfigure"):
+        try:
+            sys.stdout.reconfigure(line_buffering=True)
+            sys.stderr.reconfigure(line_buffering=True)
+        except (ValueError, OSError):
+            pass
+
+
 def main() -> int:
+    _configure_stdio_line_buffering()
     _ensure_src_on_path()
     from nn_model_biological.common.experiment import RunSpec, run_experiment
 

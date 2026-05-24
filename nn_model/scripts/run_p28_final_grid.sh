@@ -23,7 +23,7 @@ if [[ ! -f "$ARTIFACTS/pmnist_cache_p28.pt" ]]; then
 fi
 
 echo "=== Preflight (must pass before nohup) ==="
-PYTHONPATH=src python scripts/train_grid_thesis.py \
+PYTHONUNBUFFERED=1 PYTHONPATH=src python -u scripts/train_grid_thesis.py \
   --artifacts-dir "$ARTIFACTS" \
   --runs-root "$RUNS_ROOT" \
   --pixels-per-step 28 \
@@ -43,7 +43,7 @@ fi
 mkdir -p "$RUNS_ROOT"
 
 echo "Starting GRU p=28 grid: runs_root=$RUNS_ROOT epochs=$EPOCHS log=$LOG_FILE"
-nohup env PYTHONPATH=src python scripts/train_grid_thesis.py \
+nohup env PYTHONUNBUFFERED=1 PYTHONPATH=src python -u scripts/train_grid_thesis.py \
   --artifacts-dir "$ARTIFACTS" \
   --runs-root "$RUNS_ROOT" \
   --pixels-per-step 28 \

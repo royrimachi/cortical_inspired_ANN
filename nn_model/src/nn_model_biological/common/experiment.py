@@ -123,6 +123,11 @@ def _config_to_jsonable(cfg: BioModelConfig, spec: RunSpec, extra: dict[str, Any
             d[k] = str(v)
     d["cell"] = {k: str(v) if isinstance(v, Path) else v for k, v in d["cell"].items()}
     d["cell_type"] = str(cfg.cell.cell_type)
+    ct = str(cfg.cell.cell_type)
+    if ct == "rnn_bio":
+        d["cell"]["recurrence_mode"] = "pc"
+    elif ct == "rnn_bio_full":
+        d["cell"]["recurrence_mode"] = "full"
     d["run_id"] = spec.run_id
     d["seed"] = int(spec.seed)
     d.update(extra)

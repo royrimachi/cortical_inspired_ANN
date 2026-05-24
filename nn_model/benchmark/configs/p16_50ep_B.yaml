@@ -1,7 +1,11 @@
+# ledger_version: per_gate_B_v2
+# output_layout: artificial_v2
+# Preflight: python scripts/preflight_bio_art_benchmark.py --suite-date YYYYMMDD
 suite_id: p16_50ep_B
 pixels_per_step: 16
 cortical_ref_key: p16_cortical_50ep
 param_match_target: gradient_active_B
+output_layout: artificial_v2
 epochs_override: 10
 train_families:
   - gru

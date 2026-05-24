@@ -33,6 +33,7 @@ class BenchmarkProtocol:
     verdict_epsilon_pp: float = 0.1
     show_storage_ledger: bool = False
     param_match_target: str = "trainable_A"
+    output_layout: str = "benchmark"
 
     @property
     def seq_len(self) -> int:
@@ -63,4 +64,5 @@ def load_protocol(path: Path) -> BenchmarkProtocol:
         verdict_epsilon_pp=float(raw.get("verdict_epsilon_pp", 0.1)),
         show_storage_ledger=bool(raw.get("show_storage_ledger", False)),
         param_match_target=str(raw.get("param_match_target", "trainable_A")),
+        output_layout=str(raw.get("output_layout", "benchmark")),
     )

@@ -8,6 +8,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from nn_model.benchmark.artificial_layout import (
+    checkpoint_root,
+    match_label,
+    parse_suite_dir,
+    uses_artificial_v2,
+)
 from nn_model.benchmark.param_ledger import ledger_cortical, match_target_count
 from nn_model.benchmark.protocol import BenchmarkProtocol
 from nn_model.benchmark.refs import resolve_cortical_ref
@@ -66,6 +72,11 @@ def run_train_suite(
 
     family_runs: dict[str, str] = {"cortical": str(cortical_dir)}
     baseline_ledgers: dict[str, dict] = {}
+    checkpoint_roots: dict[str, str] = {}
+    layout_v2 = uses_artificial_v2(protocol)
+    parsed = parse_suite_dir(out) if layout_v2 else None
+    suite_date = parsed[2] if parsed and parsed[2] else None
+    match_lbl = match_label(match_target) if layout_v2 else None
 
     for fam in protocol.train_families:
         if fam not in ("gru", "rnn"):
@@ -83,8 +94,16 @@ def run_train_suite(
             art_probe = BaselineRNNModel(input_dim, h, num_classes=num_classes)
         art_ledger = ledger_artificial(art_probe, family=fam)
 
-        fam_root = out / fam
+        if layout_v2:
+            if parsed is None or not suite_date:
+                raise ValueError(
+                    f"artificial_v2 layout requires suite_dir name p{{p}}_{{A|B}}_{{YYYYMMDD}}, got {out.name!r}"
+                )
+            fam_root = checkpoint_root(fam, match_lbl, p_step, suite_date)
+        else:
+            fam_root = out / fam
         fam_root.mkdir(parents=True, exist_ok=True)
+        checkpoint_roots[fam] = str(fam_root)
         spec = RunSpec(
             run_id=f"bench_{fam}",
             pixels_per_step=p_step,
@@ -130,11 +149,12 @@ def run_train_suite(
         if protocol.epochs_override is not None
         else ref_cfg.get("epochs", 50)
     )
-    manifest = {
+    manifest: dict[str, Any] = {
         "suite_id": protocol.suite_id,
         "pixels_per_step": p_step,
         "cortical_ref": str(cortical_dir),
         "param_match_target": match_target,
+        "output_layout": protocol.output_layout,
         "param_ledger_reference": ref_ledger.to_ab_dict(),
         "param_ledger_baselines": baseline_ledgers,
         "family_runs": family_runs,
@@ -145,5 +165,10 @@ def run_train_suite(
         "artificial_epochs_trained": art_epochs,
         "epochs": art_epochs,
     }
+    if layout_v2 and parsed and suite_date:
+        manifest["suite_tag"] = out.name
+        manifest["match_label"] = match_lbl
+        manifest["suite_date"] = suite_date
+        manifest["checkpoint_roots"] = checkpoint_roots
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     return manifest
