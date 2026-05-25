@@ -73,6 +73,8 @@ class RunSpec:
     checkpoint_every: int = 50
     save_last_each_epoch: bool = True
     allow_hparam_override: bool = False
+    thalamic_targets: tuple[str, ...] | None = None
+    readout_bins: tuple[str, ...] | None = None
 
 
 StopReason = Literal[
@@ -256,6 +258,10 @@ def print_run_banner(spec: RunSpec, output_dir: Path, cache: PMNISTCache) -> Non
         f"  p={cache.pixels_per_step} T={cache.seq_len} D={cache.input_dim} "
         f"lr={spec.lr} pool={spec.readout_pool} epochs={spec.epochs}"
     )
+    if spec.thalamic_targets is not None:
+        print(f"  thalamic_targets={list(spec.thalamic_targets)}")
+    if spec.readout_bins is not None:
+        print(f"  readout_bins={list(spec.readout_bins)}")
     print(sep)
 
 
@@ -368,6 +374,11 @@ def run_experiment(
     if ct in ("rnn_bio", "rnn_bio_full"):
         if grad_clip <= 0:
             grad_clip = 10.0
+    io_overrides: dict[str, Any] = {}
+    if spec.thalamic_targets is not None:
+        io_overrides["thalamic_targets"] = spec.thalamic_targets
+    if spec.readout_bins is not None:
+        io_overrides["readout_bins"] = spec.readout_bins
     cfg = replace(
         base,
         cell=cell_cfg,
@@ -381,6 +392,7 @@ def run_experiment(
         grad_clip_max=grad_clip,
         batch_size=spec.batch_size,
         epochs=spec.epochs,
+        **io_overrides,
     )
 
     started = datetime.now(timezone.utc).isoformat()

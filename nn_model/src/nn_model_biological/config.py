@@ -62,6 +62,10 @@ class BioCellConfig:
     tau_config: Path | None = None
 
 
+_DEFAULT_THALAMIC_TARGETS: tuple[str, ...] = ("L4_PC", "L6_PC")
+_DEFAULT_READOUT_BINS: tuple[str, ...] = ("L23_PC", "L5_PC")
+
+
 @dataclass(frozen=True)
 class BioModelConfig:
     """Full p-MNIST biological model + minimal training defaults."""
@@ -79,6 +83,8 @@ class BioModelConfig:
     batch_size: int = 64
     epochs: int = 5
     num_workers: int = 0
+    thalamic_targets: tuple[str, ...] = _DEFAULT_THALAMIC_TARGETS
+    readout_bins: tuple[str, ...] = _DEFAULT_READOUT_BINS
 
     def resolve_cache_path(self) -> Path:
         if self.cache_path is not None:

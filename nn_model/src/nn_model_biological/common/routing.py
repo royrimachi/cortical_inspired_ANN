@@ -8,7 +8,7 @@ from nn_model_biological.common.bin_roles import ReadoutSlices
 
 
 class ThalamicInputProjection(nn.Module):
-    """Learnable ``W_in[H,D]`` with row mask restricting drive to L4_PC ∪ L6_PC."""
+    """Learnable ``W_in[H,D]`` with row mask restricting drive to thalamic target bins."""
 
     def __init__(
         self,
@@ -48,7 +48,7 @@ class ThalamicInputProjection(nn.Module):
 
 
 class LaminarReadout(nn.Module):
-    """Classifier on concatenated L23_PC + L5_PC slices (static int bounds only)."""
+    """Classifier on concatenated readout bin slices (static int bounds)."""
 
     def __init__(
         self,
@@ -62,13 +62,16 @@ class LaminarReadout(nn.Module):
         self._r1_l23 = int(slices.r1_l23)
         self._r0_l5 = int(slices.r0_l5)
         self._r1_l5 = int(slices.r1_l5)
+        self._ranges = slices.ranges if slices.ranges else (
+            (slices.r0_l23, slices.r1_l23),
+            (slices.r0_l5, slices.r1_l5),
+        )
         self.d_ro = int(slices.d_ro)
         self.head = nn.Linear(self.d_ro, int(num_classes), dtype=dtype)
 
     def pool_hidden(self, h: torch.Tensor) -> torch.Tensor:
-        h23 = h[:, self._r0_l23 : self._r1_l23]
-        h5 = h[:, self._r0_l5 : self._r1_l5]
-        return torch.cat([h23, h5], dim=1).contiguous()
+        parts = [h[:, r0:r1] for r0, r1 in self._ranges if r1 > r0]
+        return torch.cat(parts, dim=1).contiguous()
 
     def forward_features(self, feat: torch.Tensor) -> torch.Tensor:
         """Logits from pooled readout features ``[B, D_ro]``."""

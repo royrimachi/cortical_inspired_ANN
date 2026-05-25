@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Detached artificial grid (no refs.json). Pattern matches run_p28_final_grid.sh / run_thesis_night_grid_16.sh.
 #
-# Usage:
-#   EPOCHS_A=50 EPOCHS_B=10 RUN_DATE=20260525 DEVICE=cuda bash scripts/run_bio_art_pc2.sh
-#   EPOCHS_A=50 EPOCHS_B=10 bash scripts/run_bio_art_pc2.sh --preflight-only
-#   FOREGROUND=1 EPOCHS_A=2 EPOCHS_B=2 bash scripts/run_bio_art_pc2.sh   # debug, stays attached
+# Usage (lr=1e-3, RNN grad_clip=10.0, early stopping patience=20 are defaults):
+#   EPOCHS_A=150 EPOCHS_B=150 RUN_DATE=20260526 DEVICE=cuda bash scripts/run_bio_art_pc2.sh
+#   EPOCHS_A=150 EPOCHS_B=150 bash scripts/run_bio_art_pc2.sh --preflight-only
+#   FOREGROUND=1 EPOCHS_A=3 EPOCHS_B=3 bash scripts/run_bio_art_pc2.sh   # debug, stays attached
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

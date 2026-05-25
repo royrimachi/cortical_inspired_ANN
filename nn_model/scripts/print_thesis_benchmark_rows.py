@@ -17,9 +17,18 @@ def _pct(x: float | None) -> str:
     return rf"\SI{{{100.0 * x:.2f}}}{{\percent}}"
 
 
-def _row(label: str, epochs: int, best_ep: int, val: float | None, test: float | None, h: int | str) -> str:
+def _row(
+    label: str,
+    epochs: int,
+    best_ep: int,
+    val: float | None,
+    test: float | None,
+    h: int | str,
+    stop: str | None = None,
+) -> str:
+    ep_col = str(epochs) if stop is None or stop == "completed" else f"{epochs}*"
     return (
-        f"{label} & {epochs} & {best_ep} & {_pct(val)} & {_pct(test)} & {h} \\\\"
+        f"{label} & {ep_col} & {best_ep} & {_pct(val)} & {_pct(test)} & {h} \\\\"
     )
 
 
@@ -57,14 +66,17 @@ def main() -> int:
         data = families.get(fam, {})
         h = baselines.get(fam, {}).get("hidden_size", "?")
         suffix = f" ({match}-match)" if match else ""
+        fam_epochs = int(data.get("epochs_completed", art_epochs))
+        fam_stop = data.get("stop_reason")
         print(
             _row(
                 f"{tag}{suffix}",
-                art_epochs,
+                fam_epochs,
                 int(data.get("best_epoch", 0)),
                 data.get("best_val_acc"),
                 data.get("test_acc"),
                 h,
+                stop=fam_stop,
             )
         )
 

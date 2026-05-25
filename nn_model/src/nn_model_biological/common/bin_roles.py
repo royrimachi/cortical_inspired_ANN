@@ -9,6 +9,9 @@ import torch
 
 from nn_model.topology import cell_class_from_bin_label
 
+_DEFAULT_THALAMIC_TARGETS = ("L4_PC", "L6_PC")
+_DEFAULT_READOUT_BINS = ("L23_PC", "L5_PC")
+
 
 @dataclass(frozen=True)
 class BinRoles:
@@ -20,11 +23,18 @@ class BinRoles:
 
 @dataclass(frozen=True)
 class ReadoutSlices:
+    """Contiguous (start, end) ranges for each readout bin and total dimension.
+
+    Legacy fields ``r0_l23``, ``r1_l23``, ``r0_l5``, ``r1_l5`` are kept for
+    backward compatibility; ``ranges`` is the general-purpose list.
+    """
+
     r0_l23: int
     r1_l23: int
     r0_l5: int
     r1_l5: int
     d_ro: int
+    ranges: tuple[tuple[int, int], ...] = ()
 
 
 def bin_index_for_label(labels: list[str], want: str) -> int:
@@ -99,25 +109,58 @@ def bin_roles_from_labels(src_labels: list[str]) -> BinRoles:
 def readout_slices_from_labels(
     offsets: np.ndarray | torch.Tensor,
     src_labels: list[str],
+    bins: tuple[str, ...] | None = None,
 ) -> ReadoutSlices:
-    """Static int slices for L23_PC and L5_PC readout (computed once at init)."""
-    b_l23 = bin_index_for_label(src_labels, "L23_PC")
-    b_l5 = bin_index_for_label(src_labels, "L5_PC")
-    r0_l23, r1_l23 = unit_slice(offsets, b_l23)
-    r0_l5, r1_l5 = unit_slice(offsets, b_l5)
-    d_ro = (r1_l23 - r0_l23) + (r1_l5 - r0_l5)
+    """Static int slices for readout bins (computed once at init).
+
+    Parameters
+    ----------
+    bins : optional tuple of bin labels.  Defaults to ``("L23_PC", "L5_PC")``.
+    """
+    if bins is None:
+        bins = _DEFAULT_READOUT_BINS
+
+    ranges: list[tuple[int, int]] = []
+    d_ro = 0
+    for label in bins:
+        b = bin_index_for_label(src_labels, label)
+        r0, r1 = unit_slice(offsets, b)
+        ranges.append((r0, r1))
+        d_ro += r1 - r0
+
+    # Populate legacy fields when the default 2-bin readout is used
+    if len(ranges) >= 2 and bins[:2] == _DEFAULT_READOUT_BINS[:2]:
+        r0_l23, r1_l23 = ranges[0]
+        r0_l5, r1_l5 = ranges[1]
+    elif len(ranges) >= 2:
+        r0_l23, r1_l23 = ranges[0]
+        r0_l5, r1_l5 = ranges[1]
+    elif len(ranges) == 1:
+        r0_l23, r1_l23 = ranges[0]
+        r0_l5, r1_l5 = 0, 0
+    else:
+        r0_l23 = r1_l23 = r0_l5 = r1_l5 = 0
+
     return ReadoutSlices(
         r0_l23=r0_l23,
         r1_l23=r1_l23,
         r0_l5=r0_l5,
         r1_l5=r1_l5,
         d_ro=d_ro,
+        ranges=tuple(ranges),
     )
 
 
-def thalamic_target_bin_indices(src_labels: list[str]) -> tuple[int, ...]:
-    """Bins receiving thalamic drive: L4_PC and L6_PC."""
-    return (
-        bin_index_for_label(src_labels, "L4_PC"),
-        bin_index_for_label(src_labels, "L6_PC"),
-    )
+def thalamic_target_bin_indices(
+    src_labels: list[str],
+    targets: tuple[str, ...] | None = None,
+) -> tuple[int, ...]:
+    """Bin indices receiving thalamic drive.
+
+    Parameters
+    ----------
+    targets : optional tuple of bin labels.  Defaults to ``("L4_PC", "L6_PC")``.
+    """
+    if targets is None:
+        targets = _DEFAULT_THALAMIC_TARGETS
+    return tuple(bin_index_for_label(src_labels, t) for t in targets)

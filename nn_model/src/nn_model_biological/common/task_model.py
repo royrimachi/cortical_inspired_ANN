@@ -64,7 +64,9 @@ class PMNISTBioModel(nn.Module):
         dtype = torch.float32 if cell_cfg.dtype == "float32" else torch.float64
 
         cell = build_cell(topo, cell_cfg, device=dev)
-        thal_bins = thalamic_target_bin_indices(topo.src_labels)
+        thal_bins = thalamic_target_bin_indices(
+            topo.src_labels, targets=model_cfg.thalamic_targets,
+        )
         row_mask = row_mask_from_bins(
             cell.offsets,
             thal_bins,
@@ -78,7 +80,9 @@ class PMNISTBioModel(nn.Module):
             row_mask,
             dtype=dtype,
         ).to(dev)
-        ro_slices = readout_slices_from_labels(topo.offsets, topo.src_labels)
+        ro_slices = readout_slices_from_labels(
+            topo.offsets, topo.src_labels, bins=model_cfg.readout_bins,
+        )
         readout = LaminarReadout(ro_slices, model_cfg.num_classes, dtype=dtype).to(dev)
         model = cls(
             cell,

@@ -130,6 +130,8 @@ def _train_one(
     batch_size: int,
     weight_decay: float,
     grad_clip_max: float,
+    early_stop_patience: int,
+    early_stop_min_epochs: int,
     seed: int,
     device: str | None,
 ) -> dict[str, Any]:
@@ -150,6 +152,10 @@ def _train_one(
         probe = BaselineRNNModel(p, h, num_classes=num_classes)
     art_ledger = ledger_artificial(probe, family=job.model_type)
 
+    clip = grad_clip_max
+    if job.model_type == "rnn" and clip <= 0:
+        clip = 10.0
+
     job.runs_root.mkdir(parents=True, exist_ok=True)
     spec = RunSpec(
         run_id=f"art_{job.model_type}_p{p}_{job.match}",
@@ -158,11 +164,13 @@ def _train_one(
         epochs=job.epochs,
         batch_size=batch_size,
         weight_decay=weight_decay,
-        grad_clip_max=grad_clip_max,
+        grad_clip_max=clip,
         seed=seed,
         reference_run_dir=None,
         target_trainable=job.match_target_count,
         run_name=f"EXP_art_p{p}_{job.match}_{job.model_type}",
+        early_stop_patience=early_stop_patience,
+        early_stop_min_epochs=early_stop_min_epochs,
     )
 
     try:
@@ -192,6 +200,8 @@ def _train_one(
             "baseline_trainable": int(result.baseline_trainable),
             "param_match_delta": int(result.baseline_trainable - result.reference_trainable),
             "epochs": job.epochs,
+            "epochs_completed": int(result.epochs_completed),
+            "stop_reason": result.stop_reason,
             "best_val_acc": float(result.best_val_acc),
             "best_epoch": int(result.best_epoch),
             "output_dir": str(result.output_dir),
@@ -209,10 +219,13 @@ def main() -> int:
     ap.add_argument("--model-type", type=str, default="gru,rnn")
     ap.add_argument("--epochs-a", type=int, required=True)
     ap.add_argument("--epochs-b", type=int, required=True)
-    ap.add_argument("--lr", type=float, default=3e-3)
+    ap.add_argument("--lr", type=float, default=1e-3)
     ap.add_argument("--batch-size", type=int, default=64)
     ap.add_argument("--weight-decay", type=float, default=0.01)
-    ap.add_argument("--grad-clip-max", type=float, default=0.0)
+    ap.add_argument("--grad-clip-max", type=float, default=0.0,
+                     help="GRU default; RNN auto-set to 10.0 if 0")
+    ap.add_argument("--early-stop-patience", type=int, default=20)
+    ap.add_argument("--early-stop-min-epochs", type=int, default=25)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--device", type=str, default=None)
     ap.add_argument("--run-date", type=str, default=None, help="YYYYMMDD tag for output paths")
@@ -281,6 +294,8 @@ def main() -> int:
                 batch_size=args.batch_size,
                 weight_decay=args.weight_decay,
                 grad_clip_max=args.grad_clip_max,
+                early_stop_patience=args.early_stop_patience,
+                early_stop_min_epochs=args.early_stop_min_epochs,
                 seed=args.seed,
                 device=args.device,
             )
@@ -323,6 +338,9 @@ def main() -> int:
             "batch_size": args.batch_size,
             "weight_decay": args.weight_decay,
             "grad_clip_max": args.grad_clip_max,
+            "grad_clip_rnn_auto": 10.0,
+            "early_stop_patience": args.early_stop_patience,
+            "early_stop_min_epochs": args.early_stop_min_epochs,
             "seed": args.seed,
             "device": args.device,
         },

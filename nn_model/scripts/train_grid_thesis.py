@@ -101,6 +101,8 @@ def _build_grid_specs(
     batch_size: int,
     tau_json: Path | None,
     tau_json_ok: bool,
+    thalamic_targets: tuple[str, ...] | None = None,
+    readout_bins: tuple[str, ...] | None = None,
 ) -> list:
     from nn_model_biological.common.experiment import RunSpec
 
@@ -133,6 +135,8 @@ def _build_grid_specs(
             tau_source=tau_source,  # type: ignore[arg-type]
             cell_type=cell_type,  # type: ignore[arg-type]
             grad_clip_max=grad_clip_max,
+            thalamic_targets=thalamic_targets,
+            readout_bins=readout_bins,
         )
 
     specs = [
@@ -220,6 +224,20 @@ def main() -> int:
     p.add_argument("--max-train-batches", type=int, default=None)
     p.add_argument("--max-val-batches", type=int, default=None)
     p.add_argument(
+        "--thalamic-targets",
+        type=str,
+        nargs="+",
+        default=None,
+        help="Bin labels receiving thalamic drive (default: L4_PC L6_PC)",
+    )
+    p.add_argument(
+        "--readout-bins",
+        type=str,
+        nargs="+",
+        default=None,
+        help="Bin labels for readout (default: L23_PC L5_PC)",
+    )
+    p.add_argument(
         "--preflight-only",
         action="store_true",
         help="Validate cache/tau and print planned runs; do not train",
@@ -262,10 +280,17 @@ def main() -> int:
             return 1
         print(f"WARNING: {msg}; *_TauExt will be skipped", file=sys.stderr)
 
+    thal_tgt = tuple(args.thalamic_targets) if args.thalamic_targets else None
+    ro_bins = tuple(args.readout_bins) if args.readout_bins else None
+
     prefix = _grid_prefix(int(args.pixels_per_step))
     print("\n" + "=" * 72)
     print(f"  THESIS GRID PREFLIGHT  p={args.pixels_per_step}  epochs={args.epochs}  "
           f"batch={args.batch_size}")
+    if thal_tgt:
+        print(f"  thalamic_targets: {list(thal_tgt)}")
+    if ro_bins:
+        print(f"  readout_bins: {list(ro_bins)}")
     print("=" * 72)
     _print_tau_preflight(tau_json if tau_json_ok else None, tau_json_ok)
     print(f"  runs_root: {runs_root}")
@@ -298,6 +323,8 @@ def main() -> int:
         batch_size=int(args.batch_size),
         tau_json=tau_json,
         tau_json_ok=tau_json_ok,
+        thalamic_targets=thal_tgt,
+        readout_bins=ro_bins,
     )
 
     summary_fields = [

@@ -5,10 +5,11 @@ from __future__ import annotations
 import csv
 import json
 import logging
+import math
 from dataclasses import asdict, dataclass, replace
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import torch
 import torch.nn as nn
@@ -43,6 +44,18 @@ class RunResult:
     final_val_acc: float
     reference_trainable: int
     baseline_trainable: int
+    stop_reason: str = "completed"
+    epochs_completed: int = 0
+    early_stopped: bool = False
+
+
+StopReason = Literal[
+    "completed",
+    "early_stop_patience",
+    "memorization_gap",
+    "val_collapse",
+    "non_finite",
+]
 
 
 def make_run_dir(
@@ -293,8 +306,12 @@ def run_experiment(
     best_epoch = 0
     final_train_acc = 0.0
     final_val_acc = val_acc0
+    epochs_without_improve = 0
+    stop_reason: StopReason | None = None
+    last_epoch = 0
 
     for epoch in range(1, spec.epochs + 1):
+        last_epoch = epoch
         tr_loss, tr_acc = train_epoch(
             model,
             train_loader,
@@ -324,20 +341,70 @@ def run_experiment(
             f"train_loss={tr_loss:.4f} train_acc={tr_acc:.4f} "
             f"val_loss={val_loss:.4f} val_acc={val_acc:.4f}"
         )
+
+        # Strict accuracy improvement (no min_delta — avoids cutting
+        # runs that gain critical hundredths in late epochs).
         if val_acc > best_val_acc:
             best_val_acc = val_acc
             best_epoch = epoch
+            epochs_without_improve = 0
             torch.save(model.state_dict(), output_dir / "best_model.pt")
             meta = {"epoch": epoch, "val_acc": val_acc, "val_loss": val_loss}
             (output_dir / "best_meta.json").write_text(
                 json.dumps(meta, indent=2), encoding="utf-8"
             )
             print(f"  >>> saved best_model.pt val_acc={val_acc:.4f}")
+        else:
+            epochs_without_improve += 1
 
+        if not math.isfinite(tr_loss) or not math.isfinite(val_loss):
+            stop_reason = "non_finite"
+            print(f"  >>> stop: {stop_reason} at epoch {epoch}")
+            break
+
+        if (
+            epoch >= spec.safety_val_collapse_after_epoch
+            and val_acc < spec.safety_val_collapse_acc
+        ):
+            stop_reason = "val_collapse"
+            print(f"  >>> stop: {stop_reason} val_acc={val_acc:.4f} at epoch {epoch}")
+            break
+
+        if epoch >= spec.early_stop_min_epochs:
+            gap = tr_acc - val_acc
+            if (
+                tr_acc >= spec.safety_memorization_train_acc
+                and gap >= spec.safety_memorization_gap
+            ):
+                stop_reason = "memorization_gap"
+                print(
+                    f"  >>> stop: {stop_reason} train_acc={tr_acc:.4f} "
+                    f"val_acc={val_acc:.4f} gap={gap:.4f} at epoch {epoch}"
+                )
+                break
+
+        if (
+            epoch >= spec.early_stop_min_epochs
+            and epochs_without_improve >= spec.early_stop_patience
+        ):
+            stop_reason = "early_stop_patience"
+            print(
+                f"  >>> stop: {stop_reason} after {epochs_without_improve} "
+                f"epochs without val improvement at epoch {epoch}"
+            )
+            break
+
+    if stop_reason is None:
+        stop_reason = "completed"
+
+    early_stopped = stop_reason != "completed"
     finished = datetime.now(timezone.utc).isoformat()
     config_payload["best_val_acc"] = best_val_acc
     config_payload["best_epoch"] = best_epoch
     config_payload["finished_at"] = finished
+    config_payload["stop_reason"] = stop_reason
+    config_payload["epochs_completed"] = last_epoch
+    config_payload["early_stopped"] = early_stopped
     (output_dir / "config.json").write_text(
         json.dumps(config_payload, indent=2), encoding="utf-8"
     )
@@ -354,4 +421,7 @@ def run_experiment(
         final_val_acc=final_val_acc,
         reference_trainable=int(reference_trainable),
         baseline_trainable=int(baseline_trainable),
+        stop_reason=stop_reason,
+        epochs_completed=last_epoch,
+        early_stopped=early_stopped,
     )
