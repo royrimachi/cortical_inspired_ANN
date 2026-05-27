@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Run this AFTER the v2_grid_L6L5 training finishes (PID 77687).
+# Run this AFTER the v2_grid_L6L5 training finishes.
 # It reorganizes artifacts into H512/, updates symlinks, and launches
-# the H256 training grid.
+# the H256 bio training grid + artificial C-match grid.
 #
 # Usage:
-#   bash scripts/post_training_reorg.sh
+#   bash scripts/post_training_reorg.sh [TRAINING_PID]
+#   (default PID: 458 on PC2)
+
+TRAINING_PID="${1:-458}"
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PREP_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
@@ -14,11 +17,11 @@ ARTIFACTS="$PREP_ROOT/artifacts"
 NN_ROOT="$(cd "$PREP_ROOT/../nn_model" && pwd)"
 
 # --- 1. Sanity check: training must be done --------------------------------
-if ps -p 77687 > /dev/null 2>&1; then
-    echo "ERROR: PID 77687 is still running. Wait for training to finish."
+if ps -p "$TRAINING_PID" > /dev/null 2>&1; then
+    echo "ERROR: PID $TRAINING_PID is still running. Wait for training to finish."
     exit 1
 fi
-echo "OK: PID 77687 not running. Proceeding with reorganization."
+echo "OK: PID $TRAINING_PID not running. Proceeding with reorganization."
 
 # --- 2. Move flat H512 files into artifacts/H512/ -------------------------
 mkdir -p "$ARTIFACTS/H512"
