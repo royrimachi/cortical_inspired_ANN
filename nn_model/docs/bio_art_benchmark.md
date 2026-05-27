@@ -38,7 +38,7 @@ PYTHONPATH=src python -m nn_model_biological.train \
   --epochs 150 --artifacts-dir ../cortical_v2_prep/artifacts
 ```
 
-Ledger A/B for all three cortical types: [`bio_art_param_ledger.ipynb`](../notebooks/bio_art_param_ledger.ipynb) or `ParamLedger` via `ledger_cortical()` — breakdown key `plasticity_gradient_active` reports per-gate (GRU) or column-masked (Elman) plasticity.
+Ledger A/B for all three cortical types: [`02_param_ledger_matching.ipynb`](../notebooks/02_param_ledger_matching.ipynb) or `ParamLedger` via `ledger_cortical()` — breakdown key `plasticity_gradient_active` reports per-gate (GRU) or column-masked (Elman) plasticity.
 
 ## Data splits (train / val / test)
 
@@ -54,10 +54,10 @@ Training optimizes on **train** and selects `best_model.pt` by **val** each epoc
 
 | Step | Notebook | Purpose |
 |------|----------|---------|
-| 1 | [`bio_art_param_ledger.ipynb`](../notebooks/bio_art_param_ledger.ipynb) | **Before training** — A/B ledger, solve `H` for both match modes |
+| 1 | [`02_param_ledger_matching.ipynb`](../notebooks/02_param_ledger_matching.ipynb) | **Before training** — A/B ledger, solve `H` for both match modes |
 | 2 | CLI `run_bio_art_benchmark.py` | Train baselines, eval, report |
-| 3 | [`bio_vs_artificial_comparison.ipynb`](../notebooks/bio_vs_artificial_comparison.ipynb) | Results dashboard |
-| 4 | [`bio_art_benchmark_analysis.ipynb`](../notebooks/bio_art_benchmark_analysis.ipynb) | Stress tests |
+| 3 | [`05_bio_vs_artificial.ipynb`](../notebooks/05_bio_vs_artificial.ipynb) | Results dashboard |
+| 4 | [`06_stress_test_analysis.ipynb`](../notebooks/06_stress_test_analysis.ipynb) | Stress tests |
 
 ## Parameter ledger (A / B; C later)
 

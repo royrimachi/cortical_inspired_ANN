@@ -107,7 +107,7 @@ cd ../cortical_v2_prep && pytest tests/ -q
 
 | Notebook | Role |
 |----------|------|
-| `cortical_v2_prep/notebooks/v2_prep_review.ipynb` | Topology / W_bio QA |
-| `nn_model/notebooks/bio_run_dashboard.ipynb` | Training curves, plasticity |
-| `nn_model/notebooks/bio_pmnist_eval.ipynb` | Test metrics, spot-check |
-| `nn_model/notebooks/bio_vs_artificial_comparison.ipynb` | GRU baseline comparison |
+| `cortical_v2_prep/notebooks/01_artifact_review.ipynb` | Topology / W_bio QA |
+| `nn_model/notebooks/03_run_dashboard.ipynb` | Training curves, plasticity |
+| `nn_model/notebooks/04_pmnist_eval.ipynb` | Test metrics, spot-check |
+| `nn_model/notebooks/05_bio_vs_artificial.ipynb` | GRU baseline comparison |

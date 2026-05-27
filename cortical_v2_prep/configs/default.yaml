@@ -1,7 +1,7 @@
 # Default paths relative to cortical_v2_prep/ unless absolute.
 
 blueprint_csv: ../brain_data_extraction/data/generated/prod-run/biological_blueprint.csv
-artifacts_dir: artifacts
+artifacts_dir: artifacts/H512
 mnist_root: data/mnist
 
 # Topology

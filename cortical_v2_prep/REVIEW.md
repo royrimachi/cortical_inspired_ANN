@@ -23,9 +23,9 @@ Pre-model phase only: frozen topology + MNIST cache. No GRU / training here.
 
 ## Hyperparameters (manifest)
 
-- `H_ceiling` = 512
+- `H_ceiling` = 256
 - `N_native` = 209017 (pathway-level `max_t n_src[b,t]` per bin)
-- Compression ≈ 408.2×
+- Compression ≈ 816.5×
 - `tau_mask` = 0.01
 - Active blocks = 92
 - `csv_mu_sign_convention` = magnitude
@@ -35,32 +35,32 @@ Pre-model phase only: frozen topology + MNIST cache. No GRU / training here.
 
 | Bin | N_raw | n_b | % of H |
 |-----|------:|----:|-------:|
-| L23_PC | 53475 | 119 | 23.24% |
-| L23_PV | 4356 | 13 | 2.54% |
-| L23_SST | 1636 | 7 | 1.37% |
-| L23_VIP | 1368 | 7 | 1.37% |
-| L4_PC | 32134 | 73 | 14.26% |
-| L4_PV | 1176 | 7 | 1.37% |
-| L4_SST | 599 | 5 | 0.98% |
-| L4_VIP | 354 | 5 | 0.98% |
-| L5_PC | 35365 | 80 | 15.62% |
-| L5_PV | 3488 | 11 | 2.15% |
-| L5_SST | 1033 | 6 | 1.17% |
-| L5_VIP | 972 | 6 | 1.17% |
-| L6_PC | 66765 | 147 | 28.71% |
-| L6_PV | 3595 | 12 | 2.34% |
-| L6_SST | 1743 | 8 | 1.56% |
-| L6_VIP | 958 | 6 | 1.17% |
-| **TOTAL** | **209017** | **512** | 100% |
+| L23_PC | 53475 | 53 | 20.70% |
+| L23_PV | 4356 | 8 | 3.12% |
+| L23_SST | 1636 | 6 | 2.34% |
+| L23_VIP | 1368 | 5 | 1.95% |
+| L4_PC | 32134 | 34 | 13.28% |
+| L4_PV | 1176 | 5 | 1.95% |
+| L4_SST | 599 | 5 | 1.95% |
+| L4_VIP | 354 | 4 | 1.56% |
+| L5_PC | 35365 | 36 | 14.06% |
+| L5_PV | 3488 | 7 | 2.73% |
+| L5_SST | 1033 | 5 | 1.95% |
+| L5_VIP | 972 | 5 | 1.95% |
+| L6_PC | 66765 | 65 | 25.39% |
+| L6_PV | 3595 | 7 | 2.73% |
+| L6_SST | 1743 | 6 | 2.34% |
+| L6_VIP | 958 | 5 | 1.95% |
+| **TOTAL** | **209017** | **256** | 100% |
 
 ## Artifact paths
 
-- `/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/topology.pt`
-- `/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/w_bio_blocks.pt`
-- `/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/manifest.json`
-- `/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/summary.txt`
-- `/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/bin_widths.png`
-- `/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/pmnist_cache_p4.pt` (gitignored)
+- `/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H256/topology.pt`
+- `/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H256/w_bio_blocks.pt`
+- `/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H256/manifest.json`
+- `/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H256/summary.txt`
+- `/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H256/bin_widths.png`
+- `/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H256/pmnist_cache_p4.pt` (gitignored)
 
 ## V1 vs V2 width policy (do not mix experiments)
 
@@ -71,8 +71,8 @@ Old capped dev runs (~800 units) are a different scale.
 ## Verification log
 
 # verify run
-topology OK: H=512 blocks=92 sign_violations=0
+topology OK: H=256 blocks=92 sign_violations=0
 reload determinism OK; csv_sha256 match
-MNIST cache OK: train (55000, 196, 4) val (5000, 196, 4)
+MNIST cache OK [pmnist_cache_p28.pt]: train (55000, 28, 28) val (5000, 28, 28) T=28 D=28
 G0 sklearn: train_n=5000 val_n=1000 acc=0.8940 (threshold>0.85)
 G0_INTERPRETATION: non-temporal ceiling on flattened permuted pixels; permutation-invariant linear readout.

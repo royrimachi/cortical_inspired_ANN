@@ -215,15 +215,15 @@ python scripts/eval_bio_pmnist.py \
 
 ### Engineering GRU baseline (isolated)
 
-See [`docs/artificial_gru_benchmark.md`](artificial_gru_benchmark.md) and package [`nn_model_artificial`](../src/nn_model_artificial/). Comparison notebook: [`notebooks/bio_vs_artificial_comparison.ipynb`](../notebooks/bio_vs_artificial_comparison.ipynb).
+See [`docs/artificial_gru_benchmark.md`](artificial_gru_benchmark.md) and package [`nn_model_artificial`](../src/nn_model_artificial/). Comparison notebook: [`notebooks/05_bio_vs_artificial.ipynb`](../notebooks/05_bio_vs_artificial.ipynb).
 
 ### Notebook dashboards
 
 | Notebook | Purpose |
 |----------|---------|
 | [`notebooks/bio_pmnist_eval.ipynb`](../notebooks/bio_pmnist_eval.ipynb) | **Task eval only:** test loss/acc, interactive digit gallery (`make_spot_check_widget` + `ipywidgets`), confusion matrix (GRU baseline reuses this) |
-| [`notebooks/bio_run_dashboard.ipynb`](../notebooks/bio_run_dashboard.ipynb) | Training curves, bin sign/strength, per-gate **W_bio** / **incW** / **W_eff**, α and trainable param count |
-| [`../cortical_v2_prep/notebooks/v2_prep_review.ipynb`](../cortical_v2_prep/notebooks/v2_prep_review.ipynb) | Prep artifacts before training |
+| [`notebooks/03_run_dashboard.ipynb`](../notebooks/03_run_dashboard.ipynb) | Training curves, bin sign/strength, per-gate **W_bio** / **incW** / **W_eff**, α and trainable param count |
+| [`../../cortical_v2_prep/notebooks/01_artifact_review.ipynb`](../../cortical_v2_prep/notebooks/01_artifact_review.ipynb) | Prep artifacts before training |
 
 **Weight decomposition (V2):** `incW = M_dense * (λ * softplus(delta_theta) * Sigma)`. Do **not** use `effective_W() - W_bio` for plasticity plots (mask artifacts on dead synapses). Helpers: `nn_model_biological.common.viz`.
 

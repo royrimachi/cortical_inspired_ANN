@@ -42,7 +42,7 @@ See [`REVIEW.md`](REVIEW.md) after `verify`.
 
 ## Interactive review
 
-Open [`notebooks/v2_prep_review.ipynb`](notebooks/v2_prep_review.ipynb) (from `cortical_v2_prep/` or repo root) to inspect:
+Open [`notebooks/01_artifact_review.ipynb`](notebooks/01_artifact_review.ipynb) (from `cortical_v2_prep/` or repo root) to inspect:
 
 - `src_labels` from `manifest.json` / `topology.pt` (axis labels for all bin plots)
 - Structural mask `M`, sign matrix, strength matrix
@@ -51,4 +51,4 @@ Open [`notebooks/v2_prep_review.ipynb`](notebooks/v2_prep_review.ipynb) (from `c
 
 CLI plots (same helpers as the notebook): `python plot_sign_matrix.py`, `python plot_strenght_matrix.py`.
 
-After training, use [`nn_model/notebooks/v2_run_dashboard.ipynb`](../nn_model/notebooks/v2_run_dashboard.ipynb) for metrics.csv curves and learned plasticity.
+After training, use [`nn_model/notebooks/03_run_dashboard.ipynb`](../nn_model/notebooks/03_run_dashboard.ipynb) for metrics.csv curves and learned plasticity.

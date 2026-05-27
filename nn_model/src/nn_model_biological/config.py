@@ -32,7 +32,7 @@ def _default_artifacts_dir() -> Path:
     if env:
         return Path(env).expanduser().resolve()
     return (
-        Path(__file__).resolve().parents[3] / "cortical_v2_prep" / "artifacts"
+        Path(__file__).resolve().parents[3] / "cortical_v2_prep" / "artifacts" / "H512"
     )
 
 

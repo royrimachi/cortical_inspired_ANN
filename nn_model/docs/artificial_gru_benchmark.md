@@ -51,4 +51,4 @@ python scripts/compare_bio_artificial.py \
   --artificial-run-dir runs/artificial_gru/EXP_...
 ```
 
-Notebook: [`notebooks/bio_vs_artificial_comparison.ipynb`](../notebooks/bio_vs_artificial_comparison.ipynb).
+Notebook: [`notebooks/05_bio_vs_artificial.ipynb`](../notebooks/05_bio_vs_artificial.ipynb).
