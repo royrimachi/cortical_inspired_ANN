@@ -55,12 +55,12 @@ Pre-model phase only: frozen topology + MNIST cache. No GRU / training here.
 
 ## Artifact paths
 
-- `/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H256/topology.pt`
-- `/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H256/w_bio_blocks.pt`
-- `/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H256/manifest.json`
-- `/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H256/summary.txt`
-- `/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H256/bin_widths.png`
-- `/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H256/pmnist_cache_p4.pt` (gitignored)
+- `/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H256_within_fixedk_pure/topology.pt`
+- `/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H256_within_fixedk_pure/w_bio_blocks.pt`
+- `/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H256_within_fixedk_pure/manifest.json`
+- `/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H256_within_fixedk_pure/summary.txt`
+- `/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H256_within_fixedk_pure/bin_widths.png`
+- `/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H256_within_fixedk_pure/pmnist_cache_p4.pt` (gitignored)
 
 ## V1 vs V2 width policy (do not mix experiments)
 
@@ -72,6 +72,7 @@ Old capped dev runs (~800 units) are a different scale.
 
 # verify run
 topology OK: H=256 blocks=92 sign_violations=0
+within masks OK: blocks=92 nnz=487
 reload determinism OK; csv_sha256 match
 MNIST cache OK [pmnist_cache_p28.pt]: train (55000, 28, 28) val (5000, 28, 28) T=28 D=28
 G0 sklearn: train_n=5000 val_n=1000 acc=0.8940 (threshold>0.85)

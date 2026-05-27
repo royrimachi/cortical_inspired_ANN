@@ -30,6 +30,125 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
+def _sample_within_block_mask(
+    *,
+    mode: str,
+    p: float,
+    nt: int,
+    ns: int,
+    rng: np.random.Generator,
+) -> np.ndarray:
+    total = nt * ns
+    p_clamped = min(max(float(p), 0.0), 1.0)
+    if mode == "none":
+        return np.ones((nt, ns), dtype=bool)
+    if mode == "bernoulli":
+        return rng.random((nt, ns)) < p_clamped
+    if mode == "fixed_k":
+        k = int(round(p_clamped * total))
+        k = max(0, min(k, total))
+        out = np.zeros((nt, ns), dtype=bool)
+        if k > 0:
+            idx = rng.choice(total, size=k, replace=False)
+            out.reshape(-1)[idx] = True
+        return out
+    raise ValueError(f"unknown within_block_mode: {mode}")
+
+
+def _enforce_min_per_row_col(mask: np.ndarray, rng: np.random.Generator) -> tuple[np.ndarray, int]:
+    """Ensure each row/column has at least one active connection."""
+    out = mask.copy()
+    nt, ns = out.shape
+    added = 0
+    if not out.any():
+        out[rng.integers(0, nt), rng.integers(0, ns)] = True
+        added += 1
+    row_sums = out.sum(axis=1)
+    for r in np.where(row_sums == 0)[0]:
+        c = int(rng.integers(0, ns))
+        if not out[r, c]:
+            out[r, c] = True
+            added += 1
+    col_sums = out.sum(axis=0)
+    for c in np.where(col_sums == 0)[0]:
+        r = int(rng.integers(0, nt))
+        if not out[r, c]:
+            out[r, c] = True
+            added += 1
+    return out, added
+
+
+def _apply_within_block_sparsity(
+    blocks: dict[str, torch.Tensor],
+    *,
+    mask_bin: np.ndarray,
+    n_per_bin: np.ndarray,
+    p_density: np.ndarray,
+    mode: str,
+    seed: int,
+    enforce_min_per_row_col: bool,
+) -> tuple[dict[str, torch.Tensor], dict[str, torch.Tensor], dict[str, Any]]:
+    rng = np.random.default_rng(int(seed))
+    within_masks: dict[str, torch.Tensor] = {}
+    if mode == "none":
+        return blocks, within_masks, {
+            "within_block_mode": "none",
+            "within_block_seed": int(seed),
+            "within_expected_nnz": None,
+            "within_realized_nnz": None,
+            "within_safety_added": 0,
+            "within_safety_blocks_touched": 0,
+        }
+
+    expected_nnz = 0.0
+    pre_guard_nnz = 0
+    realized_nnz = 0
+    safety_added = 0
+    safety_blocks_touched = 0
+    out_blocks: dict[str, torch.Tensor] = {}
+    B = int(mask_bin.shape[0])
+    for s in range(B):
+        ns = int(n_per_bin[s])
+        for t in range(B):
+            if not bool(mask_bin[s, t]):
+                continue
+            nt = int(n_per_bin[t])
+            key = f"s_{s:02d}_t_{t:02d}"
+            if key not in blocks:
+                raise KeyError(f"missing block {key}")
+            p = float(p_density[s, t])
+            sampled = _sample_within_block_mask(mode=mode, p=p, nt=nt, ns=ns, rng=rng)
+            pre_guard_nnz += int(sampled.sum())
+            if enforce_min_per_row_col:
+                sampled, added = _enforce_min_per_row_col(sampled, rng)
+                if added > 0:
+                    safety_blocks_touched += 1
+                    safety_added += added
+
+            w = blocks[key]
+            within_t = torch.from_numpy(sampled)
+            within_masks[key] = within_t
+            out_blocks[key] = w * within_t.to(dtype=w.dtype, device=w.device)
+            expected_nnz += min(max(p, 0.0), 1.0) * float(nt * ns)
+            realized_nnz += int(sampled.sum())
+
+    stats: dict[str, Any] = {
+        "within_block_mode": mode,
+        "within_block_seed": int(seed),
+        "within_expected_nnz": float(expected_nnz),
+        "within_realized_nnz": int(realized_nnz),
+        "within_safety_added": int(safety_added),
+        "within_safety_blocks_touched": int(safety_blocks_touched),
+    }
+    if enforce_min_per_row_col:
+        stats["within_pre_guard_nnz"] = int(pre_guard_nnz)
+        stats["within_post_guard_nnz"] = int(realized_nnz)
+    else:
+        stats["within_pre_guard_nnz"] = int(pre_guard_nnz)
+        stats["within_post_guard_nnz"] = int(realized_nnz)
+    return out_blocks, within_masks, stats
+
+
 def run_extract(cfg: PrepConfig) -> dict[str, Any]:
     cfg.artifacts_dir.mkdir(parents=True, exist_ok=True)
     csv_path = cfg.blueprint_csv
@@ -48,7 +167,7 @@ def run_extract(cfg: PrepConfig) -> dict[str, Any]:
     dale_sign = dale_sign_from_src_labels(matrices["src_labels"])
     weight_audit = audit_csv_weights(matrices["mu_weight"])
 
-    blocks = init_w_bio_blocks(
+    blocks_init = init_w_bio_blocks(
         matrices,
         mask,
         n_per_bin,
@@ -59,6 +178,15 @@ def run_extract(cfg: PrepConfig) -> dict[str, Any]:
         use_synapse_multiplicity=cfg.use_synapse_multiplicity,
         synapse_mult_cap=cfg.synapse_mult_cap,
         spatial_lambda=cfg.spatial_lambda,
+    )
+    blocks, within_masks, within_stats = _apply_within_block_sparsity(
+        blocks_init,
+        mask_bin=mask,
+        n_per_bin=n_per_bin,
+        p_density=matrices["p_density"],
+        mode=cfg.within_block_mode,
+        seed=cfg.within_block_seed,
+        enforce_min_per_row_col=cfg.within_block_enforce_min_per_row_col,
     )
 
     topology = {
@@ -74,6 +202,8 @@ def run_extract(cfg: PrepConfig) -> dict[str, Any]:
     }
     torch.save(topology, cfg.artifacts_dir / "topology.pt")
     torch.save(blocks, cfg.artifacts_dir / "w_bio_blocks.pt")
+    if cfg.within_block_mode != "none":
+        torch.save(within_masks, cfg.artifacts_dir / "within_masks.pt")
 
     csv_hash = sha256_file(csv_path)
     manifest: dict[str, Any] = {
@@ -98,6 +228,10 @@ def run_extract(cfg: PrepConfig) -> dict[str, Any]:
         "w_bio_seed": cfg.w_bio_seed,
         "use_distance_scaling": cfg.use_distance_scaling,
         "use_synapse_multiplicity": cfg.use_synapse_multiplicity,
+        "within_block_mode": cfg.within_block_mode,
+        "within_block_seed": cfg.within_block_seed,
+        "within_block_enforce_min_per_row_col": cfg.within_block_enforce_min_per_row_col,
+        **within_stats,
         **weight_audit,
     }
     (cfg.artifacts_dir / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
@@ -131,6 +265,8 @@ def _format_summary(
         f"csv_mu_sign_convention={manifest['csv_mu_sign_convention']} "
         f"mu_range=[{manifest['csv_mu_weight_min']:.4g}, {manifest['csv_mu_weight_max']:.4g}]",
         f"w_bio_presigned={manifest['w_bio_presigned']}",
+        f"within_block_mode={manifest['within_block_mode']} seed={manifest['within_block_seed']} "
+        f"row_col_guard={manifest['within_block_enforce_min_per_row_col']}",
         "",
         f"{'bin':<10} {'N_raw':>12} {'n_b':>6} {'%H':>8} slice",
         "-" * 50,
@@ -142,6 +278,15 @@ def _format_summary(
         lines.append(f"{lab:<10} {int(N_raw[b]):>12} {int(n_per_bin[b]):>6} {pct:>7.2f}% [{o0}:{o1})")
     lines.append("-" * 50)
     lines.append(f"{'TOTAL':<10} {int(N_raw.sum()):>12} {H:>6} {100.0:>7.2f}%")
+    if manifest["within_realized_nnz"] is not None:
+        exp_nnz = float(manifest["within_expected_nnz"])
+        rea_nnz = int(manifest["within_realized_nnz"])
+        pre_nnz = manifest.get("within_pre_guard_nnz", rea_nnz)
+        lines.append(
+            f"within_nnz expected={exp_nnz:.1f} pre_guard={pre_nnz} realized={rea_nnz} "
+            f"safety_added={manifest['within_safety_added']} "
+            f"blocks_touched={manifest['within_safety_blocks_touched']}"
+        )
     return lines
 
 

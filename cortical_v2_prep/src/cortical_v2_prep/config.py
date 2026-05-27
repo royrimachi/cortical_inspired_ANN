@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import yaml
 
 _PKG_ROOT = Path(__file__).resolve().parents[2]
+WithinBlockMode = Literal["none", "bernoulli", "fixed_k"]
 
 
 @dataclass
@@ -26,6 +27,9 @@ class PrepConfig:
     use_synapse_multiplicity: bool
     synapse_mult_cap: float
     spatial_lambda: float
+    within_block_mode: WithinBlockMode
+    within_block_seed: int
+    within_block_enforce_min_per_row_col: bool
     perm_seed: int
     pixels_per_step: int
     val_size: int
@@ -48,6 +52,9 @@ def load_config(path: Path | None = None) -> PrepConfig:
     base = _PKG_ROOT
     with cfg_path.open(encoding="utf-8") as f:
         raw: dict[str, Any] = yaml.safe_load(f)
+    mode = str(raw.get("within_block_mode", "none")).strip().lower()
+    if mode not in {"none", "bernoulli", "fixed_k"}:
+        raise ValueError(f"within_block_mode must be one of none|bernoulli|fixed_k, got {mode!r}")
 
     return PrepConfig(
         blueprint_csv=_resolve_path(base, raw["blueprint_csv"]),
@@ -63,6 +70,11 @@ def load_config(path: Path | None = None) -> PrepConfig:
         use_synapse_multiplicity=bool(raw.get("use_synapse_multiplicity", True)),
         synapse_mult_cap=float(raw.get("synapse_mult_cap", 1000.0)),
         spatial_lambda=float(raw.get("spatial_lambda", 250.0)),
+        within_block_mode=mode,  # type: ignore[arg-type]
+        within_block_seed=int(raw.get("within_block_seed", 42)),
+        within_block_enforce_min_per_row_col=bool(
+            raw.get("within_block_enforce_min_per_row_col", True)
+        ),
         perm_seed=int(raw.get("perm_seed", 0)),
         pixels_per_step=int(raw.get("pixels_per_step", 4)),
         val_size=int(raw.get("val_size", 5000)),

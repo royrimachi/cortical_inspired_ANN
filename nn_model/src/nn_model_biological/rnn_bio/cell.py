@@ -60,7 +60,7 @@ class CorticalElmanCell(nn.Module):
         self.register_buffer("n_per_bin", n_per_bin_t)
 
         W_bio, M_dense = stitch_block_dict_to_dense(
-            topo.w_bio_blocks, topo.offsets, topo.M
+            topo.w_bio_blocks, topo.offsets, topo.M, topo.within_masks
         )
         W_bio = W_bio.to(device=dev, dtype=dtype)
         M_dense = M_dense.to(device=dev, dtype=dtype)

@@ -23,12 +23,19 @@ class V2Topology:
     H: int
     num_bins: int
     manifest: dict[str, Any]
+    within_masks: dict[str, torch.Tensor] | None = None
 
 
 def load_v2_artifacts(artifacts_dir: Path) -> V2Topology:
     art = Path(artifacts_dir).resolve()
     topo = torch.load(art / "topology.pt", map_location="cpu", weights_only=True)
     blocks = torch.load(art / "w_bio_blocks.pt", map_location="cpu", weights_only=True)
+    within_path = art / "within_masks.pt"
+    within_masks = (
+        torch.load(within_path, map_location="cpu", weights_only=True)
+        if within_path.is_file()
+        else None
+    )
     manifest = json.loads((art / "manifest.json").read_text(encoding="utf-8"))
 
     for key in ("layout", "w_bio_presigned", "v2_must_not_reapply_dale"):
@@ -57,6 +64,7 @@ def load_v2_artifacts(artifacts_dir: Path) -> V2Topology:
         src_labels=list(topo["src_labels"]),
         tgt_labels=list(topo.get("tgt_labels", topo["src_labels"])),
         w_bio_blocks=blocks,
+        within_masks=within_masks,
         H=H,
         num_bins=int(M.shape[0]),
         manifest=manifest,

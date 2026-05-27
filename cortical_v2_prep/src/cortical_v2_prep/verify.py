@@ -30,6 +30,10 @@ def _check_topology(cfg: PrepConfig, lines: list[str]) -> None:
     topo2 = torch.load(art / "topology.pt", map_location="cpu", weights_only=True)
     blocks1 = torch.load(art / "w_bio_blocks.pt", map_location="cpu", weights_only=True)
     blocks2 = torch.load(art / "w_bio_blocks.pt", map_location="cpu", weights_only=True)
+    within_path = art / "within_masks.pt"
+    within = (
+        torch.load(within_path, map_location="cpu", weights_only=True) if within_path.is_file() else None
+    )
 
     tensor_keys = ("n_per_bin", "offsets", "M", "dale_sign", "N_raw")
     for k in tensor_keys:
@@ -40,6 +44,10 @@ def _check_topology(cfg: PrepConfig, lines: list[str]) -> None:
     for k in blocks1:
         if not torch.allclose(blocks1[k], blocks2[k]):
             raise AssertionError(f"w_bio reload mismatch on {k}")
+    if within is not None:
+        for k, v in within.items():
+            if not torch.equal(v, v.bool()):
+                raise AssertionError(f"within mask {k} must be boolean")
 
     n = topo1["n_per_bin"].numpy()
     M = topo1["M"].numpy()
@@ -60,13 +68,26 @@ def _check_topology(cfg: PrepConfig, lines: list[str]) -> None:
         nt, ns = int(n[t]), int(n[s])
         if tuple(W.shape) != (nt, ns):
             raise AssertionError(f"{key} shape {tuple(W.shape)} != ({nt},{ns})")
+        if within is not None:
+            wm = within.get(key)
+            if wm is None:
+                raise AssertionError(f"missing within mask for active block {key}")
+            if tuple(wm.shape) != (nt, ns):
+                raise AssertionError(f"{key} within shape {tuple(wm.shape)} != ({nt},{ns})")
+            if manifest.get("within_block_enforce_min_per_row_col", False):
+                if int((wm.sum(dim=1) == 0).sum().item()) > 0:
+                    raise AssertionError(f"{key} has zero rows in within mask")
+                if int((wm.sum(dim=0) == 0).sum().item()) > 0:
+                    raise AssertionError(f"{key} has zero cols in within mask")
         sigma_s = float(dale[s])
-        if sigma_s > 0:
-            if float((W > 0).float().mean()) < 0.5:
-                violations += 1
-        else:
-            if float((W < 0).float().mean()) < 0.5:
-                violations += 1
+        nz = W != 0
+        if int(nz.sum().item()) > 0:
+            if sigma_s > 0:
+                if float((W[nz] > 0).float().mean()) < 0.5:
+                    violations += 1
+            else:
+                if float((W[nz] < 0).float().mean()) < 0.5:
+                    violations += 1
 
     if violations:
         raise AssertionError(f"W_bio sign violations: {violations}")
@@ -84,6 +105,9 @@ def _check_topology(cfg: PrepConfig, lines: list[str]) -> None:
         raise AssertionError("CSV SHA256 drifted since extract")
 
     lines.append(f"topology OK: H={H} blocks={len(blocks1)} sign_violations=0")
+    if within is not None:
+        within_nnz = int(sum(int(v.sum().item()) for v in within.values()))
+        lines.append(f"within masks OK: blocks={len(within)} nnz={within_nnz}")
     lines.append(f"reload determinism OK; csv_sha256 match")
 
 

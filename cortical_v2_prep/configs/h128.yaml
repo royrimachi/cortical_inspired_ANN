@@ -1,0 +1,32 @@
+# H=128 config — 1/4 of the default H=512.
+
+blueprint_csv: ../brain_data_extraction/data/generated/prod-run/biological_blueprint.csv
+artifacts_dir: artifacts/H128
+mnist_root: data/mnist
+
+# Topology
+tau_mask: 0.01
+H_ceiling: 128
+n_floor: 4
+seed: 42
+
+# W_bio init
+w_bio_seed: 42
+mass_min: 1.0e-4
+use_distance_scaling: true
+use_synapse_multiplicity: true
+synapse_mult_cap: 1000.0
+spatial_lambda: 250.0
+
+# p-MNIST cache
+perm_seed: 0
+pixels_per_step: 4
+val_size: 5000
+val_seed: 42
+
+# Verification
+g0_n_samples: 5000
+g0_val_samples: 1000
+g0_seed: 0
+g0_acc_threshold: 0.85
+

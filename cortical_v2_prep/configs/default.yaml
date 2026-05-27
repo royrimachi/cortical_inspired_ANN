@@ -17,6 +17,9 @@ use_distance_scaling: true
 use_synapse_multiplicity: true
 synapse_mult_cap: 1000.0
 spatial_lambda: 250.0
+within_block_mode: none
+within_block_seed: 42
+within_block_enforce_min_per_row_col: true
 
 # p-MNIST cache
 perm_seed: 0

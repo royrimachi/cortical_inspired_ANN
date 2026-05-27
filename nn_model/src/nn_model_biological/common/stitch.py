@@ -12,6 +12,7 @@ def stitch_block_dict_to_dense(
     w_bio_blocks: dict[str, torch.Tensor],
     offsets: np.ndarray,
     M_bin: np.ndarray,
+    within_masks: dict[str, torch.Tensor] | None = None,
 ) -> tuple[torch.Tensor, torch.Tensor]:
     """Return ``W_bio[H,H]`` and ``M_dense[H,H]`` (rows=target, cols=source)."""
     H = int(offsets[-1])
@@ -34,7 +35,15 @@ def stitch_block_dict_to_dense(
                     f"{key} shape {tuple(block.shape)} != ({t1 - t0}, {s1 - s0})"
                 )
             W[t0:t1, s0:s1] = block
-            M_dense[t0:t1, s0:s1] = 1.0
+            if within_masks is not None and key in within_masks:
+                within = within_masks[key].float()
+                if within.shape != block.shape:
+                    raise ValueError(
+                        f"{key} within-mask shape {tuple(within.shape)} != {tuple(block.shape)}"
+                    )
+                M_dense[t0:t1, s0:s1] = within
+            else:
+                M_dense[t0:t1, s0:s1] = 1.0
 
     return W, M_dense
 
