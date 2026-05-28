@@ -6,7 +6,8 @@ Grid **specifications** live here so PC1/PC2 stay in sync via git. Training **ou
 |------|---------|
 | [`final_h512_run_manifest.json`](final_h512_run_manifest.json) | Master H512 BIO/ART matrix (source for `build_manifests.py`) |
 | [`lr_axis_split/`](lr_axis_split/) | LR-axis PC1/PC2 manifests |
-| [`h512_p28_remaining_axes_split/`](h512_p28_remaining_axes_split/) | Tau / lambda / output / pool axes (`checkpoint_every=25`) |
+| [`h512_p28_remaining_axes_split/`](h512_p28_remaining_axes_split/) | **rnn_bio_full** tau / lambda / output / pool (`checkpoint_every=25`) |
+| [`h512_p28_gru_remaining_axes_split/`](h512_p28_gru_remaining_axes_split/) | **gru_bio** same axes, 2+2 PC1/PC2 split (`checkpoint_every=25`) |
 
 ## Launchers
 
@@ -14,8 +15,11 @@ Grid **specifications** live here so PC1/PC2 stay in sync via git. Training **ou
 |--------|----------|
 | `scripts/train_grid_h512_lr_axis_pc1.py` | `grids/lr_axis_split/pc1_manifest.json` |
 | `scripts/train_grid_h512_lr_axis_pc2.py` | `grids/lr_axis_split/pc2_manifest.json` |
-| `scripts/train_grid_h512_remaining_axes_pc1.py` | `grids/h512_p28_remaining_axes_split/pc1_manifest.json` |
+| `scripts/train_grid_h512_remaining_axes_pc1.py` | `grids/h512_p28_remaining_axes_split/pc1_manifest.json` (legacy: all gru; prefer gru split) |
 | `scripts/train_grid_h512_remaining_axes_pc2.py` | `grids/h512_p28_remaining_axes_split/pc2_manifest.json` |
+| `scripts/train_grid_h512_gru_remaining_axes.py` | `grids/h512_p28_gru_remaining_axes_split/pc{1,2}_manifest.json` |
+| `scripts/launch_gru_remaining_axes_pc1.sh` | PC1: lambda_half + pool_mean_tail |
+| `scripts/launch_gru_remaining_axes_pc2.sh` | PC2: tau_extracted + output_pc_minus_l4 |
 
 Grid logs: `runs/grids/<split_name>/pc{1,2}_grid/` (created automatically).
 

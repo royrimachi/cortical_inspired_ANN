@@ -1,5 +1,9 @@
 # PC1/PC2 Remaining-Axes Launch (H512 p=28)
 
+> **gru_bio:** use [`h512_p28_gru_remaining_axes_split/`](../h512_p28_gru_remaining_axes_split/PC1_PC2_GRU_REMAINING_AXES_LAUNCH.md) (2+2 PC split). **Do not** launch this folder’s PC1 manifest for gru.
+>
+> **rnn_bio_full:** this folder’s PC2 manifest (4 runs on PC2).
+
 Grid specs are **versioned** under `grids/h512_p28_remaining_axes_split/` (commit + `git pull` on PC2). Training outputs go to `runs/` (gitignored).
 
 This stage runs the four remaining one-factor BIO axes (excluding baseline and LR), with all other settings frozen per [FINAL_H512_RUNBOOK.md](../../runs/FINAL_H512_RUNBOOK.md).
