@@ -1,19 +1,18 @@
 #!/usr/bin/env python3
 from __future__ import annotations
 
+import argparse
 import csv
 import json
+import sys
 import traceback
 from pathlib import Path
 
 from nn_model_biological.common.experiment import RunSpec, run_experiment
 
 ROOT = Path(__file__).resolve().parents[1]
-MANIFEST = ROOT / "grids" / "lr_axis_split" / "pc1_manifest.json"
-GRID_DIR = ROOT / "runs" / "grids" / "lr_axis_split" / "pc1_grid"
-GRID_DIR.mkdir(parents=True, exist_ok=True)
-SUMMARY_CSV = GRID_DIR / "grid_summary.csv"
-ERROR_LOG = GRID_DIR / "grid_errors.log"
+DEFAULT_MANIFEST = ROOT / "grids" / "lr_axis_split" / "pc1_manifest.json"
+DEFAULT_GRID_DIR = ROOT / "runs" / "grids" / "lr_axis_split" / "pc1_grid"
 
 
 def _portable_path(raw: str | Path) -> Path:
@@ -37,35 +36,68 @@ def _portable_path(raw: str | Path) -> Path:
     return p.resolve(strict=False)
 
 
-def _append_error(run_id: str, exc: Exception) -> None:
-    with ERROR_LOG.open("a", encoding="utf-8") as fp:
+def _append_error(error_log: Path, run_id: str, exc: Exception) -> None:
+    with error_log.open("a", encoding="utf-8") as fp:
         fp.write("\n" + ("=" * 72) + "\n")
         fp.write(f"run_id={run_id}\n")
         fp.write(traceback.format_exc())
 
 
-def _load_manifest() -> dict:
-    return json.loads(MANIFEST.read_text(encoding="utf-8"))
-
-
-def _write_summary(rows: list[dict]) -> None:
+def _write_summary(summary_csv: Path, rows: list[dict]) -> None:
     if not rows:
         return
-    with SUMMARY_CSV.open("w", newline="", encoding="utf-8") as fp:
+    with summary_csv.open("w", newline="", encoding="utf-8") as fp:
         w = csv.DictWriter(fp, fieldnames=list(rows[0].keys()))
         w.writeheader()
         w.writerows(rows)
 
 
-def main() -> int:
-    payload = _load_manifest()
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(description="Train PC1 LR-axis biological grid from manifest.")
+    p.add_argument(
+        "--manifest",
+        type=Path,
+        default=DEFAULT_MANIFEST,
+        help="Grid manifest JSON (default: grids/lr_axis_split/pc1_manifest.json)",
+    )
+    p.add_argument(
+        "--grid-dir",
+        type=Path,
+        default=DEFAULT_GRID_DIR,
+        help="Directory for grid_summary.csv and grid_errors.log",
+    )
+    p.add_argument(
+        "--only",
+        type=str,
+        default=None,
+        help="Comma-separated run_id filter, e.g. gru_bio_..._lr_up,rnn_bio_full_..._baseline",
+    )
+    args = p.parse_args(argv)
+
+    manifest_path = _portable_path(args.manifest)
+    grid_dir = _portable_path(args.grid_dir)
+    grid_dir.mkdir(parents=True, exist_ok=True)
+    summary_csv = grid_dir / "grid_summary.csv"
+    error_log = grid_dir / "grid_errors.log"
+
+    only_set: set[str] | None = None
+    if args.only:
+        only_set = {s.strip() for s in args.only.split(",") if s.strip()}
+
+    payload = json.loads(manifest_path.read_text(encoding="utf-8"))
     rows: list[dict] = []
 
     for r in payload["runs"]:
         run_id = str(r["run_id"])
+        if only_set is not None and run_id not in only_set:
+            continue
+
         out_dir = _portable_path(str(r["output_dir"]))
         runs_root = out_dir.parent
         runs_root.mkdir(parents=True, exist_ok=True)
+
+        if out_dir.is_dir() and not (out_dir / "best_model.pt").is_file():
+            print(f"warning: {out_dir} exists without best_model.pt — training fresh", file=sys.stderr)
 
         spec = RunSpec(
             run_id=run_id,
@@ -119,6 +151,7 @@ def main() -> int:
         }
 
         try:
+            print(f"training {run_id} -> {out_dir}", flush=True)
             res = run_experiment(
                 spec,
                 artifacts_dir=_portable_path(str(r["artifacts_dir"])),
@@ -139,11 +172,15 @@ def main() -> int:
         except Exception as exc:
             row["status"] = "failed"
             row["error"] = f"{type(exc).__name__}: {exc}"
-            _append_error(run_id, exc)
+            _append_error(error_log, run_id, exc)
 
         rows.append(row)
 
-    _write_summary(rows)
+    if not rows:
+        print("error: no runs matched manifest/filter", file=sys.stderr)
+        return 2
+
+    _write_summary(summary_csv, rows)
     return 0 if all(r["status"] == "ok" for r in rows) else 1
 
 

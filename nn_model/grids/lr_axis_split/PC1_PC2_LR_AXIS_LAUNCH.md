@@ -79,3 +79,33 @@ cat runs/grids/lr_axis_split/pc2_grid/grid_summary.csv
 ```
 
 Restart after interruption is safe; each run writes its own output folder and checkpoints.
+
+## PC1 repair (incomplete gru lr_up + missing rnn baseline)
+
+If PC1 crashed before finishing `gru_bio_…_lr_up` (no `best_model.pt`) or never created `rnn_bio_full_…_baseline`, use the **2-run repair** manifest (`checkpoint_every=25`). This does **not** retrain gru baseline/lr_down.
+
+One command:
+
+```bash
+bash scripts/launch_lr_axis_pc1_repair.sh
+```
+
+Manual equivalent (same as the launcher script):
+
+```bash
+rm -rf runs/biological/gru/H512_p28_fixedk_pure_builtin_lr_axis/gru_bio_H512_p28_fixedk_pure_builtin_lr_up{,_partial_*}
+nohup $PY scripts/train_grid_h512_lr_axis_pc1.py \
+  --manifest grids/lr_axis_split/pc1_repair_manifest.json \
+  --grid-dir runs/grids/lr_axis_split/pc1_repair \
+  --only gru_bio_H512_p28_fixedk_pure_builtin_lr_up,rnn_bio_full_H512_p28_fixedk_pure_builtin_baseline \
+  > runs/grids/lr_axis_split/pc1_repair/launch.log 2>&1 &
+```
+
+Monitor:
+
+```bash
+tail -f runs/grids/lr_axis_split/pc1_repair/launch.log
+cat runs/grids/lr_axis_split/pc1_repair/grid_summary.csv
+```
+
+Success: both output dirs contain `best_model.pt` and `config.json` with `finished_at`; `grid_summary.csv` shows `status=ok` for both rows.
