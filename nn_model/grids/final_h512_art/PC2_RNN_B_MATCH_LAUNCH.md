@@ -9,23 +9,34 @@ Train the two thesis comparators that match `rnn_bio_full` **gradient-active B**
 
 Manifest: [`grids/final_h512_art_pc2_rnn_manifest.json`](../final_h512_art_pc2_rnn_manifest.json)
 
+## PC2 checkout (andreu-cuina)
+
+```bash
+cd ~/cortical_inspired_ANN/nn_model
+git pull   # needs: scripts/launch_final_h512_art_pc2_rnn.sh, train_grid_final_h512_art.py, grids/final_h512_art_pc2_rnn_manifest.json
+```
+
+Manifest paths use `/home/tfg/...` placeholders; the trainer remaps them to **this** repo via `_portable_path` (same as other PC2 grids).
+
 ## Preflight (parameter audit)
 
 ```bash
-REPO_ROOT="/home/tfg/TFG/PartI/nn_model"
-PY="/home/tfg/miniconda3/envs/parti_nn/bin/python"
-export PYTHONPATH="$REPO_ROOT/src"
-cd "$REPO_ROOT"
+cd ~/cortical_inspired_ANN/nn_model
+export PYTHONPATH="$PWD/src"
+PY=~/miniconda3/envs/parti_nn/bin/python   # or: export PY=...
 
 $PY scripts/print_h512_param_ledger_b.py
-test -f /home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H512_within_fixedk_pure/pmnist_cache_p28.pt
+test -f ../cortical_v2_prep/artifacts/H512_within_fixedk_pure/pmnist_cache_p28.pt
 ```
 
 Expect `rnn_bio_full` baseline **B = 10927** with readout term **2280** (not 2000).
 
 ## One-command launch
 
+**From repo root** (not an absolute `/home/tfg/...` path):
+
 ```bash
+cd ~/cortical_inspired_ANN/nn_model
 bash scripts/launch_final_h512_art_pc2_rnn.sh
 ```
 
