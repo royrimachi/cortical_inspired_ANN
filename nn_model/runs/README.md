@@ -2,6 +2,8 @@
 
 Checkpoints and logs under this directory are **gitignored** (~300 MB+ locally). Reproduce via scripts in [`../docs/v2_experiments.md`](../docs/v2_experiments.md).
 
+**Grid manifests** (PC1/PC2 splits, launch docs) are versioned under [`../grids/`](../grids/) — use `git pull` on PC2 instead of copying JSON into `runs/`.
+
 ## Regenerate
 
 ```bash
