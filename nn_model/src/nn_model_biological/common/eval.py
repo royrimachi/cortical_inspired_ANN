@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import warnings
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -23,12 +24,15 @@ from nn_model_biological.config import (
     ReadoutPool,
     BioCellConfig,
     BioModelConfig,
+    _DEFAULT_READOUT_BINS,
+    _DEFAULT_THALAMIC_TARGETS,
     normalize_cell_type,
 )
 from nn_model_biological.common.data import PMNISTCache, batch_to_device, load_pmnist_cache, make_loaders
 from nn_model_biological.common.device import resolve_device
 from nn_model_biological.common.experiment import evaluate_loader
 from nn_model_biological.common.task_model import PMNISTBioModel
+from nn_model.run_layout import resolve_eval_cache_path
 
 __all__ = [
     "DEFAULT_EVAL_BATCH_SIZE",
@@ -141,6 +145,8 @@ def load_run_config(run_dir: Path) -> tuple[BioModelConfig, dict[str, Any]]:
         ),
     )
     cache_path = raw.get("cache_path")
+    thalamic = raw.get("thalamic_targets")
+    readout_bins = raw.get("readout_bins")
     cfg = BioModelConfig(
         cell=cell,
         input_dim=int(raw.get("input_dim", 16)),
@@ -155,6 +161,8 @@ def load_run_config(run_dir: Path) -> tuple[BioModelConfig, dict[str, Any]]:
         batch_size=int(raw.get("batch_size", 64)),
         epochs=int(raw.get("epochs", 5)),
         num_workers=int(raw.get("num_workers", 0)),
+        thalamic_targets=tuple(thalamic) if thalamic else _DEFAULT_THALAMIC_TARGETS,
+        readout_bins=tuple(readout_bins) if readout_bins else _DEFAULT_READOUT_BINS,
     )
     if cfg.readout_pool not in ("last", "mean_tail"):
         raise ValueError(f"invalid readout_pool {cfg.readout_pool!r}")
@@ -200,7 +208,9 @@ def load_model_from_run(
     if not ckpt_path.is_file():
         raise FileNotFoundError(f"missing checkpoint {ckpt_path}")
 
-    cache_path = cfg.resolve_cache_path()
+    run_id = str(meta.get("run_id", run_dir.name))
+    cache_path = resolve_eval_cache_path(run_id, cfg.pixels_per_step, cfg.cache_path)
+    cfg = replace(cfg, cache_path=cache_path)
     cache = load_pmnist_cache(cache_path, map_location="cpu")
     perm = load_perm_from_cache(cache_path)
 
@@ -467,6 +477,7 @@ def make_spot_check_widget(
 
     @torch.no_grad()
     def _draw(_: Any = None) -> None:
+        plt.ioff()
         with out:
             clear_output(wait=True)
             seed = int(initial_seed) + state["click"]
@@ -490,7 +501,7 @@ def make_spot_check_widget(
                 f"test indices: {idx}  |  correct {n_ok}/{len(idx)} "
                 f"(click again for another batch)"
             )
-
+        plt.ion()
     btn = widgets.Button(description=button_label, button_style="info")
     btn.on_click(_draw)
     hint = widgets.HTML(
@@ -498,7 +509,8 @@ def make_spot_check_widget(
         f"batch of {n_show} test examples.</span>"
     )
     box = widgets.VBox([hint, btn, out])
-    _draw()
+    with out:
+        _draw()
     return box
 
 

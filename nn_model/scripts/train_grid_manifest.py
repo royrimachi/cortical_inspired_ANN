@@ -47,16 +47,21 @@ def _append_error(error_log: Path, run_id: str, exc: Exception) -> None:
 def _write_summary(summary_csv: Path, rows: list[dict]) -> None:
     if not rows:
         return
+    fieldnames = sorted({k for r in rows for k in r})
     with summary_csv.open("w", newline="", encoding="utf-8") as fp:
-        w = csv.DictWriter(fp, fieldnames=list(rows[0].keys()))
+        w = csv.DictWriter(fp, fieldnames=fieldnames, extrasaction="ignore")
         w.writeheader()
         w.writerows(rows)
 
 
 def _train_bio(r: dict, out_dir: Path) -> dict:
+    import json
+
+    from nn_model.run_layout import is_fashion_run_id
     from nn_model_biological.common.experiment import RunSpec, run_experiment
     from nn_model_biological.config import BioModelConfig
 
+    run_id = str(r["run_id"])
     runs_root = out_dir.parent
     runs_root.mkdir(parents=True, exist_ok=True)
     spec = RunSpec(
@@ -95,13 +100,18 @@ def _train_bio(r: dict, out_dir: Path) -> dict:
         max_val_batches=r.get("max_val_batches"),
         tau_uniform_ms=float(r["tau_uniform_ms"]) if r.get("tau_uniform_ms") is not None else None,
     )
-    model_cfg_base = None
-    if r.get("cache_path"):
-        model_cfg_base = BioModelConfig(
-            cache_path=_portable_path(str(r["cache_path"])),
-            pixels_per_step=int(r["pixels_per_step"]),
-            input_dim=int(r.get("input_dim", r["pixels_per_step"])),
+    if not r.get("cache_path"):
+        raise ValueError(f"{run_id}: manifest row missing cache_path")
+    cache_path = _portable_path(str(r["cache_path"]))
+    if is_fashion_run_id(run_id) and "pfashion_mnist_cache" not in cache_path.name:
+        raise ValueError(
+            f"{run_id}: Fashion bio must use pfashion_mnist_cache_*.pt, got {cache_path}"
         )
+    model_cfg_base = BioModelConfig(
+        cache_path=cache_path,
+        pixels_per_step=int(r["pixels_per_step"]),
+        input_dim=int(r.get("input_dim", r["pixels_per_step"])),
+    )
     res = run_experiment(
         spec,
         artifacts_dir=_portable_path(str(r["artifacts_dir"])),
@@ -109,6 +119,12 @@ def _train_bio(r: dict, out_dir: Path) -> dict:
         device=str(r.get("device", "cuda")),
         model_cfg_base=model_cfg_base,
     )
+    saved = json.loads((Path(res.output_dir) / "config.json").read_text(encoding="utf-8"))
+    saved_cache = str(saved.get("cache_path", ""))
+    if is_fashion_run_id(run_id) and "pfashion_mnist_cache" not in Path(saved_cache).name:
+        raise RuntimeError(
+            f"{run_id}: config.json cache_path must be Fashion cache, got {saved_cache}"
+        )
     return {
         "status": "ok",
         "best_val_acc": res.best_val_acc,
@@ -226,6 +242,8 @@ def main(argv: list[str] | None = None) -> int:
             "final_val_acc": "",
             "stop_reason": "",
             "epochs_completed": "",
+            "baseline_trainable": "",
+            "param_match_delta": "",
             "error": "",
         }
 

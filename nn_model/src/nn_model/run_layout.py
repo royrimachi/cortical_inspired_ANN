@@ -36,6 +36,17 @@ FASHION_RUN_IDS: frozenset[str] = frozenset(
     }
 )
 
+FASHION_P14_RUN_IDS: frozenset[str] = frozenset(
+    {
+        "gru_bio_H512_p14_fashion_fixedk_pure_builtin_baseline",
+        "rnn_bio_full_H512_p14_fashion_fixedk_pure_builtin_baseline",
+        "art_gru_H512_p14_fashion_B8871",
+        "art_rnn_H512_p14_fashion_B7847",
+    }
+)
+
+ALL_FASHION_RUN_IDS: frozenset[str] = FASHION_RUN_IDS | FASHION_P14_RUN_IDS
+
 FINAL_RUN_IDS: frozenset[str] = frozenset(
     {
         # gru bio p28
@@ -135,7 +146,7 @@ def art_target_b_from_run_id(run_id: str) -> int:
 
 
 def is_fashion_run_id(run_id: str) -> bool:
-    return run_id in FASHION_RUN_IDS or "_fashion_" in run_id
+    return run_id in ALL_FASHION_RUN_IDS or "_fashion_" in run_id
 
 
 def bio_fashion_run_dir(
@@ -309,3 +320,29 @@ def cache_path(p: int, root: Path | None = None) -> Path:
 
 def fashion_cache_path(p: int, root: Path | None = None) -> Path:
     return artifacts_dir(root) / f"pfashion_mnist_cache_p{p}.pt"
+
+
+def resolve_eval_cache_path(
+    run_id: str,
+    pixels_per_step: int,
+    configured: Path | str | None,
+    *,
+    root: Path | None = None,
+) -> Path:
+    """Cache file for eval/test (must match the cache used at training time)."""
+    p = int(pixels_per_step)
+    if configured is not None:
+        path = Path(configured).expanduser().resolve()
+        if path.is_file():
+            return path
+    if is_fashion_run_id(run_id):
+        fashion = fashion_cache_path(p, root=root)
+        if fashion.is_file():
+            return fashion.resolve()
+    default = cache_path(p, root=root)
+    if default.is_file():
+        return default.resolve()
+    raise FileNotFoundError(
+        f"No cache for run_id={run_id!r} p={p}: "
+        f"fashion={fashion_cache_path(p, root=root)}, default={default}"
+    )

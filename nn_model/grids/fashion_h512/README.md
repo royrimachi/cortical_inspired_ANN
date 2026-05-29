@@ -28,9 +28,31 @@ python grids/fashion_h512/build_fashion_manifest.py
 ## Train (4 runs: 2 bio + 2 art B-match)
 
 ```bash
+cd PartI/nn_model
+conda activate parti_nn
 python scripts/train_grid_manifest.py \
   --manifest grids/fashion_h512/manifest.json \
   --grid-dir runs/grids/fashion_h512
 ```
 
 Runs land under `runs/biological/.../p28/fashion/baseline/` and `runs/artificial/.../p28/fashion/{B}/`.
+
+### Retrain biological only (Fashion cache)
+
+Early bio Fashion runs may have trained on `pmnist_cache_p28.pt` due to a fixed bug in `run_experiment` (ignored manifest `cache_path`). **Delete the old bio run dirs** (or move them aside), then retrain **without** `--skip-complete`:
+
+```bash
+cd PartI/nn_model
+conda activate parti_nn
+
+# Remove mistaken MNIST-cache bio checkpoints (art runs are OK)
+rm -rf runs/biological/gru/H512/p28/fashion/baseline/gru_bio_H512_p28_fashion_fixedk_pure_builtin_baseline
+rm -rf runs/biological/rnnfull/H512/p28/fashion/baseline/rnn_bio_full_H512_p28_fashion_fixedk_pure_builtin_baseline
+
+python scripts/train_grid_manifest.py \
+  --manifest grids/fashion_h512/manifest.json \
+  --grid-dir runs/grids/fashion_h512 \
+  --only gru_bio_H512_p28_fashion_fixedk_pure_builtin_baseline,rnn_bio_full_H512_p28_fashion_fixedk_pure_builtin_baseline
+```
+
+After training, `config.json` must list `pfashion_mnist_cache_p28.pt`.

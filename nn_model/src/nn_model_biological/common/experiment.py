@@ -303,11 +303,13 @@ def run_experiment(
 
     seed_all(int(spec.seed))
 
-    cache_path = (
-        rehydrated_cfg.resolve_cache_path()
-        if rehydrated_cfg is not None
-        else artifacts_dir / f"pmnist_cache_p{spec.pixels_per_step}.pt"
-    )
+    if rehydrated_cfg is not None:
+        cache_path = rehydrated_cfg.resolve_cache_path()
+    elif model_cfg_base is not None and model_cfg_base.cache_path is not None:
+        cache_path = model_cfg_base.resolve_cache_path()
+    else:
+        cache_path = artifacts_dir / f"pmnist_cache_p{spec.pixels_per_step}.pt"
+    cache_path = Path(cache_path).resolve()
     if not cache_path.is_file():
         raise FileNotFoundError(f"missing cache {cache_path}")
 

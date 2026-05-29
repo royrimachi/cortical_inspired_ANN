@@ -1,6 +1,6 @@
 {
   "grid": "random_conn_ablation",
-  "scope": "H512 p28 bio baselines on random-matched artifacts; uniform tau=20ms",
+  "scope": "H512 p28 bio baselines on random-matched artifacts; heterogeneous builtin tau (matched to brain baseline)",
   "run_count": 2,
   "runs": [
     {
@@ -45,7 +45,6 @@
       "grad_clip_max": 0.0,
       "tau_source": "builtin",
       "tau_config": null,
-      "tau_uniform_ms": 20.0,
       "readout_pool": "last",
       "readout_bins": ["L6_PC", "L5_PC"],
       "reference_brain_run_id": "gru_bio_H512_p28_fixedk_pure_builtin_baseline",
@@ -93,7 +92,6 @@
       "grad_clip_max": 10.0,
       "tau_source": "builtin",
       "tau_config": null,
-      "tau_uniform_ms": 20.0,
       "readout_pool": "last",
       "readout_bins": ["L6_PC", "L5_PC"],
       "reference_brain_run_id": "rnn_bio_full_H512_p28_fixedk_pure_builtin_baseline",

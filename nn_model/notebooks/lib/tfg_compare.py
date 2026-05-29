@@ -22,6 +22,7 @@ from nn_model.run_layout import (  # noqa: E402
 )
 
 MASTER_MANIFEST = "final_h512/master_manifest.json"
+FASHION_MANIFEST = "fashion_h512/manifest.json"
 
 ModelFamily = Literal["gru", "rnn"]
 TELEMETRY_TOL = 0.0015
@@ -172,6 +173,102 @@ def discover_art_runs(family: ModelFamily, paths: StudyPaths) -> dict[str, Path]
         if found is not None:
             out[rid] = found
     return out
+
+
+def load_fashion_manifest(paths: StudyPaths) -> dict[str, Any]:
+    path = paths.grids_dir / FASHION_MANIFEST
+    if not path.is_file():
+        raise FileNotFoundError(f"missing fashion manifest: {path}")
+    return load_json(path)
+
+
+def build_fashion_context(
+    family: ModelFamily,
+    paths: StudyPaths | None = None,
+) -> StudyContext:
+    """Fashion-MNIST p28: one bio baseline + one B-matched art run per family."""
+    paths = paths or init_paths()
+    fc = FAMILY_CONFIG[family]
+    manifest = load_fashion_manifest(paths)
+    bio_prefix = fc["bio_prefix"]
+    art_prefix = fc["art_prefix"]
+    model_type = fc["model_type"]
+
+    bio_dirs: dict[str, Path] = {}
+    art_dirs: dict[str, Path] = {}
+    art_rows: dict[str, dict] = {}
+    bio_to_art: dict[str, str] = {}
+
+    for r in manifest.get("runs", []):
+        rid = str(r["run_id"])
+        phase = str(r.get("phase", ""))
+        if phase == "BIO" and rid.startswith(bio_prefix):
+            found = _layout_resolve_run_dir(rid, root=paths.root)
+            cand = found if found is not None else portable_path(r["output_dir"], paths)
+            if (cand / "metrics.csv").is_file() or (cand / "best_model.pt").is_file():
+                bio_dirs[rid] = cand
+        elif phase == "ART" and rid.startswith(art_prefix) and r.get("model_type") == model_type:
+            art_rows[rid] = r
+            found = _layout_resolve_run_dir(rid, root=paths.root)
+            cand = found if found is not None else portable_path(r["output_dir"], paths)
+            if (cand / "metrics.csv").is_file() or (cand / "best_model.pt").is_file():
+                art_dirs[rid] = cand
+            for bio_id in r.get("linked_bio_run_ids", []):
+                bio_to_art[str(bio_id)] = rid
+
+    return StudyContext(
+        family=family,
+        cfg=fc,
+        paths=paths,
+        bio_dirs=bio_dirs,
+        art_dirs=art_dirs,
+        bio_to_art=bio_to_art,
+        art_rows=art_rows,
+    )
+
+
+def fashion_pairing_table(ctx: StudyContext) -> pd.DataFrame:
+    """Single fair bio↔art row for a Fashion family context."""
+    rows = []
+    for bio_id, bio_dir in sorted(ctx.bio_dirs.items()):
+        art_id = ctx.bio_to_art.get(bio_id)
+        if not art_id or art_id not in ctx.art_dirs:
+            continue
+        art_row = ctx.art_rows[art_id]
+        bio_raw = load_json(bio_dir / "config.json")
+        bio_audit = audit_metrics(bio_dir, "biological")
+        art_audit = audit_metrics(ctx.art_dirs[art_id], "artificial")
+        bio_b = bio_b_from_config(bio_raw) or expected_bio_b(bio_id, ctx)
+        target_b = art_target_b(art_row)
+        art_cfg = load_json(ctx.art_dirs[art_id] / "config.json")
+        art_trainable = int(art_cfg.get("baseline_trainable", art_row.get("solved_trainable", 0)))
+        delta = int(art_cfg.get("param_match_delta", art_trainable - target_b))
+        rows.append(
+            {
+                "family": ctx.family,
+                "bio_run_id": bio_id,
+                "art_run_id": art_id,
+                "bio_B": bio_b,
+                "target_B": target_b,
+                "art_H": int(art_row["hidden_size"]),
+                "art_trainable": art_trainable,
+                "param_match_delta": delta,
+                "bio_val_acc": best_val_from_audit(bio_audit),
+                "art_val_acc": best_val_from_audit(art_audit),
+                "bio_best_epoch": bio_audit["recomputed_epoch"],
+                "art_best_epoch": art_audit["recomputed_epoch"],
+                "bio_stop": bio_audit.get("stop_reason"),
+                "art_stop": art_audit.get("stop_reason"),
+            }
+        )
+    return pd.DataFrame(rows)
+
+
+def fashion_pairing_tables(paths: StudyPaths | None = None) -> pd.DataFrame:
+    """GRU + RNN Fashion fair-pair rows."""
+    paths = paths or init_paths()
+    parts = [fashion_pairing_table(build_fashion_context(f, paths)) for f in ("gru", "rnn")]
+    return pd.concat(parts, ignore_index=True) if parts else pd.DataFrame()
 
 
 def load_art_manifests(family: ModelFamily, paths: StudyPaths) -> list[dict]:

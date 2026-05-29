@@ -21,7 +21,15 @@ def _best_val(run_id: str) -> tuple[float | None, int | None]:
     if not meta.is_file():
         return None, None
     raw = json.loads(meta.read_text(encoding="utf-8"))
-    return float(raw.get("best_val_acc", 0)), int(raw.get("best_epoch", 0))
+    acc = raw.get("val_acc")
+    if acc is None:
+        acc = raw.get("best_val_acc")
+    ep = raw.get("epoch")
+    if ep is None:
+        ep = raw.get("best_epoch")
+    if acc is None:
+        return None, None
+    return float(acc), int(ep) if ep is not None else None
 
 
 def main() -> int:
@@ -39,7 +47,7 @@ def main() -> int:
             "art_rnn_H512_p28_B10927",
         ),
     ]
-    print("Random connectivity ablation (p28, uniform tau=20ms)\n")
+    print("Random connectivity ablation (p28, heterogeneous builtin tau)\n")
     for label, random_id, brain_id, art_id in pairs:
         r_acc, r_ep = _best_val(random_id)
         b_acc, b_ep = _best_val(brain_id)
