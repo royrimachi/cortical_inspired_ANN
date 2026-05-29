@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 from pathlib import Path
@@ -11,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from nn_model.benchmark.param_ledger import ledger_artificial, ledger_cortical
-from nn_model_artificial.model import BaselineRNNModel
+from nn_model_artificial.model import BaselineGRUModel, BaselineRNNModel
 from nn_model_artificial.param_match import count_baseline_params, solve_hidden_size
 from nn_model_biological.config import BioCellConfig, BioModelConfig
 from nn_model_biological.common.task_model import PMNISTBioModel
@@ -71,9 +72,20 @@ def _bio_ledger(cell_type: str, readout_bins: tuple[str, ...]) -> None:
         print("    WARNING: manual sum != ledger B")
 
 
-def _art_rnn_formula(h: int) -> int:
-    # input_proj: 28*H + H; RNN: 2*H^2 + 3*H; readout: 10*H + 10
-    return 2 * h * h + 42 * h + 10
+def _art_gru_formula(h: int, *, input_dim: int = 28, num_classes: int = 10) -> int:
+    """Trainable count for BaselineGRUModel (nn.Linear -> nn.GRU -> nn.Linear)."""
+    input_proj = input_dim * h + h
+    gru_core = 6 * h * h + 6 * h
+    readout = num_classes * h + num_classes
+    return input_proj + gru_core + readout
+
+
+def _art_rnn_formula(h: int, *, input_dim: int = 28, num_classes: int = 10) -> int:
+    """Trainable count for BaselineRNNModel (nn.Linear -> nn.RNN -> nn.Linear)."""
+    input_proj = input_dim * h + h
+    rnn_core = 2 * h * h + 2 * h  # weight_ih + weight_hh + bias_ih + bias_hh
+    readout = num_classes * h + num_classes
+    return input_proj + rnn_core + readout
 
 
 def _art_section(target_b: int, manifest_row: dict | None) -> None:
@@ -86,9 +98,35 @@ def _art_section(target_b: int, manifest_row: dict | None) -> None:
     print(f"ART  BaselineRNNModel  target B = {target_b}")
     print(f"{'=' * 72}")
     print("  Dense baseline: A = B = trainable_all")
-    print("  Formula: 2*H^2 + 42*H + 10  (input_dim=28, num_classes=10)")
+    print("  Formula: 2*H^2 + 41*H + 10  (input_dim=28, num_classes=10)")
     print(f"    input_proj  = 28*{h} + {h} = {29 * h}")
-    print(f"    RNN core    = 2*{h}^2 + 3*{h} = {2 * h * h + 3 * h}")
+    print(f"    RNN core    = 2*{h}^2 + 2*{h} = {2 * h * h + 2 * h}")
+    print(f"    readout     = 10*{h} + 10 = {10 * h + 10}")
+    print(f"    closed-form @ H={h}: {closed}")
+    print(f"  solve_hidden_size -> H={h}, actual={actual}, |delta|={delta}")
+    print(f"  ledger_artificial: A=B={led.gradient_active}")
+
+    if manifest_row:
+        exp_h = int(manifest_row.get("hidden_size", 0))
+        exp_b = int(manifest_row.get("reference_target_B", 0))
+        exp_actual = int(manifest_row.get("solved_trainable", 0))
+        ok = exp_h == h and exp_b == target_b and exp_actual == actual
+        print(f"  manifest: H={exp_h} target_B={exp_b} solved={exp_actual}  {'OK' if ok else 'MISMATCH'}")
+
+
+def _art_gru_section(target_b: int, manifest_row: dict | None) -> None:
+    h, actual, delta = solve_hidden_size(target_b, model_type="gru", input_dim=P)
+    closed = _art_gru_formula(h)
+    probe = BaselineGRUModel(P, h)
+    led = ledger_artificial(probe, family="gru")
+
+    print(f"\n{'=' * 72}")
+    print(f"ART  BaselineGRUModel  target B = {target_b}")
+    print(f"{'=' * 72}")
+    print("  Dense baseline: A = B = trainable_all")
+    print("  Formula: 6*H^2 + 45*H + 10  (input_dim=28, num_classes=10)")
+    print(f"    input_proj  = 28*{h} + {h} = {29 * h}")
+    print(f"    GRU core    = 6*{h}^2 + 6*{h} = {6 * h * h + 6 * h}")
     print(f"    readout     = 10*{h} + 10 = {10 * h + 10}")
     print(f"    closed-form @ H={h}: {closed}")
     print(f"  solve_hidden_size -> H={h}, actual={actual}, |delta|={delta}")
@@ -158,7 +196,14 @@ def _cross_check() -> None:
         print(f"  {run_id}: H={h} actual={actual}  manifest H={man_h} solved={man_actual}  {tag}")
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--gru", action="store_true", help="Print GRU bio + ART B-match only")
+    p.add_argument("--rnn", action="store_true", help="Print RNN bio + ART B-match only")
+    args = p.parse_args(argv)
+    show_gru = args.gru or (not args.gru and not args.rnn)
+    show_rnn = args.rnn or (not args.gru and not args.rnn)
+
     if not ARTIFACTS.is_dir():
         print(f"error: missing artifacts {ARTIFACTS}", file=sys.stderr)
         return 1
@@ -166,20 +211,33 @@ def main() -> int:
     print(f"Artifacts: {ARTIFACTS}")
     print(f"Manifest:  {MANIFEST}")
 
-    _bio_ledger("gru_bio", ("L6_PC", "L5_PC"))
-    _bio_ledger("rnn_bio_full", ("L6_PC", "L5_PC"))
-    _bio_ledger("rnn_bio_full", ("L23_PC", "L5_PC", "L6_PC"))
-
     data = json.loads(MANIFEST.read_text(encoding="utf-8"))
-    art_rows = {
-        r["run_id"]: r
-        for r in _all_manifest_rows(data)
-        if r.get("phase") == "ART" and r.get("model_type") == "rnn" and r.get("pixels_per_step") == 28
-    }
-    _art_section(10927, art_rows.get("art_rnn_H512_p28_B10927"))
-    _art_section(12117, art_rows.get("art_rnn_H512_p28_B12117"))
+    all_rows = _all_manifest_rows(data)
 
-    _cross_check()
+    if show_gru:
+        _bio_ledger("gru_bio", ("L6_PC", "L5_PC"))
+        _bio_ledger("gru_bio", ("L23_PC", "L5_PC", "L6_PC"))
+        gru_art = {
+            r["run_id"]: r
+            for r in all_rows
+            if r.get("phase") == "ART" and r.get("model_type") == "gru" and r.get("pixels_per_step") == 28
+        }
+        _art_gru_section(11951, gru_art.get("art_gru_H512_p28_B11951"))
+        _art_gru_section(13141, gru_art.get("art_gru_H512_p28_B13141"))
+
+    if show_rnn:
+        _bio_ledger("rnn_bio_full", ("L6_PC", "L5_PC"))
+        _bio_ledger("rnn_bio_full", ("L23_PC", "L5_PC", "L6_PC"))
+        rnn_art = {
+            r["run_id"]: r
+            for r in all_rows
+            if r.get("phase") == "ART" and r.get("model_type") == "rnn" and r.get("pixels_per_step") == 28
+        }
+        _art_section(10927, rnn_art.get("art_rnn_H512_p28_B10927"))
+        _art_section(12117, rnn_art.get("art_rnn_H512_p28_B12117"))
+
+    if show_rnn:
+        _cross_check()
     print()
     return 0
 

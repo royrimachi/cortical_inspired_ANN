@@ -1,0 +1,58 @@
+{
+  "grid": "h512_p14_baseline_pc2",
+  "machine": "PC2",
+  "runs": [
+    {
+      "phase": "BIO",
+      "axis_stage": "baseline_only",
+      "axis_change": "baseline",
+      "run_id": "rnn_bio_full_H512_p14_fixedk_pure_builtin_baseline",
+      "model_family": "rnnfull",
+      "cell_type": "rnn_bio_full",
+      "run_group": "H512_p14_fixedk_pure_builtin_baseline",
+      "output_dir": "/home/tfg/TFG/PartI/nn_model/runs/biological/rnnfull/H512_p14_fixedk_pure_builtin_baseline/rnn_bio_full_H512_p14_fixedk_pure_builtin_baseline",
+      "lr": 0.005,
+      "batch_size": 64,
+      "grad_clip_max": 10.0,
+      "H_tag": "H512",
+      "artifacts_dir": "/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H512_within_fixedk_pure",
+      "pixels_per_step": 14,
+      "input_dim": 14,
+      "cache_path": "/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H512_within_fixedk_pure/pmnist_cache_p14.pt",
+      "tau_source": "builtin",
+      "tau_config": null,
+      "lambda_r": 1.0,
+      "lambda_z": 1.0,
+      "lambda_h": 1.0,
+      "lambda_rec": 1.0,
+      "readout_pool": "last",
+      "readout_tail_steps": 5,
+      "readout_bins": [
+        "L6_PC",
+        "L5_PC"
+      ],
+      "input_bins": [
+        "L4_PC",
+        "L6_PC"
+      ],
+      "weight_decay": 0.01,
+      "epochs": 200,
+      "early_stop_patience": 10,
+      "early_stop_min_epochs": 25,
+      "early_stop_min_delta": 0.001,
+      "safety_min_epochs": 25,
+      "safety_memorization_train_acc": 0.98,
+      "safety_memorization_gap": 0.12,
+      "safety_val_collapse_acc": 0.12,
+      "safety_val_collapse_after_epoch": 10,
+      "seed": 0,
+      "checkpoint_every": 50,
+      "save_last_each_epoch": true,
+      "allow_hparam_override": false,
+      "log_every_batches": 50,
+      "max_train_batches": null,
+      "max_val_batches": null,
+      "device": "cuda"
+    }
+  ]
+}

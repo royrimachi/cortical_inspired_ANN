@@ -1,0 +1,63 @@
+{
+  "grid": "final_h512_art_pc1_p14",
+  "machine": "PC1",
+  "note": "B-matched ART GRU/RNN baselines for p14 derived from biological baseline ledgers (gru_bio B=8871, rnn_bio_full B=7847).",
+  "runs": [
+    {
+      "phase": "ART",
+      "run_id": "art_gru_H512_p14_B8871",
+      "model_type": "gru",
+      "pixels_per_step": 14,
+      "input_dim": 14,
+      "output_dir": "/home/tfg/TFG/PartI/nn_model/runs/artificial/gru/B/H512_p14_fixedk_pure/art_gru_H512_p14_B8871",
+      "cache_path": "/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H512_within_fixedk_pure/pmnist_cache_p14.pt",
+      "match_target": "gradient_active_B",
+      "reference_target_B": 8871,
+      "hidden_size": 36,
+      "solved_trainable": 8902,
+      "abs_delta_vs_B": 31,
+      "linked_bio_run_ids": [
+        "gru_bio_H512_p14_fixedk_pure_builtin_baseline"
+      ],
+      "lr": 0.001,
+      "weight_decay": 0.01,
+      "batch_size": 64,
+      "grad_clip_max": 0.0,
+      "epochs": 200,
+      "early_stop_patience": 10,
+      "early_stop_min_epochs": 25,
+      "early_stop_min_delta": 0.001,
+      "seed": 0,
+      "checkpoint_every": 25,
+      "device": "cuda"
+    },
+    {
+      "phase": "ART",
+      "run_id": "art_rnn_H512_p14_B7847",
+      "model_type": "rnn",
+      "pixels_per_step": 14,
+      "input_dim": 14,
+      "output_dir": "/home/tfg/TFG/PartI/nn_model/runs/artificial/rnn/B/H512_p14_fixedk_pure/art_rnn_H512_p14_B7847",
+      "cache_path": "/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H512_within_fixedk_pure/pmnist_cache_p14.pt",
+      "match_target": "gradient_active_B",
+      "reference_target_B": 7847,
+      "hidden_size": 56,
+      "solved_trainable": 7794,
+      "abs_delta_vs_B": 53,
+      "linked_bio_run_ids": [
+        "rnn_bio_full_H512_p14_fixedk_pure_builtin_baseline"
+      ],
+      "lr": 0.001,
+      "weight_decay": 0.01,
+      "batch_size": 64,
+      "grad_clip_max": 10.0,
+      "epochs": 200,
+      "early_stop_patience": 10,
+      "early_stop_min_epochs": 25,
+      "early_stop_min_delta": 0.001,
+      "seed": 0,
+      "checkpoint_every": 25,
+      "device": "cuda"
+    }
+  ]
+}
