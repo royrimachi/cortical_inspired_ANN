@@ -1,0 +1,4 @@
+# Random-matched H512 artifacts (build via build_random_matched, not extract)
+reference_artifacts: artifacts/H512_within_fixedk_pure
+artifacts_dir: artifacts/H512_within_fixedk_random_matched
+mnist_root: data/mnist
