@@ -29,13 +29,24 @@ class V2Topology:
 def load_v2_artifacts(artifacts_dir: Path) -> V2Topology:
     art = Path(artifacts_dir).resolve()
     topo = torch.load(art / "topology.pt", map_location="cpu", weights_only=True)
-    blocks = torch.load(art / "w_bio_blocks.pt", map_location="cpu", weights_only=True)
-    within_path = art / "within_masks.pt"
-    within_masks = (
-        torch.load(within_path, map_location="cpu", weights_only=True)
-        if within_path.is_file()
-        else None
-    )
+    dense_path = art / "connectivity_dense.pt"
+    if dense_path.is_file():
+        dense = torch.load(dense_path, map_location="cpu", weights_only=True)
+        blocks = torch.load(art / "w_bio_blocks.pt", map_location="cpu", weights_only=True)
+        within_path = art / "within_masks.pt"
+        within_masks = (
+            torch.load(within_path, map_location="cpu", weights_only=True)
+            if within_path.is_file()
+            else None
+        )
+    else:
+        blocks = torch.load(art / "w_bio_blocks.pt", map_location="cpu", weights_only=True)
+        within_path = art / "within_masks.pt"
+        within_masks = (
+            torch.load(within_path, map_location="cpu", weights_only=True)
+            if within_path.is_file()
+            else None
+        )
     manifest = json.loads((art / "manifest.json").read_text(encoding="utf-8"))
 
     for key in ("layout", "w_bio_presigned", "v2_must_not_reapply_dale"):

@@ -1,32 +1,47 @@
-# Training runs (not committed)
+# Training runs layout (final H512)
 
-Checkpoints and logs under this directory are **gitignored** (~300 MB+ locally). Reproduce via scripts in [`../docs/v2_experiments.md`](../docs/v2_experiments.md).
+Checkpoints and metrics for the **final H512 suite** (22 runs: p28 axes + p14 baseline) use a single canonical tree. Grid launch logs stay under `runs/grids/`.
 
-**Grid manifests** (PC1/PC2 splits, launch docs) are versioned under [`../grids/`](../grids/) — use `git pull` on PC2 instead of copying JSON into `runs/`.
+## Canonical paths
 
-## Regenerate
+Leaf directory name = **`run_id`** (stable across machines).
 
-```bash
-conda activate parti_nn
-cd PartI/nn_model
-PYTHONPATH=src python scripts/train_grid_thesis.py \
-  --artifacts-dir ../cortical_v2_prep/artifacts \
-  --runs-root runs/v2_grid_thesis_night \
-  --pixels-per-step 28 --device cuda --epochs 100
+```text
+runs/
+  biological/{gru|rnnfull}/H512/p{14|28}/{axis}/<run_id>/
+  artificial/{gru|rnn}/H512/p{14|28}/{B_int}/<run_id>/
+  grids/                    # launch logs only
+  old_runs/                 # legacy experiments (post-migration)
+  README.md
+  FINAL_H512_RUNBOOK.md
 ```
 
-## Per-run artifacts
+**Bio axis folders** (p28): `baseline`, `lr_down`, `lr_up`, `lambda_half`, `pool_mean_tail`, `tau_extracted`, `output_pc_minus_l4`.
 
-| File | Content |
-|------|---------|
-| `config.json` | Hyperparameters, `seed`, `tau_ms`, `stop_reason`, `best_val_acc` |
-| `metrics.csv` | Per-epoch train/val metrics |
-| `best_model.pt` | Best validation checkpoint (~13 MB) |
-| `last_model.pt` | Latest epoch weights |
-| `checkpoints/epoch_XXXX.pt` | Single pruned full checkpoint (model + optimizer), every 50 epochs by default |
+**Art B folders**: integer `reference_target_B` (e.g. `11951/art_gru_H512_p28_B11951/`).
 
-Resume: see [biological_experiments.md](../docs/biological_experiments.md#resume-training) (`python -m nn_model_biological.train --resume-run-dir ...`).
+## Discovery API
 
-For thesis tables without weights, `metrics.csv` + `config.json` are sufficient.
+Use [`src/nn_model/run_layout.py`](../src/nn_model/run_layout.py):
 
-Optional: publish `best_model.pt` archives as a **GitHub Release** asset, not in the main branch.
+- `canonical_run_dir(run_id)` / `resolve_run_dir(run_id)`
+- `is_complete(run_dir)` — requires `metrics.csv`, `best_meta.json`, and `best_model.pt`
+
+## Training & launch
+
+| Entry | Purpose |
+|-------|---------|
+| `bash scripts/run_final_h512_suite.sh` | Interactive preflight + train missing |
+| `python scripts/train_grid_manifest.py` | Batch train from manifest |
+| `grids/final_h512/master_manifest.json` | 22-run spec (regen: `python grids/final_h512/build_master_manifest.py`) |
+
+## Migration
+
+One-time local disk layout:
+
+```bash
+python scripts/migrate_runs_to_canonical.py          # dry-run
+python scripts/migrate_runs_to_canonical.py --apply  # move 22 runs + sweep legacy
+```
+
+`runs/` is gitignored; collaborators run migration on their checkout after pulling code.

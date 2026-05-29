@@ -75,6 +75,7 @@ class RunSpec:
     allow_hparam_override: bool = False
     thalamic_targets: tuple[str, ...] | None = None
     readout_bins: tuple[str, ...] | None = None
+    tau_uniform_ms: float | None = None
 
 
 StopReason = Literal[
@@ -343,6 +344,9 @@ def run_experiment(
         tau_sst_ms=None,
         tau_vip_ms=None,
     )
+    if spec.tau_uniform_ms is not None:
+        u = float(spec.tau_uniform_ms)
+        tau_pc = tau_pv = tau_sst = tau_vip = u
     tau_ms = {
         "PC": tau_pc,
         "PV": tau_pv,
@@ -403,6 +407,7 @@ def run_experiment(
         "started_at": started,
         "tau_source": spec.tau_source,
         "tau_config": str(spec.tau_config) if spec.tau_config is not None else None,
+        "tau_uniform_ms": spec.tau_uniform_ms,
         "tau_ms": tau_ms,
         "checkpoint_every": spec.checkpoint_every,
     }

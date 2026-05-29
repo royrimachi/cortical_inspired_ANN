@@ -1,0 +1,262 @@
+#!/usr/bin/env python3
+"""Train BIO or ART runs from a unified manifest (e.g. grids/final_h512/master_manifest.json)."""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import sys
+import traceback
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+DEFAULT_MANIFEST = ROOT / "grids" / "final_h512" / "master_manifest.json"
+DEFAULT_GRID_DIR = ROOT / "runs" / "grids" / "final_h512" / "suite_grid"
+
+
+def _portable_path(raw: str | Path) -> Path:
+    p = Path(str(raw)).expanduser()
+    s = str(p)
+    repo_root = str(ROOT)
+    prep_root = str((ROOT.parent / "cortical_v2_prep").resolve())
+    bde_root = str((ROOT.parent / "brain_data_extraction").resolve())
+    remaps = [
+        ("/home/tfg/TFG/PartI/nn_model", repo_root),
+        ("/home/andreu-cuina/cortical_inspired_ANN/nn_model", repo_root),
+        ("/home/tfg/TFG/PartI/cortical_v2_prep", prep_root),
+        ("/home/andreu-cuina/cortical_inspired_ANN/cortical_v2_prep", prep_root),
+        ("/home/tfg/TFG/PartI/brain_data_extraction", bde_root),
+        ("/home/andreu-cuina/cortical_inspired_ANN/brain_data_extraction", bde_root),
+    ]
+    for old, new in remaps:
+        if s.startswith(old):
+            return Path(new + s[len(old) :]).expanduser().resolve(strict=False)
+    return p.resolve(strict=False)
+
+
+def _append_error(error_log: Path, run_id: str, exc: Exception) -> None:
+    with error_log.open("a", encoding="utf-8") as fp:
+        fp.write("\n" + ("=" * 72) + "\n")
+        fp.write(f"run_id={run_id}\n")
+        fp.write(traceback.format_exc())
+
+
+def _write_summary(summary_csv: Path, rows: list[dict]) -> None:
+    if not rows:
+        return
+    with summary_csv.open("w", newline="", encoding="utf-8") as fp:
+        w = csv.DictWriter(fp, fieldnames=list(rows[0].keys()))
+        w.writeheader()
+        w.writerows(rows)
+
+
+def _train_bio(r: dict, out_dir: Path) -> dict:
+    from nn_model_biological.common.experiment import RunSpec, run_experiment
+    from nn_model_biological.config import BioModelConfig
+
+    runs_root = out_dir.parent
+    runs_root.mkdir(parents=True, exist_ok=True)
+    spec = RunSpec(
+        run_id=str(r["run_id"]),
+        run_name=str(r["run_id"]),
+        pixels_per_step=int(r["pixels_per_step"]),
+        cell_type=str(r["cell_type"]),
+        lr=float(r["lr"]),
+        lambda_r=float(r["lambda_r"]),
+        lambda_z=float(r["lambda_z"]),
+        lambda_h=float(r["lambda_h"]),
+        readout_pool=str(r["readout_pool"]),
+        readout_tail_steps=int(r["readout_tail_steps"]),
+        thalamic_targets=tuple(r["input_bins"]),
+        readout_bins=tuple(r["readout_bins"]),
+        epochs=int(r["epochs"]),
+        batch_size=int(r["batch_size"]),
+        weight_decay=float(r["weight_decay"]),
+        grad_clip_max=float(r["grad_clip_max"]),
+        tau_source=str(r["tau_source"]),
+        tau_config=_portable_path(r["tau_config"]) if r.get("tau_config") else None,
+        early_stop_patience=int(r["early_stop_patience"]),
+        early_stop_min_epochs=int(r["early_stop_min_epochs"]),
+        early_stop_min_delta=float(r["early_stop_min_delta"]),
+        safety_min_epochs=int(r["safety_min_epochs"]),
+        safety_memorization_train_acc=float(r["safety_memorization_train_acc"]),
+        safety_memorization_gap=float(r["safety_memorization_gap"]),
+        safety_val_collapse_acc=float(r["safety_val_collapse_acc"]),
+        safety_val_collapse_after_epoch=int(r["safety_val_collapse_after_epoch"]),
+        seed=int(r["seed"]),
+        checkpoint_every=int(r["checkpoint_every"]),
+        save_last_each_epoch=bool(r["save_last_each_epoch"]),
+        allow_hparam_override=bool(r["allow_hparam_override"]),
+        log_every_batches=int(r["log_every_batches"]),
+        max_train_batches=r.get("max_train_batches"),
+        max_val_batches=r.get("max_val_batches"),
+        tau_uniform_ms=float(r["tau_uniform_ms"]) if r.get("tau_uniform_ms") is not None else None,
+    )
+    model_cfg_base = None
+    if r.get("cache_path"):
+        model_cfg_base = BioModelConfig(
+            cache_path=_portable_path(str(r["cache_path"])),
+            pixels_per_step=int(r["pixels_per_step"]),
+            input_dim=int(r.get("input_dim", r["pixels_per_step"])),
+        )
+    res = run_experiment(
+        spec,
+        artifacts_dir=_portable_path(str(r["artifacts_dir"])),
+        runs_root=runs_root,
+        device=str(r.get("device", "cuda")),
+        model_cfg_base=model_cfg_base,
+    )
+    return {
+        "status": "ok",
+        "best_val_acc": res.best_val_acc,
+        "best_epoch": res.best_epoch,
+        "final_val_acc": res.final_val_acc,
+        "stop_reason": res.stop_reason,
+        "epochs_completed": res.epochs_completed,
+        "output_dir": str(res.output_dir),
+    }
+
+
+def _train_art(r: dict, out_dir: Path) -> dict:
+    from nn_model.benchmark.param_ledger import ledger_artificial
+    from nn_model_artificial.config import RunSpec
+    from nn_model_artificial.experiment import run_experiment
+    from nn_model_artificial.model import BaselineGRUModel, BaselineRNNModel
+    from nn_model_artificial.param_match import solve_hidden_size
+
+    model_type = str(r["model_type"])
+    p_step = int(r["pixels_per_step"])
+    input_dim = int(r.get("input_dim", p_step))
+    target_b = int(r["reference_target_B"])
+    h = int(r["hidden_size"])
+    h_solved, actual, delta = solve_hidden_size(
+        target_b, model_type=model_type, input_dim=input_dim
+    )
+    out_dir.mkdir(parents=True, exist_ok=True)
+    probe = (
+        BaselineGRUModel(input_dim, h)
+        if model_type == "gru"
+        else BaselineRNNModel(input_dim, h)
+    )
+    led = ledger_artificial(probe, family=model_type)
+    spec = RunSpec(
+        run_id=str(r["run_id"]),
+        run_name=str(r["run_id"]),
+        pixels_per_step=p_step,
+        lr=float(r["lr"]),
+        epochs=int(r["epochs"]),
+        batch_size=int(r["batch_size"]),
+        weight_decay=float(r["weight_decay"]),
+        grad_clip_max=float(r["grad_clip_max"]),
+        seed=int(r["seed"]),
+        early_stop_patience=int(r["early_stop_patience"]),
+        early_stop_min_epochs=int(r["early_stop_min_epochs"]),
+        output_dir=out_dir,
+        target_trainable=target_b,
+    )
+    res = run_experiment(
+        spec,
+        cache_path=_portable_path(str(r["cache_path"])),
+        hidden_size=h,
+        reference_trainable=target_b,
+        model_type=model_type,
+        runs_root=out_dir.parent,
+        device=str(r.get("device", "cuda")),
+        param_ledger={
+            "match_target": r.get("match_target", "gradient_active_B"),
+            "reference_target_B": target_b,
+            "hidden_size_manifest": h,
+            "solve_hidden_size": {"H": h_solved, "actual": actual, "delta": delta},
+            "baseline_probe": led.to_ab_dict(include_storage=True),
+        },
+    )
+    return {
+        "status": "ok",
+        "baseline_trainable": res.baseline_trainable,
+        "param_match_delta": int(res.baseline_trainable) - target_b,
+        "best_val_acc": res.best_val_acc,
+        "best_epoch": res.best_epoch,
+        "final_val_acc": res.final_val_acc,
+        "stop_reason": res.stop_reason,
+        "epochs_completed": res.epochs_completed,
+        "output_dir": str(res.output_dir),
+    }
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(description="Train grid from unified manifest.")
+    p.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST)
+    p.add_argument("--grid-dir", type=Path, default=DEFAULT_GRID_DIR)
+    p.add_argument("--only", type=str, default=None)
+    p.add_argument("--skip-complete", action="store_true")
+    args = p.parse_args(argv)
+
+    manifest_path = _portable_path(args.manifest)
+    grid_dir = _portable_path(args.grid_dir)
+    grid_dir.mkdir(parents=True, exist_ok=True)
+    summary_csv = grid_dir / "grid_summary.csv"
+    error_log = grid_dir / "grid_errors.log"
+
+    only_set: set[str] | None = None
+    if args.only:
+        only_set = {s.strip() for s in args.only.split(",") if s.strip()}
+
+    payload = json.loads(manifest_path.read_text(encoding="utf-8"))
+    rows: list[dict] = []
+
+    for r in payload["runs"]:
+        run_id = str(r["run_id"])
+        if only_set is not None and run_id not in only_set:
+            continue
+
+        phase = str(r["phase"])
+        out_dir = _portable_path(str(r["output_dir"]))
+        row: dict = {
+            "run_id": run_id,
+            "phase": phase,
+            "p": r.get("p", r.get("pixels_per_step")),
+            "axis_change": r.get("axis_change", ""),
+            "status": "pending",
+            "output_dir": str(out_dir),
+            "best_val_acc": "",
+            "best_epoch": "",
+            "final_val_acc": "",
+            "stop_reason": "",
+            "epochs_completed": "",
+            "error": "",
+        }
+
+        if args.skip_complete and (out_dir / "best_model.pt").is_file():
+            print(f"skip (complete): {run_id}", flush=True)
+            row["status"] = "skipped"
+            rows.append(row)
+            continue
+
+        try:
+            print(f"training {run_id} -> {out_dir}", flush=True)
+            if phase == "BIO":
+                row.update(_train_bio(r, out_dir))
+            elif phase == "ART":
+                row.update(_train_art(r, out_dir))
+            else:
+                raise ValueError(f"unknown phase {phase}")
+        except Exception as exc:
+            row["status"] = "failed"
+            row["error"] = f"{type(exc).__name__}: {exc}"
+            _append_error(error_log, run_id, exc)
+
+        rows.append(row)
+
+    if not rows:
+        print("error: no runs matched", file=sys.stderr)
+        return 2
+
+    _write_summary(summary_csv, rows)
+    return 0 if all(r["status"] in ("ok", "skipped") for r in rows) else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

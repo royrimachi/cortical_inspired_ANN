@@ -1,4 +1,8 @@
-"""Path layout for artificial benchmark runs (PC2 / thesis suites)."""
+"""Path layout for artificial benchmark runs (PC2 / thesis suites).
+
+Final H512 BIO/ART comparisons use ``nn_model.run_layout`` (canonical
+``runs/artificial/{gru|rnn}/H512/p*/{B}/<run_id>/``), not this suite layout.
+"""
 
 from __future__ import annotations
 

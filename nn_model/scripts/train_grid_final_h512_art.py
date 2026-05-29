@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Train ART baselines from final H512 manifest rows (B-match or explicit hidden_size)."""
+"""DEPRECATED: use scripts/train_grid_manifest.py with grids/final_h512/master_manifest.json."""
 
 from __future__ import annotations
 

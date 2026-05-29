@@ -20,30 +20,38 @@ def stitch_block_dict_to_dense(
     M_dense = torch.zeros(H, H, dtype=torch.float32)
     B = int(M_bin.shape[0])
 
-    for s in range(B):
+    keys = sorted(w_bio_blocks.keys())
+    if not keys:
+        for s in range(B):
+            s0, s1 = int(offsets[s]), int(offsets[s + 1])
+            for t in range(B):
+                if not bool(M_bin[s, t]):
+                    continue
+                keys.append(f"s_{s:02d}_t_{t:02d}")
+
+    for key in keys:
+        s, t = int(key.split("_")[1]), int(key.split("_")[3])
+        if s >= B or t >= B:
+            raise KeyError(f"invalid block key {key}")
         s0, s1 = int(offsets[s]), int(offsets[s + 1])
-        for t in range(B):
-            if not bool(M_bin[s, t]):
-                continue
-            key = f"s_{s:02d}_t_{t:02d}"
-            if key not in w_bio_blocks:
-                raise KeyError(f"missing block {key} for active mask entry")
-            block = w_bio_blocks[key].float()
-            t0, t1 = int(offsets[t]), int(offsets[t + 1])
-            if block.shape != (t1 - t0, s1 - s0):
+        if key not in w_bio_blocks:
+            raise KeyError(f"missing block {key}")
+        block = w_bio_blocks[key].float()
+        t0, t1 = int(offsets[t]), int(offsets[t + 1])
+        if block.shape != (t1 - t0, s1 - s0):
+            raise ValueError(
+                f"{key} shape {tuple(block.shape)} != ({t1 - t0}, {s1 - s0})"
+            )
+        W[t0:t1, s0:s1] = block
+        if within_masks is not None and key in within_masks:
+            within = within_masks[key].float()
+            if within.shape != block.shape:
                 raise ValueError(
-                    f"{key} shape {tuple(block.shape)} != ({t1 - t0}, {s1 - s0})"
+                    f"{key} within-mask shape {tuple(within.shape)} != {tuple(block.shape)}"
                 )
-            W[t0:t1, s0:s1] = block
-            if within_masks is not None and key in within_masks:
-                within = within_masks[key].float()
-                if within.shape != block.shape:
-                    raise ValueError(
-                        f"{key} within-mask shape {tuple(within.shape)} != {tuple(block.shape)}"
-                    )
-                M_dense[t0:t1, s0:s1] = within
-            else:
-                M_dense[t0:t1, s0:s1] = 1.0
+            M_dense[t0:t1, s0:s1] = within
+        else:
+            M_dense[t0:t1, s0:s1] = 1.0
 
     return W, M_dense
 
