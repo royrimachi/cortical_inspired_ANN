@@ -20,7 +20,7 @@ rm -rf "$GRU_PARTIAL" "$GRU_UP"
 ONLY="gru_bio_H512_p28_fixedk_pure_builtin_lr_up,rnn_bio_full_H512_p28_fixedk_pure_builtin_baseline"
 
 nohup "$PY" scripts/train_grid_h512_lr_axis_pc1.py \
-  --manifest grids/lr_axis_split/pc1_repair_manifest.json \
+  --manifest grids/old_grids/lr_axis_split/pc1_repair_manifest.json \
   --grid-dir "$REPAIR_LOG_DIR" \
   --only "$ONLY" \
   > "$REPAIR_LOG_DIR/launch.log" 2>&1 &

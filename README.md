@@ -13,3 +13,5 @@ Do **not** install PyTorch into `brain_extract`, and do **not** run `nn_model` t
 **Committed:** source, tests, docs, notebooks, `brain_data_extraction/data/generated/prod-run/*.csv|json`.
 
 **Not committed:** `O1_data.xz`, `cortical_v2_prep/artifacts/`, `nn_model/runs/`, checkpoints. Rebuild steps are in `docs/GETTING_STARTED.md`.
+
+**Tests:** `cd nn_model && ./run_tests.sh` (in `parti_nn`) — expect 110 passed; 7 ledger/elman tests fail without local `runs/benchmark/refs.json` (optional legacy benchmark).

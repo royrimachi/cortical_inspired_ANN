@@ -9,28 +9,12 @@ from typing import Any, Callable, Literal
 import torch
 
 from nn_model.benchmark.protocol import BenchmarkProtocol
+from nn_model.input_augment import apply_gaussian_noise, apply_packet_silence
 
 Family = Literal["cortical", "gru", "rnn"]
 
-
-def _apply_gaussian_noise(u: torch.Tensor, sigma: float) -> torch.Tensor:
-    if sigma <= 0:
-        return u
-    return u + torch.randn_like(u) * float(sigma)
-
-
-def _apply_chunk_dropout(u: torch.Tensor, frac: float, *, pixels_per_step: int) -> torch.Tensor:
-    """Zero random timestep chunks (each step is D=pixels_per_step)."""
-    if frac <= 0:
-        return u
-    b, t, d = u.shape
-    assert d == pixels_per_step
-    n_drop = max(1, int(t * frac))
-    out = u.clone()
-    for bi in range(b):
-        idx = torch.randperm(t)[:n_drop]
-        out[bi, idx, :] = 0.0
-    return out
+_apply_gaussian_noise = apply_gaussian_noise
+_apply_chunk_dropout = apply_packet_silence
 
 
 def _truncate_sequence(u: torch.Tensor, frac: float) -> torch.Tensor:

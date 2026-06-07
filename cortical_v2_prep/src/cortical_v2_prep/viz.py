@@ -14,17 +14,36 @@ from matplotlib.figure import Figure
 from cortical_v2_prep.config import PrepConfig
 
 __all__ = [
+    "FASHION_MNIST_CLASSES",
     "load_prep_artifacts",
     "build_bin_sign_grid",
     "build_bin_strength_grid",
     "plot_bin_sign_matrix",
     "plot_bin_strength_matrix",
     "plot_M_bin_heatmap",
+    "plot_bin_mask_matrix",
     "plot_w_bio_dense_preview",
     "plot_mnist_cache_gallery",
+    "plot_pmnist_input_breakdown",
+    "plot_temporal_compare",
+    "permuted_scramble_image",
+    "reconstruct_canonical_image",
     "stitch_w_bio_dense",
     "w_bio_mass_min_stats",
 ]
+
+FASHION_MNIST_CLASSES = (
+    "T-shirt/top",
+    "Trouser",
+    "Pullover",
+    "Dress",
+    "Coat",
+    "Sandal",
+    "Shirt",
+    "Sneaker",
+    "Bag",
+    "Ankle boot",
+)
 
 
 def load_prep_artifacts(artifacts_dir: Path) -> dict[str, Any]:
@@ -129,7 +148,10 @@ def plot_bin_sign_matrix(
     grid = build_bin_sign_grid(blocks, src_labels, m_bin)
     b = len(src_labels)
     fig, ax = plt.subplots(figsize=(max(8, b * 0.55), max(7, b * 0.5)))
-    ax.matshow(grid, cmap="bwr", vmin=-1.5, vmax=1.5)
+    display = np.ma.masked_where(grid == 0, grid)
+    cmap = plt.cm.bwr.copy()
+    cmap.set_bad(color="#e8e8e8")
+    ax.matshow(display, cmap=cmap, vmin=-1.5, vmax=1.5)
     ax.set_xticks(np.arange(-0.5, b, 1), minor=True)
     ax.set_yticks(np.arange(-0.5, b, 1), minor=True)
     ax.grid(which="minor", color="gray", linestyle="-", linewidth=0.5)
@@ -168,7 +190,12 @@ def plot_bin_strength_matrix(
     grid = build_bin_strength_grid(blocks, src_labels, m_bin)
     b = len(src_labels)
     fig, ax = plt.subplots(figsize=(max(9, b * 0.6), max(7, b * 0.5)))
-    im = ax.matshow(grid, cmap="YlOrRd")
+    inactive = _bin_display_grid(m_bin) == 0
+    display = np.ma.masked_where(inactive, grid)
+    cmap = plt.cm.YlOrRd.copy()
+    cmap.set_bad(color="#e8e8e8")
+    vmax = float(grid[m_bin].max()) if bool(m_bin.any()) else 1.0
+    im = ax.matshow(display, cmap=cmap, vmin=0.0, vmax=vmax)
     fig.colorbar(im, ax=ax, label="mean |W|")
     ax.set_xticks(np.arange(-0.5, b, 1), minor=True)
     ax.set_yticks(np.arange(-0.5, b, 1), minor=True)
@@ -182,9 +209,61 @@ def plot_bin_strength_matrix(
     ax.set_title(title, fontsize=11, pad=14)
     for t in range(b):
         for s in range(b):
+            if not bool(m_bin[s, t]):
+                continue
             val = grid[t, s]
-            if val > 0:
-                ax.text(s, t, f"{val:.3f}", va="center", ha="center", fontsize=7)
+            ax.text(s, t, f"{val:.3f}", va="center", ha="center", fontsize=7)
+    fig.tight_layout()
+    return fig
+
+
+def _bin_display_grid(m_bin: np.ndarray) -> np.ndarray:
+    """Rows = target, columns = source (same layout as sign/strength plots)."""
+    b = int(m_bin.shape[0])
+    display = np.zeros((b, b), dtype=np.float32)
+    for t in range(b):
+        for s in range(b):
+            display[t, s] = float(bool(m_bin[s, t]))
+    return display
+
+
+def plot_bin_mask_matrix(
+    m_bin: np.ndarray,
+    src_labels: list[str],
+    *,
+    title: str | None = None,
+) -> Figure:
+    """Binary heatmap of bin-level mask $M_{s,t}$ (source $s$ → target $t$)."""
+    b = len(src_labels)
+    if m_bin.shape != (b, b):
+        raise ValueError(f"M_bin shape {m_bin.shape} != ({b}, {b})")
+    n_active = int(np.count_nonzero(m_bin))
+    display = _bin_display_grid(m_bin)
+    if title is None:
+        title = (
+            f"Bin-level mask $M_{{s,t}}$ ($\\tau_{{mask}}$): "
+            f"{n_active} active directed pairs"
+        )
+    fig, ax = plt.subplots(figsize=(max(8, b * 0.55), max(7, b * 0.5)))
+    ax.matshow(display, cmap="Greys", vmin=0, vmax=1)
+    ax.set_xticks(np.arange(-0.5, b, 1), minor=True)
+    ax.set_yticks(np.arange(-0.5, b, 1), minor=True)
+    ax.grid(which="minor", color="gray", linestyle="-", linewidth=0.5)
+    ax.set_xticks(np.arange(b))
+    ax.set_yticks(np.arange(b))
+    ax.set_xticklabels(_bin_tick_labels(src_labels), rotation=45, ha="left", fontsize=8)
+    ax.set_yticklabels(src_labels, fontsize=9)
+    ax.set_xlabel("Source (presynaptic bin)", fontsize=11, labelpad=12)
+    ax.set_ylabel("Target (postsynaptic bin)", fontsize=11)
+    ax.set_title(
+        title + "\nBlack = active ($M_{s,t}=1$)   White = pruned ($M_{s,t}=0$)",
+        fontsize=11,
+        pad=14,
+    )
+    for t in range(b):
+        for s in range(b):
+            if bool(m_bin[s, t]):
+                ax.text(s, t, "1", va="center", ha="center", fontsize=7, color="white")
     fig.tight_layout()
     return fig
 
@@ -195,19 +274,8 @@ def plot_M_bin_heatmap(
     *,
     title: str = "Structural mask M (active bin pairs)",
 ) -> Figure:
-    """Binary heatmap of allowed bin-level connections."""
-    b = len(src_labels)
-    fig, ax = plt.subplots(figsize=(max(7, b * 0.5), max(6, b * 0.45)))
-    ax.matshow(m_bin.astype(float), cmap="Greys", vmin=0, vmax=1)
-    ax.set_xticks(np.arange(b))
-    ax.set_yticks(np.arange(b))
-    ax.set_xticklabels(_bin_tick_labels(src_labels), rotation=45, ha="left", fontsize=8)
-    ax.set_yticklabels(src_labels, fontsize=9)
-    ax.set_xlabel("Source bin")
-    ax.set_ylabel("Target bin")
-    ax.set_title(title, fontsize=11)
-    fig.tight_layout()
-    return fig
+    """Alias for :func:`plot_bin_mask_matrix` (consistent target×source layout)."""
+    return plot_bin_mask_matrix(m_bin, src_labels, title=title)
 
 
 def plot_w_bio_dense_preview(
@@ -274,6 +342,130 @@ def w_bio_mass_min_stats(
     }
 
 
+def reconstruct_canonical_image(
+    seq: torch.Tensor,
+    perm: torch.Tensor,
+) -> torch.Tensor:
+    """Undo ``flat[:, perm]`` from ``_flatten_sequences``: canonical 28×28.
+
+    Cache build does ``permuted[i] = canonical[perm[i]]``; inverse is
+    ``canonical[perm[i]] = permuted[i]`` i.e. ``img[perm] = flat``.
+    """
+    flat = seq.reshape(-1)
+    perm = perm.long().reshape(-1)
+    img = torch.zeros(flat.numel(), dtype=flat.dtype)
+    img[perm] = flat
+    return img.view(28, 28)
+
+
+def permuted_scramble_image(seq: torch.Tensor) -> torch.Tensor:
+    """Permuted pixel stream reshaped to 28×28 (destroys spatial coherence)."""
+    return seq.reshape(-1).view(28, 28)
+
+
+def _temporal_stats(seq: torch.Tensor) -> dict[str, np.ndarray]:
+    """Per-timestep mean, std, and silent-pixel fraction (values < 0.1)."""
+    s = seq.float()
+    return {
+        "mean": s.mean(dim=-1).numpy(),
+        "std": s.std(dim=-1).numpy(),
+        "silent_frac": (s < 0.1).float().mean(dim=-1).numpy(),
+    }
+
+
+def plot_pmnist_input_breakdown(
+    seq: torch.Tensor,
+    perm: torch.Tensor,
+    *,
+    label: str = "",
+) -> Figure:
+    """Four-panel view: canonical, permuted scramble, network input, temporal strip."""
+    canonical = reconstruct_canonical_image(seq, perm).numpy()
+    scramble = permuted_scramble_image(seq).numpy()
+    network = seq.numpy()
+    strip = seq.T.numpy()
+
+    fig, axes = plt.subplots(2, 2, figsize=(9, 8))
+    panels = [
+        (axes[0, 0], canonical, "Original (canonical 28×28)"),
+        (axes[0, 1], scramble, "Permuted scramble (28×28 layout)"),
+        (axes[1, 0], network, "Network input (rows = timesteps T)"),
+        (axes[1, 1], strip, "Temporal strip (columns = timesteps T)"),
+    ]
+    for ax_i, arr, title in panels:
+        ax_i.imshow(arr, cmap="gray", vmin=0, vmax=1, aspect="equal")
+        ax_i.set_title(title, fontsize=10)
+        ax_i.set_xticks([])
+        ax_i.set_yticks([])
+
+    suptitle = "p-MNIST input breakdown"
+    if label:
+        suptitle += f" — {label}"
+    fig.suptitle(suptitle, fontsize=12)
+    fig.tight_layout()
+    return fig
+
+
+def plot_temporal_compare(
+    mnist_seq: torch.Tensor,
+    fashion_seq: torch.Tensor,
+    *,
+    mnist_label: str = "MNIST",
+    fashion_label: str = "Fashion-MNIST",
+) -> Figure:
+    """Side-by-side temporal channels + per-timestep statistics (texture vs silence)."""
+    mnist_stats = _temporal_stats(mnist_seq)
+    fashion_stats = _temporal_stats(fashion_seq)
+    t = np.arange(mnist_seq.shape[0])
+
+    fig = plt.figure(figsize=(11, 7), layout="constrained")
+    gs = fig.add_gridspec(3, 2, height_ratios=[1.4, 1.0, 1.0])
+
+    ax_m = fig.add_subplot(gs[0, 0])
+    ax_f = fig.add_subplot(gs[0, 1])
+    ax_m.imshow(mnist_seq.numpy(), cmap="gray", vmin=0, vmax=1, aspect="auto")
+    ax_f.imshow(fashion_seq.numpy(), cmap="gray", vmin=0, vmax=1, aspect="auto")
+    ax_m.set_title(f"{mnist_label}\n(rows = timesteps)", fontsize=10)
+    ax_f.set_title(f"{fashion_label}\n(rows = timesteps)", fontsize=10)
+    for ax_i in (ax_m, ax_f):
+        ax_i.set_xlabel("patch dim p")
+        ax_i.set_ylabel("time T")
+
+    ax_mean = fig.add_subplot(gs[1, :])
+    ax_mean.plot(t, mnist_stats["mean"], "o-", label=mnist_label, linewidth=1.5, markersize=4)
+    ax_mean.plot(t, fashion_stats["mean"], "s-", label=fashion_label, linewidth=1.5, markersize=4)
+    ax_mean.set_ylabel("mean intensity")
+    ax_mean.set_xlabel("timestep")
+    ax_mean.legend(loc="upper right")
+    ax_mean.set_title("Per-timestep mean intensity")
+    ax_mean.set_xticks(t)
+
+    ax_std = fig.add_subplot(gs[2, 0])
+    ax_std.plot(t, mnist_stats["std"], "o-", label=mnist_label, linewidth=1.5, markersize=4)
+    ax_std.plot(t, fashion_stats["std"], "s-", label=fashion_label, linewidth=1.5, markersize=4)
+    ax_std.set_ylabel("std")
+    ax_std.set_xlabel("timestep")
+    ax_std.legend(loc="upper right")
+    ax_std.set_title("Per-timestep std (texture richness)")
+    ax_std.set_xticks(t)
+
+    ax_silent = fig.add_subplot(gs[2, 1])
+    ax_silent.plot(
+        t, mnist_stats["silent_frac"], "o-", label=mnist_label, linewidth=1.5, markersize=4
+    )
+    ax_silent.plot(
+        t, fashion_stats["silent_frac"], "s-", label=fashion_label, linewidth=1.5, markersize=4
+    )
+    ax_silent.set_ylabel("frac pixels < 0.1")
+    ax_silent.set_xlabel("timestep")
+    ax_silent.legend(loc="upper right")
+    ax_silent.set_title("Silent timesteps (informative gaps)")
+    ax_silent.set_xticks(t)
+
+    fig.suptitle("MNIST vs Fashion-MNIST temporal channel (same perm, p=28)", fontsize=12)
+    return fig
+
+
 def plot_mnist_cache_gallery(
     cache: dict[str, Any],
     *,
@@ -295,11 +487,9 @@ def plot_mnist_cache_gallery(
     axes_flat = np.atleast_1d(axes).flat
     for pi, i in enumerate(idx.tolist()):
         seq = train_u[i]
-        flat = seq.reshape(-1)
-        img = torch.zeros(784)
-        img[perm] = flat
+        img = reconstruct_canonical_image(seq, perm)
         ax = axes_flat[pi]
-        ax.imshow(img.view(28, 28), cmap="gray", vmin=0, vmax=1)
+        ax.imshow(img.numpy(), cmap="gray", vmin=0, vmax=1)
         ax.set_title(str(int(train_y[i])), fontsize=8)
         ax.axis("off")
     for ax in axes_flat[n:]:
@@ -322,6 +512,10 @@ def save_prep_review_plots(cfg: PrepConfig) -> None:
     """Optional batch export to artifacts/ (used by thin CLI wrappers)."""
     data = load_prep_artifacts(cfg.artifacts_dir)
     art = data["artifacts_dir"]
+    plot_bin_mask_matrix(data["M_bin"], data["src_labels"]).savefig(
+        art / "cortical_bin_mask_matrix.png", dpi=200, bbox_inches="tight"
+    )
+    plt.close()
     plot_bin_sign_matrix(
         data["blocks"], data["src_labels"], data["M_bin"]
     ).savefig(art / "cortical_sign_matrix.png", dpi=200, bbox_inches="tight")

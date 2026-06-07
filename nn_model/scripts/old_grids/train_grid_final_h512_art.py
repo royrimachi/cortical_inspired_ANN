@@ -13,7 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-DEFAULT_MANIFEST = ROOT / "grids" / "final_h512_art_pc2_rnn_manifest.json"
+DEFAULT_MANIFEST = ROOT / "grids" / "old_grids" / "sources" / "final_h512_art_pc2_rnn_manifest.json"
 DEFAULT_GRID_DIR = ROOT / "runs" / "grids" / "final_h512_art" / "pc2_rnn"
 
 

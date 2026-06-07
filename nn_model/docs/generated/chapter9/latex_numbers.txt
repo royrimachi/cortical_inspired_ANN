@@ -1,0 +1,10 @@
+% Auto-generated number block for Chapter 9 copy-check
+% bio_gru_p28: 0.9454 @ epoch 66
+% art_gru_p28: 0.9478 @ epoch 24
+% bio_gru_p14: 0.9040 @ epoch 68
+% art_gru_p14: 0.9360 @ epoch 20
+% bio_rnn_p28: 0.9494 @ epoch 32
+% art_rnn_p28: 0.9450 @ epoch 21
+% bio_rnn_p14: 0.9186 @ epoch 32
+% art_rnn_p14: 0.9374 @ epoch 57
+% bio_gru_noise: 0.7036 @ epoch 14

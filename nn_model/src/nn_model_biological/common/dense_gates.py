@@ -29,6 +29,7 @@ class DenseGateStack(nn.Module):
         fan_in_row_scale: torch.Tensor | None,
         *,
         lambda_: float = 1.0,
+        enforce_plastic_dale: bool = True,
     ) -> None:
         super().__init__()
         if W_bio.shape != M_dense.shape or W_bio.shape != Sigma_dense.shape:
@@ -36,6 +37,7 @@ class DenseGateStack(nn.Module):
         H = int(W_bio.shape[0])
         self.H = H
         self.lambda_ = float(lambda_)
+        self.enforce_plastic_dale = bool(enforce_plastic_dale)
 
         self.register_buffer("W_bio", W_bio.clone())
         self.register_buffer("M_dense", M_dense.clone())
@@ -51,7 +53,9 @@ class DenseGateStack(nn.Module):
 
     def effective_W(self) -> torch.Tensor:
         """``M_dense * (W_bio + lambda * softplus(delta) * Sigma)`` — shape [H, H]."""
-        plastic = self.lambda_ * F.softplus(self.delta_theta) * self.Sigma_dense
+        plastic = self.lambda_ * F.softplus(self.delta_theta)
+        if self.enforce_plastic_dale:
+            plastic = plastic * self.Sigma_dense
         return self.M_dense * (self.W_bio + plastic)
 
     def project(

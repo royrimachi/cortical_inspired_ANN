@@ -19,9 +19,6 @@
       "linked_bio_run_ids": [
         "gru_bio_H512_p14_fixedk_pure_builtin_baseline"
       ],
-      "output_dir": "/home/tfg/TFG/PartI/nn_model/runs/artificial/gru/H512/p14/8871/art_gru_H512_p14_B8871",
-      "cache_path": "/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H512_within_fixedk_pure/pmnist_cache_p14.pt",
-      "artifacts_dir": "/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H512_within_fixedk_pure",
       "match_target": "gradient_active_B",
       "weight_decay": 0.01,
       "batch_size": 64,
@@ -33,7 +30,12 @@
       "checkpoint_every": 25,
       "device": "cuda",
       "lr": 0.001,
-      "grad_clip_max": 0.0
+      "grad_clip_max": 0.0,
+      "artifacts_dir": "@cortical_v2_prep/artifacts/H512_within_fixedk_pure",
+      "cache_path": "@cortical_v2_prep/artifacts/H512_within_fixedk_pure/pmnist_cache_p14.pt",
+      "output_dir": "@nn_model/runs/artificial/gru/H512/p14/8871/art_gru_H512_p14_B8871",
+      "tau_config": null,
+      "group": "final"
     },
     {
       "phase": "ART",
@@ -56,9 +58,6 @@
         "gru_bio_H512_p28_fixedk_pure_builtin_pool_mean_tail",
         "gru_bio_H512_p28_fixedk_pure_extracted_tau_extracted"
       ],
-      "output_dir": "/home/tfg/TFG/PartI/nn_model/runs/artificial/gru/H512/p28/11951/art_gru_H512_p28_B11951",
-      "cache_path": "/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H512_within_fixedk_pure/pmnist_cache_p28.pt",
-      "artifacts_dir": "/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H512_within_fixedk_pure",
       "match_target": "gradient_active_B",
       "weight_decay": 0.01,
       "batch_size": 64,
@@ -70,7 +69,12 @@
       "checkpoint_every": 25,
       "device": "cuda",
       "lr": 0.001,
-      "grad_clip_max": 0.0
+      "grad_clip_max": 0.0,
+      "artifacts_dir": "@cortical_v2_prep/artifacts/H512_within_fixedk_pure",
+      "cache_path": "@cortical_v2_prep/artifacts/H512/pmnist_cache_p28.pt",
+      "output_dir": "@nn_model/runs/artificial/gru/H512/p28/11951/art_gru_H512_p28_B11951",
+      "tau_config": null,
+      "group": "final"
     },
     {
       "phase": "ART",
@@ -88,9 +92,6 @@
       "linked_bio_run_ids": [
         "gru_bio_H512_p28_fixedk_pure_builtin_output_pc_minus_l4"
       ],
-      "output_dir": "/home/tfg/TFG/PartI/nn_model/runs/artificial/gru/H512/p28/13141/art_gru_H512_p28_B13141",
-      "cache_path": "/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H512_within_fixedk_pure/pmnist_cache_p28.pt",
-      "artifacts_dir": "/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H512_within_fixedk_pure",
       "match_target": "gradient_active_B",
       "weight_decay": 0.01,
       "batch_size": 64,
@@ -102,7 +103,12 @@
       "checkpoint_every": 25,
       "device": "cuda",
       "lr": 0.001,
-      "grad_clip_max": 0.0
+      "grad_clip_max": 0.0,
+      "artifacts_dir": "@cortical_v2_prep/artifacts/H512_within_fixedk_pure",
+      "cache_path": "@cortical_v2_prep/artifacts/H512/pmnist_cache_p28.pt",
+      "output_dir": "@nn_model/runs/artificial/gru/H512/p28/13141/art_gru_H512_p28_B13141",
+      "tau_config": null,
+      "group": "final"
     },
     {
       "phase": "ART",
@@ -120,9 +126,6 @@
       "linked_bio_run_ids": [
         "rnn_bio_full_H512_p14_fixedk_pure_builtin_baseline"
       ],
-      "output_dir": "/home/tfg/TFG/PartI/nn_model/runs/artificial/rnn/H512/p14/7847/art_rnn_H512_p14_B7847",
-      "cache_path": "/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H512_within_fixedk_pure/pmnist_cache_p14.pt",
-      "artifacts_dir": "/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H512_within_fixedk_pure",
       "match_target": "gradient_active_B",
       "weight_decay": 0.01,
       "batch_size": 64,
@@ -134,7 +137,12 @@
       "checkpoint_every": 25,
       "device": "cuda",
       "lr": 0.001,
-      "grad_clip_max": 10.0
+      "grad_clip_max": 10.0,
+      "artifacts_dir": "@cortical_v2_prep/artifacts/H512_within_fixedk_pure",
+      "cache_path": "@cortical_v2_prep/artifacts/H512_within_fixedk_pure/pmnist_cache_p14.pt",
+      "output_dir": "@nn_model/runs/artificial/rnn/H512/p14/7847/art_rnn_H512_p14_B7847",
+      "tau_config": null,
+      "group": "final"
     },
     {
       "phase": "ART",
@@ -157,9 +165,6 @@
         "rnn_bio_full_H512_p28_fixedk_pure_builtin_pool_mean_tail",
         "rnn_bio_full_H512_p28_fixedk_pure_extracted_tau_extracted"
       ],
-      "output_dir": "/home/tfg/TFG/PartI/nn_model/runs/artificial/rnn/H512/p28/10927/art_rnn_H512_p28_B10927",
-      "cache_path": "/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H512_within_fixedk_pure/pmnist_cache_p28.pt",
-      "artifacts_dir": "/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H512_within_fixedk_pure",
       "match_target": "gradient_active_B",
       "weight_decay": 0.01,
       "batch_size": 64,
@@ -171,7 +176,12 @@
       "checkpoint_every": 25,
       "device": "cuda",
       "lr": 0.001,
-      "grad_clip_max": 10.0
+      "grad_clip_max": 10.0,
+      "artifacts_dir": "@cortical_v2_prep/artifacts/H512_within_fixedk_pure",
+      "cache_path": "@cortical_v2_prep/artifacts/H512/pmnist_cache_p28.pt",
+      "output_dir": "@nn_model/runs/artificial/rnn/H512/p28/10927/art_rnn_H512_p28_B10927",
+      "tau_config": null,
+      "group": "final"
     },
     {
       "phase": "ART",
@@ -189,9 +199,6 @@
       "linked_bio_run_ids": [
         "rnn_bio_full_H512_p28_fixedk_pure_builtin_output_pc_minus_l4"
       ],
-      "output_dir": "/home/tfg/TFG/PartI/nn_model/runs/artificial/rnn/H512/p28/12117/art_rnn_H512_p28_B12117",
-      "cache_path": "/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H512_within_fixedk_pure/pmnist_cache_p28.pt",
-      "artifacts_dir": "/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H512_within_fixedk_pure",
       "match_target": "gradient_active_B",
       "weight_decay": 0.01,
       "batch_size": 64,
@@ -203,7 +210,12 @@
       "checkpoint_every": 25,
       "device": "cuda",
       "lr": 0.001,
-      "grad_clip_max": 10.0
+      "grad_clip_max": 10.0,
+      "artifacts_dir": "@cortical_v2_prep/artifacts/H512_within_fixedk_pure",
+      "cache_path": "@cortical_v2_prep/artifacts/H512/pmnist_cache_p28.pt",
+      "output_dir": "@nn_model/runs/artificial/rnn/H512/p28/12117/art_rnn_H512_p28_B12117",
+      "tau_config": null,
+      "group": "final"
     },
     {
       "phase": "BIO",
@@ -214,9 +226,6 @@
       "input_dim": 14,
       "p": 14,
       "axis_change": "baseline",
-      "output_dir": "/home/tfg/TFG/PartI/nn_model/runs/biological/gru/H512/p14/baseline/gru_bio_H512_p14_fixedk_pure_builtin_baseline",
-      "cache_path": "/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H512_within_fixedk_pure/pmnist_cache_p14.pt",
-      "artifacts_dir": "/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H512_within_fixedk_pure",
       "H_tag": "H512",
       "weight_decay": 0.01,
       "batch_size": 64,
@@ -249,12 +258,16 @@
       "lr": 0.001,
       "grad_clip_max": 0.0,
       "tau_source": "builtin",
-      "tau_config": null,
       "readout_pool": "last",
       "readout_bins": [
         "L6_PC",
         "L5_PC"
-      ]
+      ],
+      "artifacts_dir": "@cortical_v2_prep/artifacts/H512_within_fixedk_pure",
+      "cache_path": "@cortical_v2_prep/artifacts/H512_within_fixedk_pure/pmnist_cache_p14.pt",
+      "output_dir": "@nn_model/runs/biological/gru/H512/p14/baseline/gru_bio_H512_p14_fixedk_pure_builtin_baseline",
+      "tau_config": null,
+      "group": "final"
     },
     {
       "phase": "BIO",
@@ -265,9 +278,6 @@
       "input_dim": 28,
       "p": 28,
       "axis_change": "baseline",
-      "output_dir": "/home/tfg/TFG/PartI/nn_model/runs/biological/gru/H512/p28/baseline/gru_bio_H512_p28_fixedk_pure_builtin_baseline",
-      "cache_path": "/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H512_within_fixedk_pure/pmnist_cache_p28.pt",
-      "artifacts_dir": "/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H512_within_fixedk_pure",
       "H_tag": "H512",
       "weight_decay": 0.01,
       "batch_size": 64,
@@ -300,12 +310,16 @@
       "lr": 0.001,
       "grad_clip_max": 0.0,
       "tau_source": "builtin",
-      "tau_config": null,
       "readout_pool": "last",
       "readout_bins": [
         "L6_PC",
         "L5_PC"
-      ]
+      ],
+      "artifacts_dir": "@cortical_v2_prep/artifacts/H512_within_fixedk_pure",
+      "cache_path": "@cortical_v2_prep/artifacts/H512/pmnist_cache_p28.pt",
+      "output_dir": "@nn_model/runs/biological/gru/H512/p28/baseline/gru_bio_H512_p28_fixedk_pure_builtin_baseline",
+      "tau_config": null,
+      "group": "final"
     },
     {
       "phase": "BIO",
@@ -316,9 +330,6 @@
       "input_dim": 28,
       "p": 28,
       "axis_change": "lambda_half",
-      "output_dir": "/home/tfg/TFG/PartI/nn_model/runs/biological/gru/H512/p28/lambda_half/gru_bio_H512_p28_fixedk_pure_builtin_lambda_half",
-      "cache_path": "/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H512_within_fixedk_pure/pmnist_cache_p28.pt",
-      "artifacts_dir": "/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H512_within_fixedk_pure",
       "H_tag": "H512",
       "weight_decay": 0.01,
       "batch_size": 64,
@@ -351,12 +362,16 @@
       "lr": 0.001,
       "grad_clip_max": 0.0,
       "tau_source": "builtin",
-      "tau_config": null,
       "readout_pool": "last",
       "readout_bins": [
         "L6_PC",
         "L5_PC"
-      ]
+      ],
+      "artifacts_dir": "@cortical_v2_prep/artifacts/H512_within_fixedk_pure",
+      "cache_path": "@cortical_v2_prep/artifacts/H512/pmnist_cache_p28.pt",
+      "output_dir": "@nn_model/runs/biological/gru/H512/p28/lambda_half/gru_bio_H512_p28_fixedk_pure_builtin_lambda_half",
+      "tau_config": null,
+      "group": "final"
     },
     {
       "phase": "BIO",
@@ -367,9 +382,6 @@
       "input_dim": 28,
       "p": 28,
       "axis_change": "lr_down",
-      "output_dir": "/home/tfg/TFG/PartI/nn_model/runs/biological/gru/H512/p28/lr_down/gru_bio_H512_p28_fixedk_pure_builtin_lr_down",
-      "cache_path": "/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H512_within_fixedk_pure/pmnist_cache_p28.pt",
-      "artifacts_dir": "/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H512_within_fixedk_pure",
       "H_tag": "H512",
       "weight_decay": 0.01,
       "batch_size": 64,
@@ -402,12 +414,16 @@
       "lr": 0.0005,
       "grad_clip_max": 0.0,
       "tau_source": "builtin",
-      "tau_config": null,
       "readout_pool": "last",
       "readout_bins": [
         "L6_PC",
         "L5_PC"
-      ]
+      ],
+      "artifacts_dir": "@cortical_v2_prep/artifacts/H512_within_fixedk_pure",
+      "cache_path": "@cortical_v2_prep/artifacts/H512/pmnist_cache_p28.pt",
+      "output_dir": "@nn_model/runs/biological/gru/H512/p28/lr_down/gru_bio_H512_p28_fixedk_pure_builtin_lr_down",
+      "tau_config": null,
+      "group": "final"
     },
     {
       "phase": "BIO",
@@ -418,9 +434,6 @@
       "input_dim": 28,
       "p": 28,
       "axis_change": "lr_up",
-      "output_dir": "/home/tfg/TFG/PartI/nn_model/runs/biological/gru/H512/p28/lr_up/gru_bio_H512_p28_fixedk_pure_builtin_lr_up",
-      "cache_path": "/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H512_within_fixedk_pure/pmnist_cache_p28.pt",
-      "artifacts_dir": "/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H512_within_fixedk_pure",
       "H_tag": "H512",
       "weight_decay": 0.01,
       "batch_size": 64,
@@ -453,12 +466,16 @@
       "lr": 0.002,
       "grad_clip_max": 0.0,
       "tau_source": "builtin",
-      "tau_config": null,
       "readout_pool": "last",
       "readout_bins": [
         "L6_PC",
         "L5_PC"
-      ]
+      ],
+      "artifacts_dir": "@cortical_v2_prep/artifacts/H512_within_fixedk_pure",
+      "cache_path": "@cortical_v2_prep/artifacts/H512/pmnist_cache_p28.pt",
+      "output_dir": "@nn_model/runs/biological/gru/H512/p28/lr_up/gru_bio_H512_p28_fixedk_pure_builtin_lr_up",
+      "tau_config": null,
+      "group": "final"
     },
     {
       "phase": "BIO",
@@ -469,9 +486,6 @@
       "input_dim": 28,
       "p": 28,
       "axis_change": "output_pc_minus_l4",
-      "output_dir": "/home/tfg/TFG/PartI/nn_model/runs/biological/gru/H512/p28/output_pc_minus_l4/gru_bio_H512_p28_fixedk_pure_builtin_output_pc_minus_l4",
-      "cache_path": "/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H512_within_fixedk_pure/pmnist_cache_p28.pt",
-      "artifacts_dir": "/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H512_within_fixedk_pure",
       "H_tag": "H512",
       "weight_decay": 0.01,
       "batch_size": 64,
@@ -504,13 +518,17 @@
       "lr": 0.001,
       "grad_clip_max": 0.0,
       "tau_source": "builtin",
-      "tau_config": null,
       "readout_pool": "last",
       "readout_bins": [
         "L23_PC",
         "L5_PC",
         "L6_PC"
-      ]
+      ],
+      "artifacts_dir": "@cortical_v2_prep/artifacts/H512_within_fixedk_pure",
+      "cache_path": "@cortical_v2_prep/artifacts/H512/pmnist_cache_p28.pt",
+      "output_dir": "@nn_model/runs/biological/gru/H512/p28/output_pc_minus_l4/gru_bio_H512_p28_fixedk_pure_builtin_output_pc_minus_l4",
+      "tau_config": null,
+      "group": "final"
     },
     {
       "phase": "BIO",
@@ -521,9 +539,6 @@
       "input_dim": 28,
       "p": 28,
       "axis_change": "pool_mean_tail",
-      "output_dir": "/home/tfg/TFG/PartI/nn_model/runs/biological/gru/H512/p28/pool_mean_tail/gru_bio_H512_p28_fixedk_pure_builtin_pool_mean_tail",
-      "cache_path": "/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H512_within_fixedk_pure/pmnist_cache_p28.pt",
-      "artifacts_dir": "/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H512_within_fixedk_pure",
       "H_tag": "H512",
       "weight_decay": 0.01,
       "batch_size": 64,
@@ -556,12 +571,16 @@
       "lr": 0.001,
       "grad_clip_max": 0.0,
       "tau_source": "builtin",
-      "tau_config": null,
       "readout_pool": "mean_tail",
       "readout_bins": [
         "L6_PC",
         "L5_PC"
-      ]
+      ],
+      "artifacts_dir": "@cortical_v2_prep/artifacts/H512_within_fixedk_pure",
+      "cache_path": "@cortical_v2_prep/artifacts/H512/pmnist_cache_p28.pt",
+      "output_dir": "@nn_model/runs/biological/gru/H512/p28/pool_mean_tail/gru_bio_H512_p28_fixedk_pure_builtin_pool_mean_tail",
+      "tau_config": null,
+      "group": "final"
     },
     {
       "phase": "BIO",
@@ -572,9 +591,6 @@
       "input_dim": 28,
       "p": 28,
       "axis_change": "tau_extracted",
-      "output_dir": "/home/tfg/TFG/PartI/nn_model/runs/biological/gru/H512/p28/tau_extracted/gru_bio_H512_p28_fixedk_pure_extracted_tau_extracted",
-      "cache_path": "/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H512_within_fixedk_pure/pmnist_cache_p28.pt",
-      "artifacts_dir": "/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H512_within_fixedk_pure",
       "H_tag": "H512",
       "weight_decay": 0.01,
       "batch_size": 64,
@@ -607,12 +623,16 @@
       "lr": 0.001,
       "grad_clip_max": 0.0,
       "tau_source": "extracted",
-      "tau_config": "/home/tfg/TFG/PartI/brain_data_extraction/data/generated/prod-run/membrane_tau_ms.json",
       "readout_pool": "last",
       "readout_bins": [
         "L6_PC",
         "L5_PC"
-      ]
+      ],
+      "artifacts_dir": "@cortical_v2_prep/artifacts/H512_within_fixedk_pure",
+      "cache_path": "@cortical_v2_prep/artifacts/H512/pmnist_cache_p28.pt",
+      "output_dir": "@nn_model/runs/biological/gru/H512/p28/tau_extracted/gru_bio_H512_p28_fixedk_pure_extracted_tau_extracted",
+      "tau_config": "@brain_data_extraction/data/generated/prod-run/membrane_tau_ms.json",
+      "group": "final"
     },
     {
       "phase": "BIO",
@@ -623,9 +643,6 @@
       "input_dim": 14,
       "p": 14,
       "axis_change": "baseline",
-      "output_dir": "/home/tfg/TFG/PartI/nn_model/runs/biological/rnnfull/H512/p14/baseline/rnn_bio_full_H512_p14_fixedk_pure_builtin_baseline",
-      "cache_path": "/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H512_within_fixedk_pure/pmnist_cache_p14.pt",
-      "artifacts_dir": "/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H512_within_fixedk_pure",
       "H_tag": "H512",
       "weight_decay": 0.01,
       "batch_size": 64,
@@ -658,12 +675,16 @@
       "lr": 0.005,
       "grad_clip_max": 10.0,
       "tau_source": "builtin",
-      "tau_config": null,
       "readout_pool": "last",
       "readout_bins": [
         "L6_PC",
         "L5_PC"
-      ]
+      ],
+      "artifacts_dir": "@cortical_v2_prep/artifacts/H512_within_fixedk_pure",
+      "cache_path": "@cortical_v2_prep/artifacts/H512_within_fixedk_pure/pmnist_cache_p14.pt",
+      "output_dir": "@nn_model/runs/biological/rnnfull/H512/p14/baseline/rnn_bio_full_H512_p14_fixedk_pure_builtin_baseline",
+      "tau_config": null,
+      "group": "final"
     },
     {
       "phase": "BIO",
@@ -674,9 +695,6 @@
       "input_dim": 28,
       "p": 28,
       "axis_change": "baseline",
-      "output_dir": "/home/tfg/TFG/PartI/nn_model/runs/biological/rnnfull/H512/p28/baseline/rnn_bio_full_H512_p28_fixedk_pure_builtin_baseline",
-      "cache_path": "/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H512_within_fixedk_pure/pmnist_cache_p28.pt",
-      "artifacts_dir": "/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H512_within_fixedk_pure",
       "H_tag": "H512",
       "weight_decay": 0.01,
       "batch_size": 64,
@@ -709,12 +727,16 @@
       "lr": 0.005,
       "grad_clip_max": 10.0,
       "tau_source": "builtin",
-      "tau_config": null,
       "readout_pool": "last",
       "readout_bins": [
         "L6_PC",
         "L5_PC"
-      ]
+      ],
+      "artifacts_dir": "@cortical_v2_prep/artifacts/H512_within_fixedk_pure",
+      "cache_path": "@cortical_v2_prep/artifacts/H512/pmnist_cache_p28.pt",
+      "output_dir": "@nn_model/runs/biological/rnnfull/H512/p28/baseline/rnn_bio_full_H512_p28_fixedk_pure_builtin_baseline",
+      "tau_config": null,
+      "group": "final"
     },
     {
       "phase": "BIO",
@@ -725,9 +747,6 @@
       "input_dim": 28,
       "p": 28,
       "axis_change": "lambda_half",
-      "output_dir": "/home/tfg/TFG/PartI/nn_model/runs/biological/rnnfull/H512/p28/lambda_half/rnn_bio_full_H512_p28_fixedk_pure_builtin_lambda_half",
-      "cache_path": "/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H512_within_fixedk_pure/pmnist_cache_p28.pt",
-      "artifacts_dir": "/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H512_within_fixedk_pure",
       "H_tag": "H512",
       "weight_decay": 0.01,
       "batch_size": 64,
@@ -760,12 +779,16 @@
       "lr": 0.005,
       "grad_clip_max": 10.0,
       "tau_source": "builtin",
-      "tau_config": null,
       "readout_pool": "last",
       "readout_bins": [
         "L6_PC",
         "L5_PC"
-      ]
+      ],
+      "artifacts_dir": "@cortical_v2_prep/artifacts/H512_within_fixedk_pure",
+      "cache_path": "@cortical_v2_prep/artifacts/H512/pmnist_cache_p28.pt",
+      "output_dir": "@nn_model/runs/biological/rnnfull/H512/p28/lambda_half/rnn_bio_full_H512_p28_fixedk_pure_builtin_lambda_half",
+      "tau_config": null,
+      "group": "final"
     },
     {
       "phase": "BIO",
@@ -776,9 +799,6 @@
       "input_dim": 28,
       "p": 28,
       "axis_change": "lr_down",
-      "output_dir": "/home/tfg/TFG/PartI/nn_model/runs/biological/rnnfull/H512/p28/lr_down/rnn_bio_full_H512_p28_fixedk_pure_builtin_lr_down",
-      "cache_path": "/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H512_within_fixedk_pure/pmnist_cache_p28.pt",
-      "artifacts_dir": "/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H512_within_fixedk_pure",
       "H_tag": "H512",
       "weight_decay": 0.01,
       "batch_size": 64,
@@ -811,12 +831,16 @@
       "lr": 0.0025,
       "grad_clip_max": 10.0,
       "tau_source": "builtin",
-      "tau_config": null,
       "readout_pool": "last",
       "readout_bins": [
         "L6_PC",
         "L5_PC"
-      ]
+      ],
+      "artifacts_dir": "@cortical_v2_prep/artifacts/H512_within_fixedk_pure",
+      "cache_path": "@cortical_v2_prep/artifacts/H512/pmnist_cache_p28.pt",
+      "output_dir": "@nn_model/runs/biological/rnnfull/H512/p28/lr_down/rnn_bio_full_H512_p28_fixedk_pure_builtin_lr_down",
+      "tau_config": null,
+      "group": "final"
     },
     {
       "phase": "BIO",
@@ -827,9 +851,6 @@
       "input_dim": 28,
       "p": 28,
       "axis_change": "lr_up",
-      "output_dir": "/home/tfg/TFG/PartI/nn_model/runs/biological/rnnfull/H512/p28/lr_up/rnn_bio_full_H512_p28_fixedk_pure_builtin_lr_up",
-      "cache_path": "/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H512_within_fixedk_pure/pmnist_cache_p28.pt",
-      "artifacts_dir": "/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H512_within_fixedk_pure",
       "H_tag": "H512",
       "weight_decay": 0.01,
       "batch_size": 64,
@@ -862,12 +883,16 @@
       "lr": 0.01,
       "grad_clip_max": 10.0,
       "tau_source": "builtin",
-      "tau_config": null,
       "readout_pool": "last",
       "readout_bins": [
         "L6_PC",
         "L5_PC"
-      ]
+      ],
+      "artifacts_dir": "@cortical_v2_prep/artifacts/H512_within_fixedk_pure",
+      "cache_path": "@cortical_v2_prep/artifacts/H512/pmnist_cache_p28.pt",
+      "output_dir": "@nn_model/runs/biological/rnnfull/H512/p28/lr_up/rnn_bio_full_H512_p28_fixedk_pure_builtin_lr_up",
+      "tau_config": null,
+      "group": "final"
     },
     {
       "phase": "BIO",
@@ -878,9 +903,6 @@
       "input_dim": 28,
       "p": 28,
       "axis_change": "output_pc_minus_l4",
-      "output_dir": "/home/tfg/TFG/PartI/nn_model/runs/biological/rnnfull/H512/p28/output_pc_minus_l4/rnn_bio_full_H512_p28_fixedk_pure_builtin_output_pc_minus_l4",
-      "cache_path": "/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H512_within_fixedk_pure/pmnist_cache_p28.pt",
-      "artifacts_dir": "/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H512_within_fixedk_pure",
       "H_tag": "H512",
       "weight_decay": 0.01,
       "batch_size": 64,
@@ -913,13 +935,17 @@
       "lr": 0.005,
       "grad_clip_max": 10.0,
       "tau_source": "builtin",
-      "tau_config": null,
       "readout_pool": "last",
       "readout_bins": [
         "L23_PC",
         "L5_PC",
         "L6_PC"
-      ]
+      ],
+      "artifacts_dir": "@cortical_v2_prep/artifacts/H512_within_fixedk_pure",
+      "cache_path": "@cortical_v2_prep/artifacts/H512/pmnist_cache_p28.pt",
+      "output_dir": "@nn_model/runs/biological/rnnfull/H512/p28/output_pc_minus_l4/rnn_bio_full_H512_p28_fixedk_pure_builtin_output_pc_minus_l4",
+      "tau_config": null,
+      "group": "final"
     },
     {
       "phase": "BIO",
@@ -930,9 +956,6 @@
       "input_dim": 28,
       "p": 28,
       "axis_change": "pool_mean_tail",
-      "output_dir": "/home/tfg/TFG/PartI/nn_model/runs/biological/rnnfull/H512/p28/pool_mean_tail/rnn_bio_full_H512_p28_fixedk_pure_builtin_pool_mean_tail",
-      "cache_path": "/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H512_within_fixedk_pure/pmnist_cache_p28.pt",
-      "artifacts_dir": "/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H512_within_fixedk_pure",
       "H_tag": "H512",
       "weight_decay": 0.01,
       "batch_size": 64,
@@ -965,12 +988,16 @@
       "lr": 0.005,
       "grad_clip_max": 10.0,
       "tau_source": "builtin",
-      "tau_config": null,
       "readout_pool": "mean_tail",
       "readout_bins": [
         "L6_PC",
         "L5_PC"
-      ]
+      ],
+      "artifacts_dir": "@cortical_v2_prep/artifacts/H512_within_fixedk_pure",
+      "cache_path": "@cortical_v2_prep/artifacts/H512/pmnist_cache_p28.pt",
+      "output_dir": "@nn_model/runs/biological/rnnfull/H512/p28/pool_mean_tail/rnn_bio_full_H512_p28_fixedk_pure_builtin_pool_mean_tail",
+      "tau_config": null,
+      "group": "final"
     },
     {
       "phase": "BIO",
@@ -981,9 +1008,6 @@
       "input_dim": 28,
       "p": 28,
       "axis_change": "tau_extracted",
-      "output_dir": "/home/tfg/TFG/PartI/nn_model/runs/biological/rnnfull/H512/p28/tau_extracted/rnn_bio_full_H512_p28_fixedk_pure_extracted_tau_extracted",
-      "cache_path": "/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H512_within_fixedk_pure/pmnist_cache_p28.pt",
-      "artifacts_dir": "/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H512_within_fixedk_pure",
       "H_tag": "H512",
       "weight_decay": 0.01,
       "batch_size": 64,
@@ -1016,12 +1040,16 @@
       "lr": 0.005,
       "grad_clip_max": 10.0,
       "tau_source": "extracted",
-      "tau_config": "/home/tfg/TFG/PartI/brain_data_extraction/data/generated/prod-run/membrane_tau_ms.json",
       "readout_pool": "last",
       "readout_bins": [
         "L6_PC",
         "L5_PC"
-      ]
+      ],
+      "artifacts_dir": "@cortical_v2_prep/artifacts/H512_within_fixedk_pure",
+      "cache_path": "@cortical_v2_prep/artifacts/H512/pmnist_cache_p28.pt",
+      "output_dir": "@nn_model/runs/biological/rnnfull/H512/p28/tau_extracted/rnn_bio_full_H512_p28_fixedk_pure_extracted_tau_extracted",
+      "tau_config": "@brain_data_extraction/data/generated/prod-run/membrane_tau_ms.json",
+      "group": "final"
     }
   ]
 }

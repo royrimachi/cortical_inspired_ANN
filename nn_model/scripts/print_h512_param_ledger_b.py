@@ -20,7 +20,7 @@ from nn_model_biological.common.task_model import PMNISTBioModel
 ARTIFACTS = (
     ROOT.parent / "cortical_v2_prep" / "artifacts" / "H512_within_fixedk_pure"
 ).resolve()
-MANIFEST = ROOT / "grids" / "final_h512_run_manifest.json"
+MANIFEST = ROOT / "grids" / "old_grids" / "sources" / "final_h512_run_manifest.json"
 P = 28
 
 

@@ -8,7 +8,13 @@ from pathlib import Path
 from typing import Literal
 
 ReadoutPool = Literal["last", "mean_tail"]
-CellType = Literal["gru_bio", "rnn_bio", "rnn_bio_full"]
+CellType = Literal[
+    "gru_bio",
+    "gru_bio_no_dale_plastic",
+    "gru_bio_shared_weff",
+    "rnn_bio",
+    "rnn_bio_full",
+]
 
 _CELL_TYPE_ALIASES: dict[str, CellType] = {
     "gru_gated": "gru_bio",
@@ -22,7 +28,13 @@ def normalize_cell_type(raw: str) -> CellType:
     key = str(raw).strip()
     if key in _CELL_TYPE_ALIASES:
         return _CELL_TYPE_ALIASES[key]
-    if key in ("gru_bio", "rnn_bio", "rnn_bio_full"):
+    if key in (
+        "gru_bio",
+        "gru_bio_no_dale_plastic",
+        "gru_bio_shared_weff",
+        "rnn_bio",
+        "rnn_bio_full",
+    ):
         return key  # type: ignore[return-value]
     raise ValueError(f"unknown cell_type {raw!r}")
 
@@ -60,6 +72,9 @@ class BioCellConfig:
     pre_tanh_clip: float | None = None
     dtype: str = "float32"
     tau_config: Path | None = None
+    # GRU variants only; defaults preserve current behavior.
+    enforce_plastic_dale: bool = True
+    share_recurrent_stack_across_gates: bool = False
 
 
 _DEFAULT_THALAMIC_TARGETS: tuple[str, ...] = ("L4_PC", "L6_PC")

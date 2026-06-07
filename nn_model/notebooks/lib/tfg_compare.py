@@ -16,13 +16,29 @@ if str(_nn_src) not in sys.path:
     sys.path.insert(0, str(_nn_src))
 from nn_model.run_layout import (  # noqa: E402
     FINAL_RUN_IDS,
+    INPUT_AUGMENT_RUN_IDS,
     axis_from_run_id as _axis_from_run_id,
     pixels_from_run_id as _pixels_from_run_id,
     resolve_run_dir as _layout_resolve_run_dir,
 )
 
 MASTER_MANIFEST = "final_h512/master_manifest.json"
+THESIS_MANIFEST = "thesis_suite/thesis_manifest.json"
 FASHION_MANIFEST = "fashion_h512/manifest.json"
+TRAINAUG_MANIFEST = "input_augment_h512_p28/manifest.json"
+
+TRAINAUG_BASELINE_IDS: dict[ModelFamily, dict[str, str]] = {
+    "gru": {
+        "bio": "gru_bio_H512_p28_fixedk_pure_builtin_baseline",
+        "art": "art_gru_H512_p28_B11951",
+    },
+    "rnn": {
+        "bio": "rnn_bio_full_H512_p28_fixedk_pure_builtin_baseline",
+        "art": "art_rnn_H512_p28_B10927",
+    },
+}
+
+TrainAugCondition = Literal["baseline", "noise", "drop"]
 
 ModelFamily = Literal["gru", "rnn"]
 TELEMETRY_TOL = 0.0015
@@ -136,6 +152,22 @@ def load_json(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def resolve_suite_manifest(paths: StudyPaths) -> Path | None:
+    """Prefer thesis_suite manifest; fall back to legacy final_h512."""
+    thesis = paths.grids_dir / THESIS_MANIFEST
+    if thesis.is_file():
+        return thesis
+    master = paths.grids_dir / MASTER_MANIFEST
+    return master if master.is_file() else None
+
+
+def load_thesis_or_master_runs(paths: StudyPaths) -> list[dict]:
+    manifest = resolve_suite_manifest(paths)
+    if manifest is None:
+        return []
+    return load_json(manifest).get("runs", [])
+
+
 def resolve_run_dir(run_id: str, paths: StudyPaths) -> Path | None:
     """Resolve run directory via canonical layout (with old_runs fallback)."""
     return _layout_resolve_run_dir(run_id, root=paths.root)
@@ -176,6 +208,11 @@ def discover_art_runs(family: ModelFamily, paths: StudyPaths) -> dict[str, Path]
 
 
 def load_fashion_manifest(paths: StudyPaths) -> dict[str, Any]:
+    thesis = paths.grids_dir / THESIS_MANIFEST
+    if thesis.is_file():
+        runs = [r for r in load_json(thesis).get("runs", []) if r.get("group") == "fashion"]
+        if runs:
+            return {"runs": runs}
     path = paths.grids_dir / FASHION_MANIFEST
     if not path.is_file():
         raise FileNotFoundError(f"missing fashion manifest: {path}")
@@ -274,14 +311,11 @@ def fashion_pairing_tables(paths: StudyPaths | None = None) -> pd.DataFrame:
 def load_art_manifests(family: ModelFamily, paths: StudyPaths) -> list[dict]:
     fc = FAMILY_CONFIG[family]
     model_type = fc["model_type"]
-    master = paths.grids_dir / MASTER_MANIFEST
-    if not master.is_file():
-        return []
     rows: list[dict] = []
-    for r in load_json(master).get("runs", []):
+    for r in load_thesis_or_master_runs(paths):
         if str(r.get("phase")) != "ART":
             continue
-        if r.get("model_type") != model_type:
+        if r.get("model_type") != model_type and r.get("model_family") != model_type:
             continue
         rows.append(r)
     return rows
@@ -674,3 +708,545 @@ def evaluate_test_if_possible(
             "test_acc": None,
             "error": f"{type(e).__name__}: {e}",
         }
+
+
+@dataclass
+class TrainAugStudyContext:
+    family: ModelFamily
+    paths: StudyPaths
+    run_dirs: dict[str, Path]
+    manifest_rows: dict[str, dict]
+
+
+def load_trainaug_manifest(paths: StudyPaths | None = None) -> dict[str, Any]:
+    paths = paths or init_paths()
+    thesis = paths.grids_dir / THESIS_MANIFEST
+    if thesis.is_file():
+        runs = [r for r in load_json(thesis).get("runs", []) if r.get("group") == "trainaug"]
+        if runs:
+            return {"runs": runs}
+    path = paths.grids_dir / TRAINAUG_MANIFEST
+    if not path.is_file():
+        raise FileNotFoundError(f"missing trainaug manifest: {path}")
+    return load_json(path)
+
+
+def _trainaug_condition_from_row(r: dict) -> TrainAugCondition:
+    rid = str(r["run_id"])
+    if "trainaug_noise" in rid:
+        return "noise"
+    if "trainaug_drop" in rid:
+        return "drop"
+    return "baseline"
+
+
+def _resolve_trainaug_dir(run_id: str, r: dict | None, paths: StudyPaths) -> Path | None:
+    found = resolve_run_dir(run_id, paths)
+    if found is not None:
+        return found
+    if r is not None and r.get("output_dir"):
+        cand = portable_path(str(r["output_dir"]), paths)
+        if (cand / "best_model.pt").is_file() or (cand / "metrics.csv").is_file():
+            return cand
+    return None
+
+
+def build_trainaug_context(
+    family: ModelFamily,
+    paths: StudyPaths | None = None,
+) -> TrainAugStudyContext:
+    """p28 MNIST: baseline + trainaug noise + trainaug drop (bio + art)."""
+    paths = paths or init_paths()
+    manifest = load_trainaug_manifest(paths)
+    fc = FAMILY_CONFIG[family]
+    bio_prefix = fc["bio_prefix"]
+    art_prefix = fc["art_prefix"]
+    model_type = fc["model_type"]
+
+    run_dirs: dict[str, Path] = {}
+    manifest_rows: dict[str, dict] = {}
+
+    baseline_ids = TRAINAUG_BASELINE_IDS[family]
+    for rid in (baseline_ids["bio"], baseline_ids["art"]):
+        d = resolve_run_dir(rid, paths)
+        if d is not None:
+            run_dirs[rid] = d
+            manifest_rows[rid] = {"run_id": rid, "phase": "BIO" if rid.startswith(bio_prefix) else "ART"}
+
+    for r in manifest.get("runs", []):
+        rid = str(r["run_id"])
+        phase = str(r.get("phase", ""))
+        if phase == "BIO" and not rid.startswith(bio_prefix):
+            continue
+        if phase == "ART" and (not rid.startswith(art_prefix) or r.get("model_type") != model_type):
+            continue
+        d = _resolve_trainaug_dir(rid, r, paths)
+        if d is not None:
+            run_dirs[rid] = d
+            manifest_rows[rid] = r
+
+    return TrainAugStudyContext(
+        family=family,
+        paths=paths,
+        run_dirs=run_dirs,
+        manifest_rows=manifest_rows,
+    )
+
+
+def trainaug_run_ids_for_family(family: ModelFamily) -> list[str]:
+    bio_p = FAMILY_CONFIG[family]["bio_prefix"]
+    art_p = FAMILY_CONFIG[family]["art_prefix"]
+    ids = [
+        TRAINAUG_BASELINE_IDS[family]["bio"],
+        TRAINAUG_BASELINE_IDS[family]["art"],
+    ]
+    for rid in sorted(INPUT_AUGMENT_RUN_IDS):
+        if rid.startswith(bio_p) or rid.startswith(art_p):
+            ids.append(rid)
+    return ids
+
+
+def _trainaug_row_metrics(
+    run_id: str,
+    run_dir: Path,
+    *,
+    family: ModelFamily,
+    condition: TrainAugCondition,
+    paths: StudyPaths,
+    eval_test: bool,
+    device: str,
+) -> dict[str, Any]:
+    raw = load_json(run_dir / "config.json")
+    paradigm = "biological" if run_id.startswith(FAMILY_CONFIG[family]["bio_prefix"]) else "artificial"
+    audit = audit_metrics(run_dir, paradigm)
+    val_acc = best_val_from_audit(audit)
+    gap = _trainaug_train_val_gap(run_dir)
+
+    ta = raw.get("train_augment")
+    row: dict[str, Any] = {
+        "family": family,
+        "paradigm": paradigm,
+        "condition": condition,
+        "run_id": run_id,
+        "run_dir": str(run_dir),
+        "val_acc": val_acc,
+        "best_epoch": audit["recomputed_epoch"],
+        "stop_reason": raw.get("stop_reason", ""),
+        "train_val_gap_last": gap,
+        "train_augment": str(ta) if ta else "",
+        "lr": raw.get("lr"),
+        "seed": raw.get("seed"),
+        "test_acc": None,
+    }
+    if paradigm == "artificial":
+        row["target_B"] = raw.get("reference_trainable") or raw.get("param_ledger", {}).get(
+            "reference_target_B"
+        )
+        row["art_H"] = raw.get("hidden_size")
+        row["art_trainable"] = raw.get("baseline_trainable")
+    else:
+        b_b = bio_b_from_config(raw)
+        if b_b is None:
+            b_b = expected_bio_b(run_id, build_study(family, paths))
+        row["bio_B"] = b_b
+        row["target_B"] = row["bio_B"]
+
+    if eval_test:
+        te = evaluate_test_if_possible(run_dir, paradigm, paths)
+        row["test_acc"] = te.get("test_acc")
+
+    return row
+
+
+def _trainaug_train_val_gap(run_dir: Path) -> float | None:
+    df = pd.read_csv(run_dir / "metrics.csv")
+    if df.empty:
+        return None
+    last = df.iloc[-1]
+    ta, va = last.get("train_acc"), last.get("val_acc")
+    if pd.isna(ta) or pd.isna(va):
+        return None
+    return float(ta) - float(va)
+
+
+def trainaug_comparison_table(
+    paths: StudyPaths | None = None,
+    *,
+    eval_test: bool = False,
+    device: str = "cpu",
+) -> pd.DataFrame:
+    """One row per (family, paradigm, condition) for baseline / noise / drop."""
+    paths = paths or init_paths()
+    rows: list[dict] = []
+    baseline_val: dict[tuple[str, str], float] = {}
+
+    for family in ("gru", "rnn"):
+        ctx = build_trainaug_context(family, paths)  # type: ignore[arg-type]
+        for rid in trainaug_run_ids_for_family(family):  # type: ignore[arg-type]
+            if rid not in ctx.run_dirs:
+                continue
+            if rid in TRAINAUG_BASELINE_IDS[family].values():
+                cond: TrainAugCondition = "baseline"
+            elif rid in ctx.manifest_rows:
+                cond = _trainaug_condition_from_row(ctx.manifest_rows[rid])
+            else:
+                cond = _trainaug_condition_from_row({"run_id": rid})
+
+            row = _trainaug_row_metrics(
+                rid,
+                ctx.run_dirs[rid],
+                family=family,  # type: ignore[arg-type]
+                condition=cond,
+                paths=paths,
+                eval_test=eval_test,
+                device=device,
+            )
+            rows.append(row)
+            if cond == "baseline":
+                baseline_val[(family, row["paradigm"])] = float(row["val_acc"])
+
+    df = pd.DataFrame(rows)
+    if df.empty:
+        return df
+
+    def _delta(r: pd.Series) -> float | None:
+        key = (str(r["family"]), str(r["paradigm"]))
+        if key not in baseline_val:
+            return None
+        if r["condition"] == "baseline":
+            return 0.0
+        return float(r["val_acc"]) - baseline_val[key]
+
+    df["delta_val_vs_baseline"] = df.apply(_delta, axis=1)
+    return df
+
+
+def trainaug_fair_pairs(
+    paths: StudyPaths | None = None,
+    *,
+    eval_test: bool = False,
+) -> pd.DataFrame:
+    """Bio vs art within the same train condition (baseline / noise / drop)."""
+    cmp_df = trainaug_comparison_table(paths, eval_test=eval_test)
+    rows: list[dict] = []
+    for family in ("gru", "rnn"):
+        for cond in ("baseline", "noise", "drop"):
+            sub = cmp_df[(cmp_df["family"] == family) & (cmp_df["condition"] == cond)]
+            bio = sub[sub["paradigm"] == "biological"]
+            art = sub[sub["paradigm"] == "artificial"]
+            if bio.empty or art.empty:
+                continue
+            br, ar = bio.iloc[0], art.iloc[0]
+            _default_b = {"gru": 11951, "rnn": 10927}
+            bio_b = br.get("bio_B")
+            if bio_b is None or (isinstance(bio_b, float) and bio_b != bio_b):
+                bio_b = _default_b[family]
+            rows.append(
+                {
+                    "family": family,
+                    "condition": cond,
+                    "bio_run_id": br["run_id"],
+                    "art_run_id": ar["run_id"],
+                    "bio_val_acc": br["val_acc"],
+                    "art_val_acc": ar["val_acc"],
+                    "bio_test_acc": br.get("test_acc"),
+                    "art_test_acc": ar.get("test_acc"),
+                    "bio_B": int(bio_b),
+                    "art_target_B": int(ar.get("target_B") or bio_b),
+                    "art_H": ar.get("art_H"),
+                    "art_trainable": ar.get("art_trainable"),
+                    "delta_art_minus_bio_val": float(ar["val_acc"]) - float(br["val_acc"]),
+                }
+            )
+    return pd.DataFrame(rows)
+
+
+def eval_test_acc_with_transform(
+    run_dir: Path,
+    paradigm: str,
+    *,
+    transform,
+    paths: StudyPaths | None = None,
+    device: str = "cpu",
+    batch_size: int = 128,
+    max_batches: int | None = None,
+) -> float:
+    """Test accuracy with optional input transform (eval-time stress)."""
+    import torch
+
+    paths = paths or init_paths()
+    sys.path.insert(0, str(paths.root / "src"))
+    from nn_model_biological.common.data import make_loaders as make_bio_loaders
+    from nn_model_biological.common.device import batch_to_device as bio_btd
+    from nn_model_artificial.data import make_loaders as make_art_loaders
+    from nn_model_artificial.device import batch_to_device as art_btd
+
+    if paradigm == "biological":
+        from nn_model_biological.common.eval import load_model_from_run
+
+        model, _cfg, dev, cache, _perm, _meta = load_model_from_run(run_dir, device=device)
+        _, _, test_loader = make_bio_loaders(cache, batch_size=batch_size, device=dev)
+        btd = bio_btd
+    else:
+        from nn_model_artificial.eval import load_model_from_run
+
+        model, _cfg, dev, cache, _meta = load_model_from_run(run_dir, device=device)
+        _, _, test_loader = make_art_loaders(cache, batch_size=batch_size, device=dev)
+        btd = art_btd
+
+    model.eval()
+    correct = 0
+    n = 0
+    with torch.no_grad():
+        for bi, (u, y) in enumerate(test_loader):
+            if max_batches is not None and bi >= max_batches:
+                break
+            u, y = btd(u, y, dev)
+            if transform is not None:
+                u = transform(u)
+            pred = model(u).argmax(1)
+            correct += int((pred == y).sum().item())
+            n += int(y.shape[0])
+    return correct / max(n, 1)
+
+
+def trainaug_stress_sweep(
+    run_dir: Path,
+    paradigm: str,
+    *,
+    stress_kind: Literal["noise", "dropout"],
+    levels: tuple[float, ...],
+    pixels_per_step: int = 28,
+    paths: StudyPaths | None = None,
+    device: str = "cpu",
+    max_batches: int | None = None,
+) -> pd.DataFrame:
+    """Eval-time stress on test split."""
+    from nn_model.input_augment import apply_gaussian_noise, apply_packet_silence
+
+    paths = paths or init_paths()
+    rid = load_json(run_dir / "config.json").get("run_id", run_dir.name)
+    records: list[dict] = []
+    for level in levels:
+        if stress_kind == "noise":
+            tr = (
+                None
+                if level <= 0
+                else (lambda u, s=level: apply_gaussian_noise(u, s))
+            )
+            label = f"sigma={level}"
+        else:
+            tr = (
+                None
+                if level <= 0
+                else (
+                    lambda u, f=level, ps=pixels_per_step: apply_packet_silence(
+                        u, f, pixels_per_step=ps
+                    )
+                )
+            )
+            label = f"drop_frac={level}"
+        acc = eval_test_acc_with_transform(
+            run_dir,
+            paradigm,
+            transform=tr,
+            paths=paths,
+            device=device,
+            max_batches=max_batches,
+        )
+        records.append(
+            {
+                "run_id": rid,
+                "stress_kind": stress_kind,
+                "level": level,
+                "level_label": label,
+                "test_acc": acc,
+            }
+        )
+    return pd.DataFrame(records)
+
+
+def _import_temporal_helpers():
+    scripts = Path(__file__).resolve().parents[2] / "scripts"
+    if str(scripts) not in sys.path:
+        sys.path.insert(0, str(scripts))
+    import temporal_compare_helpers as tch  # noqa: WPS433
+
+    return tch
+
+
+def temporal_row_from_run(
+    run_dir: Path,
+    *,
+    family: str,
+    paradigm: str,
+    label: str | None = None,
+    extra: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Row dict for ``temporal_compare_helpers.eval_temporal_curve``."""
+    raw = load_json(run_dir / "config.json")
+    rid = str(raw.get("run_id", run_dir.name))
+    row: dict[str, Any] = {
+        "run_id": rid,
+        "run_dir": run_dir,
+        "family": family,
+        "paradigm": paradigm,
+        "lr_variant": "baseline",
+        "lr": raw.get("lr"),
+        "hidden_size": raw.get("hidden_size"),
+        "label": label,
+    }
+    if extra:
+        row.update(extra)
+    return row
+
+
+def eval_prefix_curves_df(
+    rows: list[dict[str, Any]],
+    cache_path: Path,
+    *,
+    split: str = "val",
+    batch_size: int = 128,
+    max_batches: int | None = None,
+    device: str = "cuda",
+) -> pd.DataFrame:
+    """Prefix accuracy after timesteps 1..T (and per-step acc) for each run."""
+    tch = _import_temporal_helpers()
+    records: list[dict] = []
+    for row in rows:
+        cr = tch.eval_temporal_curve(
+            row,
+            cache_path=cache_path,
+            split=split,
+            batch_size=batch_size,
+            max_batches=max_batches,
+            device=device,
+        )
+        for i, t in enumerate(cr.timesteps):
+            records.append(
+                {
+                    "run_id": cr.run_id,
+                    "label": cr.label,
+                    "family": cr.family,
+                    "paradigm": cr.paradigm,
+                    "split": split,
+                    "timestep": int(t),
+                    "prefix_acc": float(cr.prefix_acc[i]),
+                    "step_acc": float(cr.step_acc[i]),
+                    **{k: v for k, v in row.items() if k in ("condition", "train_condition", "dataset")},
+                }
+            )
+    return pd.DataFrame(records)
+
+
+def fashion_prefix_curve_rows(paths: StudyPaths | None = None) -> list[dict[str, Any]]:
+    """Bio + art Fashion p28 runs for prefix-through-time eval."""
+    paths = paths or init_paths()
+    cache = paths.artifacts_dir / "pfashion_mnist_cache_p28.pt"
+    if not cache.is_file():
+        raise FileNotFoundError(f"missing Fashion cache: {cache}")
+    rows: list[dict[str, Any]] = []
+    for family in ("gru", "rnn"):
+        ctx = build_fashion_context(family, paths)  # type: ignore[arg-type]
+        for rid, run_dir in ctx.bio_dirs.items():
+            rows.append(
+                temporal_row_from_run(
+                    run_dir,
+                    family=family,
+                    paradigm="biological",
+                    label=f"bio {family} fashion",
+                    extra={"condition": "fashion", "dataset": "fashion_mnist"},
+                )
+            )
+        for rid, run_dir in ctx.art_dirs.items():
+            rows.append(
+                temporal_row_from_run(
+                    run_dir,
+                    family=family,
+                    paradigm="artificial",
+                    label=f"art {family} fashion",
+                    extra={"condition": "fashion", "dataset": "fashion_mnist"},
+                )
+            )
+    return rows
+
+
+def trainaug_prefix_curve_rows(
+    paths: StudyPaths | None = None,
+    *,
+    conditions: tuple[TrainAugCondition, ...] | None = None,
+) -> list[dict[str, Any]]:
+    """Baseline + trainaug noise/drop runs (MNIST p28) for prefix-through-time eval."""
+    paths = paths or init_paths()
+    want = set(conditions or ("baseline", "noise", "drop"))
+    rows: list[dict[str, Any]] = []
+    for family in ("gru", "rnn"):
+        ctx = build_trainaug_context(family, paths)  # type: ignore[arg-type]
+        for rid, run_dir in sorted(ctx.run_dirs.items()):
+            if rid in TRAINAUG_BASELINE_IDS[family].values():
+                cond: TrainAugCondition = "baseline"
+            elif "trainaug_noise" in rid:
+                cond = "noise"
+            elif "trainaug_drop" in rid:
+                cond = "drop"
+            else:
+                continue
+            if cond not in want:
+                continue
+            paradigm = (
+                "biological"
+                if rid.startswith(FAMILY_CONFIG[family]["bio_prefix"])
+                else "artificial"
+            )
+            rows.append(
+                temporal_row_from_run(
+                    run_dir,
+                    family=family,
+                    paradigm=paradigm,
+                    label=f"{paradigm[:3]} {family} {cond}",
+                    extra={"condition": cond, "train_condition": cond, "dataset": "mnist"},
+                )
+            )
+    return rows
+
+
+def plot_prefix_accuracy_curves(
+    curve_df: pd.DataFrame,
+    *,
+    title: str,
+    hue: str = "label",
+    col: str | None = "family",
+    y_col: str = "prefix_acc",
+    ax=None,
+):
+    """Line plot: prefix accuracy vs timestep (1..T)."""
+    import matplotlib.pyplot as plt
+
+    if curve_df.empty:
+        raise ValueError("empty curve_df")
+    if ax is None:
+        if col and col in curve_df.columns:
+            facets = sorted(curve_df[col].unique())
+            fig, axes = plt.subplots(1, len(facets), figsize=(6 * len(facets), 4), sharey=True)
+            if len(facets) == 1:
+                axes = [axes]
+            for ax_i, facet in zip(axes, facets):
+                sub = curve_df[curve_df[col] == facet]
+                plot_prefix_accuracy_curves(
+                    sub, title=f"{title} — {facet}", hue=hue, col=None, y_col=y_col, ax=ax_i
+                )
+            fig.suptitle(title)
+            fig.tight_layout()
+            return fig, axes
+        fig, ax = plt.subplots(figsize=(8, 4))
+
+    for name, g in curve_df.groupby(hue):
+        g = g.sort_values("timestep")
+        ax.plot(g["timestep"], g[y_col], marker="o", markersize=3, label=str(name))
+    ax.set_xlabel("timestep t (pixels 1..t seen)")
+    ax.set_ylabel("prefix accuracy")
+    ax.set_title(title)
+    ax.set_ylim(0.0, 1.02)
+    ax.grid(True, alpha=0.3)
+    ax.legend(fontsize=7, loc="lower right")
+    return ax

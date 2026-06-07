@@ -17,6 +17,7 @@ import torch.nn as nn
 from torch.utils.data import DataLoader
 
 from nn_model.tau_config import resolve_tau_ms
+from nn_model.input_augment import TrainAugmentSpec, apply_train_augment
 from nn_model_biological.config import ReadoutPool, TauSource, BioCellConfig, BioModelConfig
 from nn_model_biological.common.data import PMNISTCache, load_pmnist_cache, make_loaders
 from nn_model_biological.common.device import batch_to_device, resolve_device, seed_all, seed_gatekeeper
@@ -76,6 +77,7 @@ class RunSpec:
     thalamic_targets: tuple[str, ...] | None = None
     readout_bins: tuple[str, ...] | None = None
     tau_uniform_ms: float | None = None
+    train_augment: TrainAugmentSpec | None = None
 
 
 StopReason = Literal[
@@ -133,6 +135,8 @@ def _config_to_jsonable(cfg: BioModelConfig, spec: RunSpec, extra: dict[str, Any
         d["cell"]["recurrence_mode"] = "full"
     d["run_id"] = spec.run_id
     d["seed"] = int(spec.seed)
+    if spec.train_augment is not None and spec.train_augment.is_active():
+        d["train_augment"] = spec.train_augment.to_dict()
     d.update(extra)
     return d
 
@@ -214,6 +218,7 @@ def train_epoch(
     epoch_idx: int,
     max_batches: int | None = None,
     log_every_batches: int = 50,
+    train_augment: TrainAugmentSpec | None = None,
 ) -> tuple[float, float]:
     model.train()
     total_loss = 0.0
@@ -223,6 +228,10 @@ def train_epoch(
         if max_batches is not None and bi >= max_batches:
             break
         u, y = batch_to_device(u, y, device)
+        if train_augment is not None and train_augment.is_active():
+            u = apply_train_augment(
+                u, train_augment, pixels_per_step=cfg.pixels_per_step
+            )
         optimizer.zero_grad(set_to_none=True)
         logits = model(u)
         loss = criterion(logits, y)
@@ -359,6 +368,7 @@ def run_experiment(
 
     ct: CellType = spec.cell_type  # type: ignore[assignment]
     pre_clip = 8.0 if ct in ("rnn_bio", "rnn_bio_full") else None
+    enforce_plastic_dale, share_stack = _gru_variant_flags(ct)
     cell_cfg = BioCellConfig(
         artifacts_dir=artifacts_dir.resolve(),
         cell_type=ct,
@@ -369,6 +379,8 @@ def run_experiment(
         bias_rec_init=0.0,
         pre_tanh_clip=pre_clip,
         tau_config=spec.tau_config.resolve() if spec.tau_config is not None else None,
+        enforce_plastic_dale=enforce_plastic_dale,
+        share_recurrent_stack_across_gates=share_stack,
     )
     if rehydrated_cfg is not None:
         base = rehydrated_cfg
@@ -543,6 +555,7 @@ def run_experiment(
             epoch_idx=epoch,
             max_batches=spec.max_train_batches,
             log_every_batches=spec.log_every_batches,
+            train_augment=spec.train_augment,
         )
         val_loss, val_acc = evaluate_loader(
             model,
@@ -683,6 +696,15 @@ def gatekeeper_target_for_cell(cell_type: str) -> float:
     return GATE_TARGET_ACC_STRICT
 
 
+def _gru_variant_flags(cell_type: str) -> tuple[bool, bool]:
+    ct = str(cell_type)
+    if ct == "gru_bio_no_dale_plastic":
+        return False, False
+    if ct == "gru_bio_shared_weff":
+        return True, True
+    return True, False
+
+
 def run_gatekeeper(
     *,
     artifacts_dir: Path,
@@ -720,12 +742,15 @@ def run_gatekeeper(
     if ct.startswith("rnn_bio") and clip <= 0:
         clip = 0.0
     pre_clip: float | None = 8.0 if ct.startswith("rnn_bio") else None
+    enforce_plastic_dale, share_stack = _gru_variant_flags(ct)
     cell_cfg = BioCellConfig(
         artifacts_dir=artifacts_dir.resolve(),
         cell_type=ct,
         lambda_rec=1.0,
         bias_rec_init=0.0,
         pre_tanh_clip=pre_clip,
+        enforce_plastic_dale=enforce_plastic_dale,
+        share_recurrent_stack_across_gates=share_stack,
     )
     gk_lr = lr_val
     if ct.startswith("rnn_bio"):

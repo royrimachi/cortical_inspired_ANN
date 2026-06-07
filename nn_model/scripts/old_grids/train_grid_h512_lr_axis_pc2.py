@@ -9,7 +9,7 @@ from pathlib import Path
 from nn_model_biological.common.experiment import RunSpec, run_experiment
 
 ROOT = Path(__file__).resolve().parents[1]
-MANIFEST = ROOT / "grids" / "lr_axis_split" / "pc2_manifest.json"
+MANIFEST = ROOT / "grids" / "old_grids" / "lr_axis_split" / "pc2_manifest.json"
 GRID_DIR = ROOT / "runs" / "grids" / "lr_axis_split" / "pc2_grid"
 GRID_DIR.mkdir(parents=True, exist_ok=True)
 SUMMARY_CSV = GRID_DIR / "grid_summary.csv"

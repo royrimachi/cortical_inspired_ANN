@@ -49,20 +49,23 @@ pip install -e . --no-deps
 ./run_tests.sh
 ```
 
-## Example: thesis grid (preflight)
+On a fresh clone expect **110 passed**, **7 failed** (optional ledger/elman tests that need local `runs/benchmark/refs.json`), **11 skipped**.
+
+## Example: thesis suite (scan)
 
 ```bash
-PYTHONPATH=src python scripts/train_grid_thesis.py \
-  --artifacts-dir ../cortical_v2_prep/artifacts \
-  --pixels-per-step 28 --epochs 150 --preflight-only --require-tau-json
+bash scripts/run_thesis_suite.sh
+python scripts/run_thesis_suite.py --scan-only
+python scripts/discover_runs.py
 ```
 
 ## Scripts (curated)
 
 | Script | Purpose |
 |--------|---------|
-| `train_grid_thesis.py` | Main thesis grid |
-| `run_p28_final_grid.sh`, `run_thesis_night_grid_16.sh` | Remote launchers |
+| `run_thesis_suite.sh`, `run_thesis_suite.py` | Thesis suite (45 runs) |
+| `discover_runs.py`, `audit_thesis_runs.py` | Filesystem discovery + audit |
+| `export_results_synthesis_tables.py` | LaTeX tables for thesis results |
 | `eval_bio_pmnist.py`, `eval_thesis_grid.py` | Evaluation |
 | `run_bio_art_benchmark.py`, `compare_bio_artificial.py` | Fair benchmark |
 | `train_artificial_baseline.py`, `train_artificial_gru_pmnist.py` | Art baselines |

@@ -26,6 +26,7 @@ __all__ = [
     "plastic_increment",
     "gate_weight_decomposition",
     "downsample_matrix",
+    "downsample_routed_columns",
     "plot_weight_panels",
     "plot_gate_biases",
     "gate_bias_dataframe",
@@ -105,8 +106,13 @@ def gate_weight_decomposition(
     }
 
 
-def downsample_matrix(W: torch.Tensor | np.ndarray, size: int = 128) -> np.ndarray:
-    """Area-interpolate H×H matrix to size×size (preserves laminar block energy)."""
+def downsample_matrix(
+    W: torch.Tensor | np.ndarray,
+    size: int = 128,
+    *,
+    mode: Literal["area", "nearest"] = "area",
+) -> np.ndarray:
+    """Resize H×H matrix to size×size (area: block energy; nearest: hard boundaries)."""
     if isinstance(W, np.ndarray):
         t = torch.from_numpy(W.astype(np.float32))
     else:
@@ -117,8 +123,23 @@ def downsample_matrix(W: torch.Tensor | np.ndarray, size: int = 128) -> np.ndarr
     if h == size and w == size:
         return t.numpy()
     x = t.unsqueeze(0).unsqueeze(0)
-    y = F.interpolate(x, size=(size, size), mode="area")
+    y = F.interpolate(x, size=(size, size), mode=mode)
     return y[0, 0].numpy()
+
+
+def downsample_routed_columns(
+    data: np.ndarray,
+    col_mask: np.ndarray | torch.Tensor,
+    size: int = 128,
+) -> np.ndarray:
+    """Area-downsample data, then zero pixels outside a nearest-downsampled column mask."""
+    col = np.asarray(col_mask, dtype=np.float32).reshape(-1)
+    if col.shape[0] != data.shape[1]:
+        raise ValueError(f"col_mask length {col.shape[0]} != data width {data.shape[1]}")
+    mask_2d = np.broadcast_to(col.reshape(1, -1), data.shape)
+    ds = downsample_matrix(data, size=size, mode="area")
+    mask_ds = downsample_matrix(mask_2d, size=size, mode="nearest")
+    return ds * (mask_ds > 0.5)
 
 
 def _fro_norm(a: np.ndarray) -> float:

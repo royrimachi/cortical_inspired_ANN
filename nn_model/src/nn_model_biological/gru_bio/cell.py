@@ -38,6 +38,7 @@ class CorticallyGatedResidualGRUCell(nn.Module):
 
         self.cfg = cfg
         self.H = topo.H
+        self.share_recurrent_stack_across_gates = bool(cfg.share_recurrent_stack_across_gates)
         self.src_labels = list(topo.src_labels)
         roles = bin_roles_from_labels(self.src_labels)
 
@@ -62,15 +63,45 @@ class CorticallyGatedResidualGRUCell(nn.Module):
                 eps=cfg.fan_in_eps,
             ).to(device=dev, dtype=dtype)
 
-        self.gates_r = DenseGateStack(
-            W_bio, M_dense, Sigma, fan_in_scale, lambda_=cfg.lambda_r
-        )
-        self.gates_z = DenseGateStack(
-            W_bio.clone(), M_dense, Sigma, fan_in_scale, lambda_=cfg.lambda_z
-        )
-        self.gates_h = DenseGateStack(
-            W_bio.clone(), M_dense, Sigma, fan_in_scale, lambda_=cfg.lambda_h
-        )
+        if self.share_recurrent_stack_across_gates:
+            shared = DenseGateStack(
+                W_bio,
+                M_dense,
+                Sigma,
+                fan_in_scale,
+                lambda_=cfg.lambda_rec,
+                enforce_plastic_dale=cfg.enforce_plastic_dale,
+            )
+            # Keep historical attribute names for downstream tooling.
+            self.gates_shared = shared
+            self.gates_r = shared
+            self.gates_z = shared
+            self.gates_h = shared
+        else:
+            self.gates_r = DenseGateStack(
+                W_bio,
+                M_dense,
+                Sigma,
+                fan_in_scale,
+                lambda_=cfg.lambda_r,
+                enforce_plastic_dale=cfg.enforce_plastic_dale,
+            )
+            self.gates_z = DenseGateStack(
+                W_bio.clone(),
+                M_dense,
+                Sigma,
+                fan_in_scale,
+                lambda_=cfg.lambda_z,
+                enforce_plastic_dale=cfg.enforce_plastic_dale,
+            )
+            self.gates_h = DenseGateStack(
+                W_bio.clone(),
+                M_dense,
+                Sigma,
+                fan_in_scale,
+                lambda_=cfg.lambda_h,
+                enforce_plastic_dale=cfg.enforce_plastic_dale,
+            )
 
         self.register_buffer(
             "col_mask_pv",
@@ -140,15 +171,19 @@ class CorticallyGatedResidualGRUCell(nn.Module):
         if h.dim() != 2 or h.shape[1] != self.H:
             raise ValueError(f"h must be (batch, {self.H})")
 
-        pre_r = self.gates_r.project(h, self.col_mask_pv)
+        stack_r = self.gates_r
+        stack_z = self.gates_z
+        stack_h = self.gates_h
+
+        pre_r = stack_r.project(h, self.col_mask_pv)
         r = torch.sigmoid(pre_r + self.b_r)
 
-        g_sst = self.gates_z.project(h, self.col_mask_sst)
-        g_vip = self.gates_z.project(h, self.col_mask_vip)
+        g_sst = stack_z.project(h, self.col_mask_sst)
+        g_vip = stack_z.project(h, self.col_mask_vip)
         z = torch.sigmoid(g_sst - g_vip + self.b_z)
 
         h_masked = r * h
-        pre_h = self.gates_h.project(h_masked, self.col_mask_pc)
+        pre_h = stack_h.project(h_masked, self.col_mask_pc)
         if drive is None:
             drive_term = 0.0
         else:

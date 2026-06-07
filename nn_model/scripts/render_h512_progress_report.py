@@ -23,7 +23,7 @@ from nn_model.run_layout import FINAL_RUN_IDS, is_complete, resolve_run_dir  # n
 GEN_DIR = ROOT / "docs" / "generated" / "h512_progress"
 FIG_DIR = ROOT / "docs" / "figures" / "h512_progress"
 MASTER_MANIFEST = ROOT / "grids" / "final_h512" / "master_manifest.json"
-SOURCE_MANIFEST = ROOT / "grids" / "final_h512_run_manifest.json"
+SOURCE_MANIFEST = ROOT / "grids" / "old_grids" / "sources" / "final_h512_run_manifest.json"
 PIXELS_PER_IMAGE = 28 * 28
 
 _MANIFEST_BY_ID: dict[str, dict] | None = None
@@ -42,9 +42,9 @@ def _load_lookups() -> None:
     for raw in src.get("bio_runs", []) + src.get("art_runs", []):
         _SOURCE_BY_ID[str(raw["run_id"])] = raw
     for extra in (
-        ROOT / "grids" / "p14_baseline_split" / "pc1_manifest.json",
-        ROOT / "grids" / "p14_baseline_split" / "pc2_manifest.json",
-        ROOT / "grids" / "final_h512_art_pc1_p14_manifest.json",
+        ROOT / "grids" / "old_grids" / "p14_baseline_split" / "pc1_manifest.json",
+        ROOT / "grids" / "old_grids" / "p14_baseline_split" / "pc2_manifest.json",
+        ROOT / "grids" / "old_grids" / "sources" / "final_h512_art_pc1_p14_manifest.json",
     ):
         if not extra.is_file():
             continue

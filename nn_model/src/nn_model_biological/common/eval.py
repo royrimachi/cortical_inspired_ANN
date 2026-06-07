@@ -143,6 +143,10 @@ def load_run_config(run_dir: Path) -> tuple[BioModelConfig, dict[str, Any]]:
             if cell_raw.get("tau_config")
             else None
         ),
+        enforce_plastic_dale=bool(cell_raw.get("enforce_plastic_dale", True)),
+        share_recurrent_stack_across_gates=bool(
+            cell_raw.get("share_recurrent_stack_across_gates", False)
+        ),
     )
     cache_path = raw.get("cache_path")
     thalamic = raw.get("thalamic_targets")

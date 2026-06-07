@@ -11,7 +11,7 @@ from pathlib import Path
 from nn_model_biological.common.experiment import RunSpec, run_experiment
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_MANIFEST = ROOT / "grids" / "lr_axis_split" / "pc1_manifest.json"
+DEFAULT_MANIFEST = ROOT / "grids" / "old_grids" / "lr_axis_split" / "pc1_manifest.json"
 DEFAULT_GRID_DIR = ROOT / "runs" / "grids" / "lr_axis_split" / "pc1_grid"
 
 

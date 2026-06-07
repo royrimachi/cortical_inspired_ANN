@@ -35,4 +35,4 @@ python scripts/train_grid_manifest.py \
 
 Runs land under `runs/biological/.../p14/fashion/` and `runs/artificial/.../p14/fashion/{B}/`.
 
-For PC2 combined launch with random-conn re-run, see [`../pc2_fashion_p14_random_conn/PC2_LAUNCH.md`](../pc2_fashion_p14_random_conn/PC2_LAUNCH.md).
+Historical PC2 combined launch: [`../old_grids/pc2_fashion_p14_random_conn/PC2_LAUNCH.md`](../old_grids/pc2_fashion_p14_random_conn/PC2_LAUNCH.md). Use `run_thesis_suite.py` for new work.

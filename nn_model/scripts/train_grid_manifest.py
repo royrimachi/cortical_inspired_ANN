@@ -13,28 +13,59 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-DEFAULT_MANIFEST = ROOT / "grids" / "final_h512" / "master_manifest.json"
-DEFAULT_GRID_DIR = ROOT / "runs" / "grids" / "final_h512" / "suite_grid"
+from nn_model.manifest_paths import resolve_manifest_path  # noqa: E402
+from nn_model.run_layout import is_fashion_run_id, is_random_conn_run_id, pixels_from_run_id  # noqa: E402
+from nn_model.thesis_audit import audit_run, expected_cache_path  # noqa: E402
+
+DEFAULT_MANIFEST = ROOT / "grids" / "thesis_suite" / "thesis_manifest.json"
+DEFAULT_GRID_DIR = ROOT / "runs" / "grids" / "thesis_suite"
+
+_LEGACY_PMNIST = "/artifacts/H512/pmnist"
 
 
 def _portable_path(raw: str | Path) -> Path:
-    p = Path(str(raw)).expanduser()
-    s = str(p)
-    repo_root = str(ROOT)
-    prep_root = str((ROOT.parent / "cortical_v2_prep").resolve())
-    bde_root = str((ROOT.parent / "brain_data_extraction").resolve())
-    remaps = [
-        ("/home/tfg/TFG/PartI/nn_model", repo_root),
-        ("/home/andreu-cuina/cortical_inspired_ANN/nn_model", repo_root),
-        ("/home/tfg/TFG/PartI/cortical_v2_prep", prep_root),
-        ("/home/andreu-cuina/cortical_inspired_ANN/cortical_v2_prep", prep_root),
-        ("/home/tfg/TFG/PartI/brain_data_extraction", bde_root),
-        ("/home/andreu-cuina/cortical_inspired_ANN/brain_data_extraction", bde_root),
-    ]
-    for old, new in remaps:
-        if s.startswith(old):
-            return Path(new + s[len(old) :]).expanduser().resolve(strict=False)
-    return p.resolve(strict=False)
+    return resolve_manifest_path(raw, nn_root=ROOT)
+
+
+def _validate_manifest_row(r: dict) -> None:
+    """Reject manifest rows that would bake wrong cache/artifact paths into config.json."""
+    run_id = str(r["run_id"])
+    cache_raw = str(r.get("cache_path", ""))
+    if _LEGACY_PMNIST in cache_raw.replace("\\", "/"):
+        raise ValueError(
+            f"{run_id}: manifest cache_path uses legacy H512 folder; "
+            "regenerate thesis_manifest.json (build_thesis_manifest.py)"
+        )
+    if not r.get("cache_path"):
+        raise ValueError(f"{run_id}: manifest row missing cache_path")
+    cache_p = _portable_path(cache_raw)
+    if is_fashion_run_id(run_id) and "pfashion_mnist_cache" not in cache_p.name:
+        raise ValueError(f"{run_id}: Fashion run needs pfashion_mnist_cache_*.pt, got {cache_p}")
+    p = int(r.get("pixels_per_step", pixels_from_run_id(run_id)))
+    exp = expected_cache_path(run_id, p, root=ROOT)
+    if cache_p.resolve() != exp.resolve():
+        raise ValueError(f"{run_id}: manifest cache_path {cache_p} != expected {exp}")
+    if is_random_conn_run_id(run_id):
+        art = _portable_path(str(r["artifacts_dir"]))
+        if "random_matched" not in art.as_posix():
+            raise ValueError(f"{run_id}: random_conn artifacts_dir must be random_matched, got {art}")
+    phase = str(r["phase"])
+    if phase == "ART" and "hidden_size" not in r:
+        raise ValueError(
+            f"{run_id}: ART manifest row missing hidden_size; "
+            "regenerate thesis_manifest.json"
+        )
+
+
+def _assert_saved_bio_cache(run_id: str, output_dir: Path) -> None:
+    saved = json.loads((output_dir / "config.json").read_text(encoding="utf-8"))
+    saved_cache = str(saved.get("cache_path", ""))
+    if _LEGACY_PMNIST in saved_cache.replace("\\", "/"):
+        raise RuntimeError(f"{run_id}: saved config.json still has legacy H512 cache")
+    if is_fashion_run_id(run_id) and "pfashion_mnist_cache" not in Path(saved_cache).name:
+        raise RuntimeError(
+            f"{run_id}: config.json cache_path must be Fashion cache, got {saved_cache}"
+        )
 
 
 def _append_error(error_log: Path, run_id: str, exc: Exception) -> None:
@@ -57,6 +88,7 @@ def _write_summary(summary_csv: Path, rows: list[dict]) -> None:
 def _train_bio(r: dict, out_dir: Path) -> dict:
     import json
 
+    from nn_model.input_augment import train_augment_from_dict
     from nn_model.run_layout import is_fashion_run_id
     from nn_model_biological.common.experiment import RunSpec, run_experiment
     from nn_model_biological.config import BioModelConfig
@@ -99,14 +131,10 @@ def _train_bio(r: dict, out_dir: Path) -> dict:
         max_train_batches=r.get("max_train_batches"),
         max_val_batches=r.get("max_val_batches"),
         tau_uniform_ms=float(r["tau_uniform_ms"]) if r.get("tau_uniform_ms") is not None else None,
+        output_dir=out_dir,
+        train_augment=train_augment_from_dict(r.get("train_augment")),
     )
-    if not r.get("cache_path"):
-        raise ValueError(f"{run_id}: manifest row missing cache_path")
     cache_path = _portable_path(str(r["cache_path"]))
-    if is_fashion_run_id(run_id) and "pfashion_mnist_cache" not in cache_path.name:
-        raise ValueError(
-            f"{run_id}: Fashion bio must use pfashion_mnist_cache_*.pt, got {cache_path}"
-        )
     model_cfg_base = BioModelConfig(
         cache_path=cache_path,
         pixels_per_step=int(r["pixels_per_step"]),
@@ -119,12 +147,7 @@ def _train_bio(r: dict, out_dir: Path) -> dict:
         device=str(r.get("device", "cuda")),
         model_cfg_base=model_cfg_base,
     )
-    saved = json.loads((Path(res.output_dir) / "config.json").read_text(encoding="utf-8"))
-    saved_cache = str(saved.get("cache_path", ""))
-    if is_fashion_run_id(run_id) and "pfashion_mnist_cache" not in Path(saved_cache).name:
-        raise RuntimeError(
-            f"{run_id}: config.json cache_path must be Fashion cache, got {saved_cache}"
-        )
+    _assert_saved_bio_cache(run_id, Path(res.output_dir))
     return {
         "status": "ok",
         "best_val_acc": res.best_val_acc,
@@ -138,6 +161,7 @@ def _train_bio(r: dict, out_dir: Path) -> dict:
 
 def _train_art(r: dict, out_dir: Path) -> dict:
     from nn_model.benchmark.param_ledger import ledger_artificial
+    from nn_model.input_augment import train_augment_from_dict
     from nn_model_artificial.config import RunSpec
     from nn_model_artificial.experiment import run_experiment
     from nn_model_artificial.model import BaselineGRUModel, BaselineRNNModel
@@ -172,6 +196,7 @@ def _train_art(r: dict, out_dir: Path) -> dict:
         early_stop_min_epochs=int(r["early_stop_min_epochs"]),
         output_dir=out_dir,
         target_trainable=target_b,
+        train_augment=train_augment_from_dict(r.get("train_augment")),
     )
     res = run_experiment(
         spec,
@@ -207,7 +232,22 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST)
     p.add_argument("--grid-dir", type=Path, default=DEFAULT_GRID_DIR)
     p.add_argument("--only", type=str, default=None)
-    p.add_argument("--skip-complete", action="store_true")
+    p.add_argument(
+        "--skip-complete",
+        action="store_true",
+        help="Skip runs that pass thesis audit (complete + trusted). Default when unset: "
+        "only skip if best_model.pt exists (--skip-complete-dumb).",
+    )
+    p.add_argument(
+        "--skip-complete-dumb",
+        action="store_true",
+        help="Skip when best_model.pt exists without audit (legacy behaviour).",
+    )
+    p.add_argument(
+        "--force-retrain",
+        action="store_true",
+        help="Train even when audit-complete or best_model.pt exists (overwrites run dir).",
+    )
     args = p.parse_args(argv)
 
     manifest_path = _portable_path(args.manifest)
@@ -247,13 +287,30 @@ def main(argv: list[str] | None = None) -> int:
             "error": "",
         }
 
-        if args.skip_complete and (out_dir / "best_model.pt").is_file():
-            print(f"skip (complete): {run_id}", flush=True)
-            row["status"] = "skipped"
-            rows.append(row)
-            continue
+        if not args.force_retrain and (args.skip_complete or args.skip_complete_dumb):
+            should_skip = False
+            skip_reason = ""
+            if args.skip_complete and not args.skip_complete_dumb:
+                audit = audit_run(run_id, root=ROOT, manifest_row=r)
+                if audit.skip_training:
+                    should_skip = True
+                    skip_reason = "audit complete"
+                elif audit.status == "untrusted":
+                    print(
+                        f"will retrain (untrusted): {run_id} — {'; '.join(audit.issues)}",
+                        flush=True,
+                    )
+            elif (out_dir / "best_model.pt").is_file():
+                should_skip = True
+                skip_reason = "best_model.pt present"
+            if should_skip:
+                print(f"skip ({skip_reason}): {run_id}", flush=True)
+                row["status"] = "skipped"
+                rows.append(row)
+                continue
 
         try:
+            _validate_manifest_row(r)
             print(f"training {run_id} -> {out_dir}", flush=True)
             if phase == "BIO":
                 row.update(_train_bio(r, out_dir))

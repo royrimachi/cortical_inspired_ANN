@@ -36,3 +36,12 @@ cortical_v2_prep/artifacts/
 brain_data_extraction/data/external/
 brain_data_extraction/data/raw/
 *.xz
+
+# LaTeX build outputs (keep .tex sources)
+nn_model/docs/**/*.aux
+nn_model/docs/**/*.log
+nn_model/docs/**/*.out
+nn_model/docs/**/*.pdf
+
+# Archived invalid runs (local only)
+nn_model/old_runs_invalid_archive/

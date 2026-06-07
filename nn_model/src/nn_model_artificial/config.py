@@ -5,6 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
+from nn_model.input_augment import TrainAugmentSpec
+
 
 @dataclass(frozen=True)
 class ArtificialModelConfig:
@@ -48,3 +50,4 @@ class RunSpec:
     safety_memorization_gap: float = 0.12
     safety_val_collapse_acc: float = 0.12
     safety_val_collapse_after_epoch: int = 10
+    train_augment: TrainAugmentSpec | None = None

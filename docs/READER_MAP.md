@@ -19,13 +19,13 @@ conda activate parti_nn
 cd PartI/nn_model && pip install -e . --no-deps
 cd ../cortical_v2_prep && pip install -e .
 
-# Tests
+# Tests (110 fast tests pass on fresh clone; 7 optional ledger tests need runs/benchmark/refs.json)
 cd PartI/nn_model && ./run_tests.sh
 
-# Train GRU-bio grid (example)
-PYTHONPATH=src python scripts/train_grid_thesis.py \
-  --artifacts-dir ../cortical_v2_prep/artifacts \
-  --pixels-per-step 16 --device cuda --epochs 150 --preflight-only
+# Train thesis suite (scan first)
+cd PartI/nn_model
+bash scripts/run_thesis_suite.sh
+python scripts/run_thesis_suite.py --scan-only
 ```
 
 ## Docs

@@ -1,31 +1,28 @@
-# Training grids (versioned)
+# Training grids
 
-Grid **specifications** live here so machines stay in sync via git. Training **outputs** (checkpoints, `metrics.csv`, grid logs) go under [`runs/`](../runs/) (gitignored).
-
-## Final H512 suite (primary)
-
-| Path | Purpose |
-|------|---------|
-| [`final_h512/master_manifest.json`](final_h512/master_manifest.json) | **22 runs** — p28 (7 bio axes) + p14 baseline; BIO + ART B-match |
-| [`final_h512/build_master_manifest.py`](final_h512/build_master_manifest.py) | Regenerate manifest from `final_h512_run_manifest.json` |
-| [`final_h512_run_manifest.json`](final_h512_run_manifest.json) | Source matrix (all phases; builder filters to final scope) |
-
-**Launch:**
+**Canonical:** [`thesis_suite/`](thesis_suite/) — 45 runs, one manifest, one launcher.
 
 ```bash
 cd PartI/nn_model
-bash scripts/run_final_h512_suite.sh          # interactive: preflight → scan → train
-python scripts/train_grid_manifest.py         # batch from master_manifest.json
+bash scripts/run_thesis_suite.sh
+python scripts/train_grid_manifest.py   # defaults to thesis_suite manifest
 ```
 
-Grid logs: `runs/grids/final_h512/suite_grid/`
+## thesis_suite/
 
-## Legacy splits (historical)
+| File | Role |
+|------|------|
+| [`thesis_suite/hyperparams.json`](thesis_suite/hyperparams.json) | Run hyperparameters (no absolute paths) |
+| [`thesis_suite/thesis_manifest.json`](thesis_suite/thesis_manifest.json) | Built manifest with portable paths |
+| [`thesis_suite/build_thesis_manifest.py`](thesis_suite/build_thesis_manifest.py) | Regenerate manifest |
 
-PC-split manifests under `lr_axis_split/`, `h512_p28_*_split/`, `p14_baseline_split/`, and scattered `final_h512_art_pc*_*.json` are **deprecated** for new training. Use `final_h512/master_manifest.json` and filter with `--only` or the interactive suite.
+## Optional subset manifest
 
-| Legacy script | Replacement |
-|---------------|-------------|
-| `train_grid_h512_gru_remaining_axes.py` | `train_grid_manifest.py` |
-| `train_grid_final_h512_art.py` | `train_grid_manifest.py` |
-| `launch_p14_*`, `launch_final_h512_art_*`, `launch_gru_remaining_axes_*` | `run_final_h512_suite.sh` |
+[`final_h512/master_manifest.json`](final_h512/master_manifest.json) — 22-run fair-comparison subset, built from the same `hyperparams.json` via [`final_h512/build_master_manifest.py`](final_h512/build_master_manifest.py).
+
+## Archived
+
+[`old_grids/`](old_grids/) — PC-split manifests and historical launch docs.  
+[`../scripts/old_grids/`](../scripts/old_grids/) — deprecated `train_grid_*` scripts.
+
+Do **not** use archived grids for new training.

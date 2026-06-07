@@ -21,6 +21,7 @@ from nn_model_artificial.eval import load_model_from_run as load_art_model
 from nn_model_biological.common.checkpoint import extract_model_state_dict, load_checkpoint_file
 from nn_model_biological.common.data import load_pmnist_cache, make_loaders as make_bio_loaders
 from nn_model_biological.common.eval import load_run_config as load_bio_run_config
+from nn_model.input_augment import apply_gaussian_noise, apply_packet_silence
 from nn_model_biological.common.task_model import PMNISTBioModel
 
 DEFAULT_CACHE = (
@@ -42,26 +43,7 @@ SPARSITY_EPS = 1e-3
 
 InputTransform = Callable[[torch.Tensor], torch.Tensor]
 
-
-def apply_gaussian_noise(u: torch.Tensor, sigma: float) -> torch.Tensor:
-    if sigma <= 0:
-        return u
-    return u + torch.randn_like(u) * float(sigma)
-
-
-def apply_chunk_dropout(u: torch.Tensor, frac: float, *, pixels_per_step: int) -> torch.Tensor:
-    """Zero random timestep chunks (each step is D=pixels_per_step)."""
-    if frac <= 0:
-        return u
-    _b, t, d = u.shape
-    if d != pixels_per_step:
-        raise ValueError(f"expected D={pixels_per_step}, got {d}")
-    n_drop = max(1, int(t * frac))
-    out = u.clone()
-    for bi in range(_b):
-        idx = torch.randperm(t, device=u.device)[:n_drop]
-        out[bi, idx, :] = 0.0
-    return out
+apply_chunk_dropout = apply_packet_silence
 
 
 @dataclass
@@ -102,6 +84,8 @@ def _lr_variant(run_id: str) -> str:
 
 
 def display_label(row: dict[str, Any]) -> str:
+    if row.get("label"):
+        return str(row["label"])
     if row["paradigm"] == "artificial":
         h = row.get("hidden_size", "?")
         return f"art {row['family']} (H={h})"

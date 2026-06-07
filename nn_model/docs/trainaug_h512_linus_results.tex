@@ -1,0 +1,38 @@
+% Train-time input augmentation H512 p28 — results for Linus (tables only)
+% Build:
+%   cd PartI/nn_model && PYTHONPATH=src python scripts/export_trainaug_linus_tables.py
+%   cd docs && pdflatex trainaug_h512_linus_results.tex
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2cm]{geometry}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true, linkcolor=blue!60!black}
+
+\title{\textbf{Trainaug H512 p28}\\[0.2em]\large Bio vs B-matched artificial (MNIST)}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\section*{Comparison contract}
+Same $p{=}28$ cache (\texttt{pmnist\_cache\_p28.pt}), B-matched art, train-only augment (noise $\sigma{=}0.2$ or packet silence 20\%). Val/test are \textbf{clean}.
+
+\section*{Parameters (fair pairs)}
+\TrainaugLinusParams
+
+\section*{Clean validation}
+\TrainaugLinusCleanVal
+
+\section*{Bio vs art (per train condition)}
+\TrainaugLinusPairs
+
+\section*{Eval-time stress (test, selected)}
+\TrainaugLinusStress
+
+\section*{Interpretation}
+\begin{itemize}
+  \item Art models trained with packet silence can exceed art baseline on \textbf{clean} val: train--val gap shrinks (regularization), not a data leak.
+  \item Bio GRU + train noise $\sigma{=}0.2$ underperforms ($\sim$70\% val): cite as failed strong-noise ablation or retry milder $\sigma$.
+\end{itemize}
+
+\end{document}

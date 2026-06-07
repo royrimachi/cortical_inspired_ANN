@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build PC1/PC2 manifests for H512 p=28 gru_bio remaining axes (2+2 split)."""
+"""Build PC1/PC2 manifests for H512 p=28 remaining BIO axes (excl. baseline + LR)."""
 
 from __future__ import annotations
 
@@ -9,12 +9,11 @@ from pathlib import Path
 NN_MODEL_ROOT = Path(__file__).resolve().parents[2]
 SPLIT_DIR = Path(__file__).resolve().parent
 GRIDS_ROOT = SPLIT_DIR.parent
-FINAL_MANIFEST = GRIDS_ROOT / "final_h512_run_manifest.json"
+FINAL_MANIFEST = GRIDS_ROOT / "old_grids" / "sources" / "final_h512_run_manifest.json"
 
-CELL_TYPE = "gru_bio"
 EXCLUDE_AXES = frozenset({"baseline", "lr_down", "lr_up", "p16"})
-PC1_AXES = frozenset({"lambda_half", "pool_mean_tail"})
-PC2_AXES = frozenset({"tau_extracted", "output_pc_minus_l4"})
+PC1_CELL = "gru_bio"
+PC2_CELL = "rnn_bio_full"
 CHECKPOINT_EVERY = 25
 
 AXIS_RUN_GROUP: dict[str, str] = {
@@ -22,6 +21,11 @@ AXIS_RUN_GROUP: dict[str, str] = {
     "lambda_half": "H512_p28_fixedk_pure_lambda_axis",
     "output_pc_minus_l4": "H512_p28_fixedk_pure_output_axis",
     "pool_mean_tail": "H512_p28_fixedk_pure_pool_axis",
+}
+
+FAMILY_DIR: dict[str, str] = {
+    "gru": "gru",
+    "rnnfull": "rnnfull",
 }
 
 TRAINING_KEYS = (
@@ -75,19 +79,17 @@ def _bio_row_to_launch(row: dict) -> dict:
     family = str(row["model_family"])
     run_group = AXIS_RUN_GROUP[axis]
     out = {k: row[k] for k in TRAINING_KEYS if k in row}
-    out["axis_stage"] = "gru_remaining_axes"
+    out["axis_stage"] = "remaining_axes"
     out["run_group"] = run_group
     out["checkpoint_every"] = CHECKPOINT_EVERY
-    bio_root = NN_MODEL_ROOT / "runs" / "biological" / family / run_group
+    bio_root = NN_MODEL_ROOT / "runs" / "biological" / FAMILY_DIR[family] / run_group
     out["output_dir"] = str(bio_root / str(row["run_id"]))
     return out
 
 
-def _filter_gru_runs(bio_runs: list[dict]) -> list[dict]:
+def _filter_runs(bio_runs: list[dict]) -> list[dict]:
     out = []
     for row in bio_runs:
-        if str(row.get("cell_type")) != CELL_TYPE:
-            continue
         if int(row.get("pixels_per_step", 0)) != 28:
             continue
         if str(row.get("axis_change")) in EXCLUDE_AXES:
@@ -96,16 +98,12 @@ def _filter_gru_runs(bio_runs: list[dict]) -> list[dict]:
     return out
 
 
-def _build_manifest(axes: frozenset[str], *, machine: str, grid_name: str, runs: list[dict]) -> dict:
-    selected = [r for r in runs if str(r["axis_change"]) in axes]
+def _build_pc_manifest(cell_type: str, runs: list[dict], *, machine: str, grid_name: str) -> dict:
+    selected = [r for r in runs if str(r["cell_type"]) == cell_type]
     selected.sort(key=lambda r: str(r["run_id"]))
-    expected = axes - {str(r["axis_change"]) for r in selected}
-    if expected:
-        raise RuntimeError(f"{machine}: missing axes {sorted(expected)}")
     return {
         "grid": grid_name,
         "machine": machine,
-        "cell_type": CELL_TYPE,
         "checkpoint_every": CHECKPOINT_EVERY,
         "runs": [_bio_row_to_launch(r) for r in selected],
     }
@@ -113,19 +111,19 @@ def _build_manifest(axes: frozenset[str], *, machine: str, grid_name: str, runs:
 
 def main() -> None:
     payload = json.loads(FINAL_MANIFEST.read_text(encoding="utf-8"))
-    remaining = _filter_gru_runs(payload["bio_runs"])
+    remaining = _filter_runs(payload["bio_runs"])
 
-    pc1 = _build_manifest(
-        PC1_AXES,
+    pc1 = _build_pc_manifest(
+        PC1_CELL,
+        remaining,
         machine="PC1",
-        grid_name="h512_p28_gru_remaining_axes_pc1",
-        runs=remaining,
+        grid_name="h512_p28_remaining_axes_pc1",
     )
-    pc2 = _build_manifest(
-        PC2_AXES,
+    pc2 = _build_pc_manifest(
+        PC2_CELL,
+        remaining,
         machine="PC2",
-        grid_name="h512_p28_gru_remaining_axes_pc2",
-        runs=remaining,
+        grid_name="h512_p28_remaining_axes_pc2",
     )
 
     pc1_path = SPLIT_DIR / "pc1_manifest.json"

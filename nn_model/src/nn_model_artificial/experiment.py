@@ -16,6 +16,7 @@ import torch.nn as nn
 from torch.utils.data import DataLoader
 
 from nn_model_artificial.config import ArtificialModelConfig, RunSpec
+from nn_model.input_augment import TrainAugmentSpec, apply_train_augment
 from nn_model_artificial.data import (
     PMNISTCache,
     load_pmnist_cache,
@@ -149,8 +150,11 @@ def train_epoch(
     epoch_idx: int,
     max_batches: int | None = None,
     log_every_batches: int = 50,
+    train_augment: TrainAugmentSpec | None = None,
+    pixels_per_step: int | None = None,
 ) -> tuple[float, float]:
     model.train()
+    p_step = int(pixels_per_step if pixels_per_step is not None else cfg.input_dim)
     total_loss = 0.0
     total_acc = 0.0
     n = 0
@@ -158,6 +162,8 @@ def train_epoch(
         if max_batches is not None and bi >= max_batches:
             break
         u, y = batch_to_device(u, y, device)
+        if train_augment is not None and train_augment.is_active():
+            u = apply_train_augment(u, train_augment, pixels_per_step=p_step)
         optimizer.zero_grad(set_to_none=True)
         logits = model(u)
         loss = criterion(logits, y)
@@ -271,6 +277,8 @@ def run_experiment(
             cache, batch_size=cfg.batch_size, seed=spec.seed
         ),
     }
+    if spec.train_augment is not None and spec.train_augment.is_active():
+        config_payload["train_augment"] = spec.train_augment.to_dict()
     (output_dir / "config.json").write_text(
         json.dumps(config_payload, indent=2), encoding="utf-8"
     )
@@ -322,6 +330,8 @@ def run_experiment(
             epoch_idx=epoch,
             max_batches=spec.max_train_batches,
             log_every_batches=spec.log_every_batches,
+            train_augment=spec.train_augment,
+            pixels_per_step=cache.pixels_per_step,
         )
         val_loss, val_acc = evaluate_loader(
             model, val_loader, criterion, dev, max_batches=spec.max_val_batches

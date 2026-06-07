@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Union
 
 import torch.nn as nn
@@ -24,6 +25,12 @@ def build_cell(
     ct: CellType = cfg.cell_type
     if ct == "gru_bio":
         return CorticallyGatedResidualGRUCell(topo, cfg, device=device)
+    if ct == "gru_bio_no_dale_plastic":
+        cfg_v = replace(cfg, enforce_plastic_dale=False, share_recurrent_stack_across_gates=False)
+        return CorticallyGatedResidualGRUCell(topo, cfg_v, device=device)
+    if ct == "gru_bio_shared_weff":
+        cfg_v = replace(cfg, enforce_plastic_dale=True, share_recurrent_stack_across_gates=True)
+        return CorticallyGatedResidualGRUCell(topo, cfg_v, device=device)
     if ct == "rnn_bio":
         return CorticalElmanCell(topo, cfg, recurrence_mode="pc", device=device)
     if ct == "rnn_bio_full":

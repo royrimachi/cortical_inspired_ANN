@@ -27,10 +27,7 @@ GRID_DIR = ROOT / "runs" / "grids" / "final_h512" / "suite_grid"
 PREP_ROOT = ROOT.parent / "cortical_v2_prep"
 PREP_CONFIG = PREP_ROOT / "configs" / "h512_within_fixedk_pure.yaml"
 
-ARTIFACT_FILES = (
-    "topology.pt",
-    "within_masks.pt",
-)
+ARTIFACT_FILES = ("topology.pt", "within_masks.pt")
 
 
 def _prompt_yn(msg: str, *, default_no: bool = True) -> bool:
@@ -63,12 +60,6 @@ def check_artifacts() -> list[str]:
     for name in ARTIFACT_FILES:
         if not (art / name).is_file():
             missing.append(str(art / name))
-    bp = art / "blueprint"
-    if bp.is_dir():
-        if not any(bp.iterdir()):
-            missing.append(f"{bp}/ (empty)")
-    elif not bp.is_file():
-        missing.append(f"{bp}")
     return missing
 
 

@@ -27,6 +27,9 @@ def generate_strength_matrix_plot(artifacts_dir: Path | None = None) -> Path:
     return out
 
 
+_THESIS_ARTIFACTS = _ROOT / "artifacts" / "H512_within_fixedk_pure"
+
+
 if __name__ == "__main__":
-    cfg = load_config()
-    generate_strength_matrix_plot(cfg.artifacts_dir)
+    art = _THESIS_ARTIFACTS if _THESIS_ARTIFACTS.is_dir() else load_config().artifacts_dir
+    generate_strength_matrix_plot(art)
