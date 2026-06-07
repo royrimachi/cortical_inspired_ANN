@@ -1,0 +1,142 @@
+% H512 progress report (external audience)
+% Build:
+%   python scripts/render_h512_progress_report.py
+%   cd docs && pdflatex h512_progress_report.tex
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2cm]{geometry}
+\usepackage{booktabs}
+\usepackage{siunitx}
+\usepackage{graphicx}
+\usepackage[table]{xcolor}
+\usepackage{colortbl}
+\usepackage{amsmath}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true, linkcolor=blue!60!black, urlcolor=blue!60!black}
+
+\graphicspath{{figures/h512_progress/}}
+
+\title{\textbf{H512 cortical vs dense baseline}\\[0.3em]
+  \large Progress report for external review}
+\author{TFG --- partial H512 suite (22 runs)}
+\date{\today}
+
+\begin{document}
+\maketitle
+\input{generated/h512_progress/status_banner.tex}
+\vspace{0.4em}
+
+\section{Input regime: patch size $p$}
+\noindent
+Each MNIST image ($28\times28=784$ pixels) is streamed in patches of size~$p$ per time step.
+\textbf{Sequence length} $T = 784/p$ (smaller~$p$ $\Rightarrow$ more steps).
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Regimes in this report}
+  \input{generated/h512_progress/regime_p.tex}
+\end{table}
+
+\noindent
+\textbf{Task:} permuted MNIST, H512 cortical footprint (within-block sparsity).
+\textbf{Scope:} GRU-bio vs dense GRU; RNN-full bio vs dense Elman RNN.
+
+\section{How we count trainable parameters}
+\noindent
+Comparisons only use \textbf{trainable parameters}---weights that receive gradients and are not masked to~0.
+
+\noindent\footnotesize
+\textbf{Sparsity (bio):} $H{=}512$ cortical units (across all populations); $W_{bio}$ is a $H{\times}H$ matrix.
+Plastic updates use ${\sim}1{,}975$ of $H^2$ entries per gate (${\sim}0.8\%$); Dense artificial models train all $H{\times}H$ weights.
+\normalsize
+
+\noindent
+Total stored weights in biological models are much larger (frozen structure); we do not match on storage.
+
+\begin{enumerate}\setlength{\itemsep}{4pt}
+  \item \textbf{GRU biological:}
+    $N_{\mathrm{train}} = N_{\mathrm{plastic\,gates}} + N_{\mathrm{thalamus}} + N_{\mathrm{readout}}$.
+  \item \textbf{RNN-full biological:}
+    $N_{\mathrm{train}} = N_{\mathrm{plastic\,rec}} + H + N_{\mathrm{thalamus}} + N_{\mathrm{readout}}$.
+  \item \textbf{Dense GRU artificial:}
+    $N_{\mathrm{train}} = 6H^2 + (p+17)H + 10$.
+  \item \textbf{Dense RNN artificial:}
+    $N_{\mathrm{train}} = 2H^2 + (p+13)H + 10$.
+\end{enumerate}
+
+\noindent
+\textbf{Fair pair:} same $p$, biological $N_{\mathrm{train}}$ matched to the artificial control for that bucket.
+
+\clearpage
+\section{Trainable parameters per variation}
+\begin{table}[htbp]
+  \centering
+  \scriptsize
+  \caption{All 22 runs (canonical suite)}
+  \input{generated/h512_progress/variations_trainable.tex}
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{$p{=}28$: biological variations sharing each artificial control}
+  \input{generated/h512_progress/match_groups.tex}
+\end{table}
+
+\section{GRU results ($p{=}28$)}
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{GRU matched trainable count at $p{=}28$. Green: biological val $>$ artificial.}
+  \input{generated/h512_progress/gru_fair_p28_highlight.tex}
+\end{table}
+
+\newpage
+\section{RNN-full results ($p{=}28$)}
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{RNN matched pairs at $p{=}28$ (green = bio $>$ art)}
+  \input{generated/h512_progress/rnn_fair_p28_highlight.tex}
+\end{table}
+
+\section{Learning over time}
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.48\linewidth]{gru_learning_curves.pdf}
+  \hfill
+  \includegraphics[width=0.48\linewidth]{rnn_learning_curves.pdf}
+  \caption{Validation accuracy during training ($p{=}28$ baselines).}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.48\linewidth]{gru_prefix_online.pdf}
+  \hfill
+  \includegraphics[width=0.48\linewidth]{rnn_prefix_online.pdf}
+  \caption{Prefix accuracy vs timestep on validation ($p{=}28$). Cumulative readout probe; training still uses full-sequence labels.}
+\end{figure}
+
+\noindent\textbf{Readout pooling.}
+\begin{itemize}\setlength{\itemsep}{2pt}
+  \item \textbf{Artificial:} always \emph{pool last} (decision from the final timestep only).
+  \item \textbf{Biological:} \emph{pool last} (default) + \emph{mean tail} variation ($K{=}5$ last steps averaged).
+\end{itemize}
+
+\section{Temporal stress ($p{=}14$, $T{=}56$)}
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{GRU baseline — validation shift to finer patches (longer sequences)}
+  \input{generated/h512_progress/gru_delta_pp.tex}
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{RNN-full baseline — same}
+  \input{generated/h512_progress/rnn_delta_pp.tex}
+\end{table}
+
+
+\end{document}

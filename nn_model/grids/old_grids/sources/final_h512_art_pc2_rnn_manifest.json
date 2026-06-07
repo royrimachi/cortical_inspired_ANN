@@ -1,0 +1,68 @@
+{
+  "grid": "final_h512_art_pc2_rnn",
+  "machine": "PC2",
+  "note": "B-matched ART RNN baselines for final H512 p=28 (gradient_active_B). checkpoint_every documented; art trainer saves best_model.pt each epoch.",
+  "runs": [
+    {
+      "phase": "ART",
+      "run_id": "art_rnn_H512_p28_B10927",
+      "model_type": "rnn",
+      "pixels_per_step": 28,
+      "input_dim": 28,
+      "output_dir": "/home/tfg/TFG/PartI/nn_model/runs/artificial/rnn/B/H512_p28_fixedk_pure/art_rnn_H512_p28_B10927",
+      "cache_path": "/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H512_within_fixedk_pure/pmnist_cache_p28.pt",
+      "match_target": "gradient_active_B",
+      "reference_target_B": 10927,
+      "hidden_size": 64,
+      "solved_trainable": 10826,
+      "abs_delta_vs_B": 101,
+      "linked_bio_run_ids": [
+        "rnn_bio_full_H512_p28_fixedk_pure_builtin_baseline",
+        "rnn_bio_full_H512_p28_fixedk_pure_builtin_lambda_half",
+        "rnn_bio_full_H512_p28_fixedk_pure_builtin_lr_down",
+        "rnn_bio_full_H512_p28_fixedk_pure_builtin_lr_up",
+        "rnn_bio_full_H512_p28_fixedk_pure_builtin_pool_mean_tail",
+        "rnn_bio_full_H512_p28_fixedk_pure_extracted_tau_extracted"
+      ],
+      "lr": 0.001,
+      "weight_decay": 0.01,
+      "batch_size": 64,
+      "grad_clip_max": 10.0,
+      "epochs": 200,
+      "early_stop_patience": 10,
+      "early_stop_min_epochs": 25,
+      "early_stop_min_delta": 0.001,
+      "seed": 0,
+      "checkpoint_every": 25,
+      "device": "cuda"
+    },
+    {
+      "phase": "ART",
+      "run_id": "art_rnn_H512_p28_B12117",
+      "model_type": "rnn",
+      "pixels_per_step": 28,
+      "input_dim": 28,
+      "output_dir": "/home/tfg/TFG/PartI/nn_model/runs/artificial/rnn/B/H512_p28_fixedk_pure/art_rnn_H512_p28_B12117",
+      "cache_path": "/home/tfg/TFG/PartI/cortical_v2_prep/artifacts/H512_within_fixedk_pure/pmnist_cache_p28.pt",
+      "match_target": "gradient_active_B",
+      "reference_target_B": 12117,
+      "hidden_size": 68,
+      "solved_trainable": 12046,
+      "abs_delta_vs_B": 71,
+      "linked_bio_run_ids": [
+        "rnn_bio_full_H512_p28_fixedk_pure_builtin_output_pc_minus_l4"
+      ],
+      "lr": 0.001,
+      "weight_decay": 0.01,
+      "batch_size": 64,
+      "grad_clip_max": 10.0,
+      "epochs": 200,
+      "early_stop_patience": 10,
+      "early_stop_min_epochs": 25,
+      "early_stop_min_delta": 0.001,
+      "seed": 0,
+      "checkpoint_every": 25,
+      "device": "cuda"
+    }
+  ]
+}

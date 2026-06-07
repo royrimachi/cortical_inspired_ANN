@@ -1,20 +1,22 @@
-"""Artificial baseline experiment runner (isolated from nn_model.v2)."""
+"""Artificial baseline experiment runner (isolated from nn_model_biological)."""
 
 from __future__ import annotations
 
 import csv
 import json
 import logging
+import math
 from dataclasses import asdict, dataclass, replace
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import torch
 import torch.nn as nn
 from torch.utils.data import DataLoader
 
 from nn_model_artificial.config import ArtificialModelConfig, RunSpec
+from nn_model.input_augment import TrainAugmentSpec, apply_train_augment
 from nn_model_artificial.data import (
     PMNISTCache,
     load_pmnist_cache,
@@ -22,7 +24,8 @@ from nn_model_artificial.data import (
     make_loaders,
 )
 from nn_model_artificial.device import batch_to_device, resolve_device, seed_all
-from nn_model_artificial.model import BaselineGRUModel
+from nn_model_artificial.model import BaselineGRUModel, BaselineRNNModel
+from nn_model_artificial.param_match import ModelType
 
 log = logging.getLogger(__name__)
 
@@ -42,11 +45,30 @@ class RunResult:
     final_val_acc: float
     reference_trainable: int
     baseline_trainable: int
+    stop_reason: str = "completed"
+    epochs_completed: int = 0
+    early_stopped: bool = False
 
 
-def make_run_dir(runs_root: Path, spec: RunSpec, *, lr: float) -> Path:
+StopReason = Literal[
+    "completed",
+    "early_stop_patience",
+    "memorization_gap",
+    "val_collapse",
+    "non_finite",
+]
+
+
+def make_run_dir(
+    runs_root: Path,
+    spec: RunSpec,
+    *,
+    lr: float,
+    model_type: str = "gru",
+) -> Path:
     ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
-    name = spec.run_name or f"EXP_{ts}_p{spec.pixels_per_step}_lr{lr:g}_artificial_gru"
+    tag = f"artificial_{model_type}"
+    name = spec.run_name or f"EXP_{ts}_p{spec.pixels_per_step}_lr{lr:g}_{tag}"
     out = runs_root / name
     out.mkdir(parents=True, exist_ok=True)
     return out
@@ -128,8 +150,11 @@ def train_epoch(
     epoch_idx: int,
     max_batches: int | None = None,
     log_every_batches: int = 50,
+    train_augment: TrainAugmentSpec | None = None,
+    pixels_per_step: int | None = None,
 ) -> tuple[float, float]:
     model.train()
+    p_step = int(pixels_per_step if pixels_per_step is not None else cfg.input_dim)
     total_loss = 0.0
     total_acc = 0.0
     n = 0
@@ -137,6 +162,8 @@ def train_epoch(
         if max_batches is not None and bi >= max_batches:
             break
         u, y = batch_to_device(u, y, device)
+        if train_augment is not None and train_augment.is_active():
+            u = apply_train_augment(u, train_augment, pixels_per_step=p_step)
         optimizer.zero_grad(set_to_none=True)
         logits = model(u)
         loss = criterion(logits, y)
@@ -163,17 +190,30 @@ def train_epoch(
     return total_loss / max(n, 1), total_acc / max(n, 1)
 
 
+def _build_baseline(
+    model_type: ModelType,
+    input_dim: int,
+    hidden_size: int,
+    num_classes: int,
+) -> nn.Module:
+    if model_type == "gru":
+        return BaselineGRUModel(input_dim, hidden_size, num_classes=num_classes)
+    return BaselineRNNModel(input_dim, hidden_size, num_classes=num_classes)
+
+
 def run_experiment(
     spec: RunSpec,
     *,
     cache_path: Path,
     hidden_size: int,
     reference_trainable: int,
+    model_type: ModelType = "gru",
     runs_root: Path | None = None,
     device: torch.device | str | None = None,
     cfg_base: ArtificialModelConfig | None = None,
+    param_ledger: dict | None = None,
 ) -> RunResult:
-    """Train BaselineGRUModel with V2-matched RNG + loader protocol."""
+    """Train matched GRU/RNN baseline with V2-matched RNG + loader protocol."""
     seed_all(int(spec.seed))
     dev = resolve_device(str(device) if device is not None else None)
 
@@ -184,7 +224,7 @@ def run_experiment(
         output_dir.mkdir(parents=True, exist_ok=True)
     else:
         root = runs_root or (Path(__file__).resolve().parents[2] / "runs" / "artificial_gru")
-        output_dir = make_run_dir(root, spec, lr=spec.lr)
+        output_dir = make_run_dir(root, spec, lr=spec.lr, model_type=model_type)
 
     metrics_path = output_dir / "metrics.csv"
     if metrics_path.is_file():
@@ -204,7 +244,9 @@ def run_experiment(
 
     from nn_model_artificial.param_match import count_trainable_parameters
 
-    model = BaselineGRUModel(cfg.input_dim, cfg.hidden_size, cfg.num_classes).to(dev)
+    model = _build_baseline(
+        model_type, cfg.input_dim, cfg.hidden_size, cfg.num_classes
+    ).to(dev)
     baseline_trainable = count_trainable_parameters(model)
 
     train_loader, val_loader, _test_loader = make_loaders(
@@ -219,7 +261,7 @@ def run_experiment(
 
     started = datetime.now(timezone.utc).isoformat()
     config_payload: dict[str, Any] = {
-        "model_type": "artificial_gru",
+        "model_type": f"artificial_{model_type}",
         **{k: (str(v) if isinstance(v, Path) else v) for k, v in asdict(cfg).items()},
         "run_id": spec.run_id,
         "output_dir": str(output_dir),
@@ -230,10 +272,13 @@ def run_experiment(
         "reference_trainable": int(reference_trainable),
         "baseline_trainable": int(baseline_trainable),
         "param_match_delta": int(baseline_trainable - reference_trainable),
+        "param_ledger": param_ledger,
         "loader_contract": loader_contract_summary(
             cache, batch_size=cfg.batch_size, seed=spec.seed
         ),
     }
+    if spec.train_augment is not None and spec.train_augment.is_active():
+        config_payload["train_augment"] = spec.train_augment.to_dict()
     (output_dir / "config.json").write_text(
         json.dumps(config_payload, indent=2), encoding="utf-8"
     )
@@ -243,7 +288,7 @@ def run_experiment(
     print(f"  ARTIFICIAL RUN {spec.run_id}  ->  {output_dir}")
     print(
         f"  p={cache.pixels_per_step} T={cache.seq_len} D={cache.input_dim} "
-        f"H_gru={cfg.hidden_size} lr={spec.lr} epochs={spec.epochs} seed={spec.seed}"
+        f"H={cfg.hidden_size} type={model_type} lr={spec.lr} epochs={spec.epochs} seed={spec.seed}"
     )
     print(
         f"  trainable: ref={reference_trainable:,} baseline={baseline_trainable:,} "
@@ -269,8 +314,12 @@ def run_experiment(
     best_epoch = 0
     final_train_acc = 0.0
     final_val_acc = val_acc0
+    epochs_without_improve = 0
+    stop_reason: StopReason | None = None
+    last_epoch = 0
 
     for epoch in range(1, spec.epochs + 1):
+        last_epoch = epoch
         tr_loss, tr_acc = train_epoch(
             model,
             train_loader,
@@ -281,6 +330,8 @@ def run_experiment(
             epoch_idx=epoch,
             max_batches=spec.max_train_batches,
             log_every_batches=spec.log_every_batches,
+            train_augment=spec.train_augment,
+            pixels_per_step=cache.pixels_per_step,
         )
         val_loss, val_acc = evaluate_loader(
             model, val_loader, criterion, dev, max_batches=spec.max_val_batches
@@ -300,20 +351,70 @@ def run_experiment(
             f"train_loss={tr_loss:.4f} train_acc={tr_acc:.4f} "
             f"val_loss={val_loss:.4f} val_acc={val_acc:.4f}"
         )
+
+        # Strict accuracy improvement (no min_delta — avoids cutting
+        # runs that gain critical hundredths in late epochs).
         if val_acc > best_val_acc:
             best_val_acc = val_acc
             best_epoch = epoch
+            epochs_without_improve = 0
             torch.save(model.state_dict(), output_dir / "best_model.pt")
             meta = {"epoch": epoch, "val_acc": val_acc, "val_loss": val_loss}
             (output_dir / "best_meta.json").write_text(
                 json.dumps(meta, indent=2), encoding="utf-8"
             )
             print(f"  >>> saved best_model.pt val_acc={val_acc:.4f}")
+        else:
+            epochs_without_improve += 1
 
+        if not math.isfinite(tr_loss) or not math.isfinite(val_loss):
+            stop_reason = "non_finite"
+            print(f"  >>> stop: {stop_reason} at epoch {epoch}")
+            break
+
+        if (
+            epoch >= spec.safety_val_collapse_after_epoch
+            and val_acc < spec.safety_val_collapse_acc
+        ):
+            stop_reason = "val_collapse"
+            print(f"  >>> stop: {stop_reason} val_acc={val_acc:.4f} at epoch {epoch}")
+            break
+
+        if epoch >= spec.early_stop_min_epochs:
+            gap = tr_acc - val_acc
+            if (
+                tr_acc >= spec.safety_memorization_train_acc
+                and gap >= spec.safety_memorization_gap
+            ):
+                stop_reason = "memorization_gap"
+                print(
+                    f"  >>> stop: {stop_reason} train_acc={tr_acc:.4f} "
+                    f"val_acc={val_acc:.4f} gap={gap:.4f} at epoch {epoch}"
+                )
+                break
+
+        if (
+            epoch >= spec.early_stop_min_epochs
+            and epochs_without_improve >= spec.early_stop_patience
+        ):
+            stop_reason = "early_stop_patience"
+            print(
+                f"  >>> stop: {stop_reason} after {epochs_without_improve} "
+                f"epochs without val improvement at epoch {epoch}"
+            )
+            break
+
+    if stop_reason is None:
+        stop_reason = "completed"
+
+    early_stopped = stop_reason != "completed"
     finished = datetime.now(timezone.utc).isoformat()
     config_payload["best_val_acc"] = best_val_acc
     config_payload["best_epoch"] = best_epoch
     config_payload["finished_at"] = finished
+    config_payload["stop_reason"] = stop_reason
+    config_payload["epochs_completed"] = last_epoch
+    config_payload["early_stopped"] = early_stopped
     (output_dir / "config.json").write_text(
         json.dumps(config_payload, indent=2), encoding="utf-8"
     )
@@ -330,4 +431,7 @@ def run_experiment(
         final_val_acc=final_val_acc,
         reference_trainable=int(reference_trainable),
         baseline_trainable=int(baseline_trainable),
+        stop_reason=stop_reason,
+        epochs_completed=last_epoch,
+        early_stopped=early_stopped,
     )

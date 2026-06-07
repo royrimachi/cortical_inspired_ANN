@@ -1,0 +1,23 @@
+% Fashion-MNIST H512 p28 — results for Linus (tables only)
+% Build:
+%   cd PartI/nn_model && PYTHONPATH=src python scripts/export_fashion_linus_tables.py
+%   cd docs && pdflatex fashion_h512_linus_results.tex
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2cm]{geometry}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true, linkcolor=blue!60!black}
+
+\title{\textbf{Fashion-MNIST H512 p28}\\[0.2em]\large Bio vs B-matched artificial}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\section*{Parameters}
+\FashionLinusParams
+
+\section*{Validation and test}
+\FashionLinusResults
+
+\end{document}

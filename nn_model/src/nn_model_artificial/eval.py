@@ -1,9 +1,10 @@
-"""Evaluate artificial baseline runs (no nn_model.v2 imports)."""
+"""Evaluate artificial baseline runs (no nn_model_biological imports)."""
 
 from __future__ import annotations
 
 import json
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -16,7 +17,8 @@ from nn_model_artificial.config import ArtificialModelConfig
 from nn_model_artificial.data import PMNISTCache, batch_to_device, load_pmnist_cache, make_loaders
 from nn_model_artificial.device import resolve_device
 from nn_model_artificial.experiment import evaluate_loader
-from nn_model_artificial.model import BaselineGRUModel
+from nn_model_artificial.model import BaselineGRUModel, BaselineRNNModel
+from nn_model.run_layout import resolve_eval_cache_path
 
 DEFAULT_EVAL_BATCH_SIZE = 128
 MAX_EVAL_BATCH_SIZE = 256
@@ -62,13 +64,20 @@ def _load_checkpoint(path: Path, *, weights_only: bool = True) -> dict[str, torc
     return ckpt
 
 
+def _build_model_from_meta(cfg: ArtificialModelConfig, meta: dict[str, Any]) -> nn.Module:
+    mt = str(meta.get("model_type", "artificial_gru"))
+    if "rnn" in mt:
+        return BaselineRNNModel(cfg.input_dim, cfg.hidden_size, cfg.num_classes)
+    return BaselineGRUModel(cfg.input_dim, cfg.hidden_size, cfg.num_classes)
+
+
 def load_model_from_run(
     run_dir: Path,
     *,
     checkpoint: Path | None = None,
     device: str | None = None,
     weights_only: bool = True,
-) -> tuple[BaselineGRUModel, ArtificialModelConfig, torch.device, PMNISTCache, dict[str, Any]]:
+) -> tuple[nn.Module, ArtificialModelConfig, torch.device, PMNISTCache, dict[str, Any]]:
     run_dir = Path(run_dir).expanduser().resolve()
     cfg, meta = load_run_config(run_dir)
     dev = resolve_device(device)
@@ -80,9 +89,12 @@ def load_model_from_run(
     if not ckpt_path.is_file():
         raise FileNotFoundError(f"missing checkpoint {ckpt_path}")
 
-    cache_path = cfg.resolve_cache_path()
+    run_id = str(meta.get("run_id", run_dir.name))
+    p_step = int(meta.get("pixels_per_step", cfg.input_dim))
+    cache_path = resolve_eval_cache_path(run_id, p_step, cfg.cache_path)
+    cfg = replace(cfg, cache_path=cache_path)
     cache = load_pmnist_cache(cache_path, map_location="cpu")
-    model = BaselineGRUModel(cfg.input_dim, cfg.hidden_size, cfg.num_classes)
+    model = _build_model_from_meta(cfg, meta)
     model.load_state_dict(_load_checkpoint(ckpt_path, weights_only=weights_only))
     model.to(dev)
     model.eval()
@@ -91,7 +103,7 @@ def load_model_from_run(
 
 @torch.no_grad()
 def evaluate_test_split(
-    model: BaselineGRUModel,
+    model: nn.Module,
     cache: PMNISTCache,
     *,
     device: torch.device,

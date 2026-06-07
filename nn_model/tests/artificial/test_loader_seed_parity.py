@@ -28,7 +28,7 @@ def test_make_loaders_shuffle_reproducible_under_seed_all() -> None:
 
 def test_make_loaders_matches_v2_dataloader_kwargs() -> None:
     """make_loaders in artificial must mirror v2.data (train shuffle=True, val/test False)."""
-    from nn_model.v2.data import make_loaders as v2_make
+    from nn_model_biological.common.data import make_loaders as v2_make
 
     v2_src = inspect.getsource(v2_make)
     art_src = inspect.getsource(make_loaders)

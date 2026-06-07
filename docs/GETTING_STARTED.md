@@ -62,7 +62,7 @@ Expect: `artifacts/pmnist_cache_p28.pt`, `artifacts/topology.pt`, `artifacts/w_b
 
 ## Step 2 — Train and evaluate V2
 
-Notebook: [`nn_model/notebooks/00_getting_started_v2.ipynb`](../nn_model/notebooks/00_getting_started_v2.ipynb)
+Notebook: [`nn_model/notebooks/00_getting_started_biological.ipynb`](../nn_model/notebooks/00_getting_started_biological.ipynb)
 
 Smoke (2 epochs):
 
@@ -70,7 +70,7 @@ Smoke (2 epochs):
 conda activate parti_nn
 cd nn_model
 ./run_tests.sh
-PYTHONPATH=src python scripts/train_grid_v2_thesis.py \
+PYTHONPATH=src python scripts/train_grid_thesis.py \
   --artifacts-dir ../cortical_v2_prep/artifacts \
   --runs-root runs/getting_started_smoke \
   --pixels-per-step 28 --device cuda --epochs 2 --only P28_Base
@@ -79,11 +79,11 @@ PYTHONPATH=src python scripts/train_grid_v2_thesis.py \
 Eval:
 
 ```bash
-PYTHONPATH=src python scripts/eval_v2_pmnist.py \
+PYTHONPATH=src python scripts/eval_bio_pmnist.py \
   --run-dir runs/getting_started_smoke/<EXP_...> --batch-size 128
 ```
 
-Full thesis grid: see [`nn_model/docs/v2_experiments.md`](../nn_model/docs/v2_experiments.md).
+Full thesis grid: see [`nn_model/docs/biological_experiments.md`](../nn_model/docs/biological_experiments.md).
 
 ## Environment variables
 
@@ -107,7 +107,7 @@ cd ../cortical_v2_prep && pytest tests/ -q
 
 | Notebook | Role |
 |----------|------|
-| `cortical_v2_prep/notebooks/v2_prep_review.ipynb` | Topology / W_bio QA |
-| `nn_model/notebooks/v2_run_dashboard.ipynb` | Training curves, plasticity |
-| `nn_model/notebooks/v2_pmnist_eval.ipynb` | Test metrics, spot-check |
-| `nn_model/notebooks/v2_vs_artificial_comparison.ipynb` | GRU baseline comparison |
+| `cortical_v2_prep/notebooks/01_artifact_review.ipynb` | Topology / W_bio QA |
+| `nn_model/notebooks/03_run_dashboard.ipynb` | Training curves, plasticity |
+| `nn_model/notebooks/04_pmnist_eval.ipynb` | Test metrics, spot-check |
+| `nn_model/notebooks/05_bio_vs_artificial.ipynb` | GRU baseline comparison |

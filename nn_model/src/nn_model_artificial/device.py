@@ -1,4 +1,4 @@
-"""Device helpers (mirrors nn_model.v2.device contract, no v2 imports)."""
+"""Device helpers (mirrors nn_model_biological.common.device contract, no v2 imports)."""
 
 from __future__ import annotations
 

@@ -1,0 +1,23 @@
+# ledger_version: per_gate_B_v2
+# output_layout: artificial_v2
+# Preflight: python scripts/preflight_bio_art_benchmark.py --suite-date YYYYMMDD
+suite_id: p16_50ep_B
+pixels_per_step: 16
+cortical_ref_key: p16_cortical_50ep
+param_match_target: gradient_active_B
+output_layout: artificial_v2
+epochs_override: 10
+train_families:
+  - gru
+  - rnn
+phases:
+  - train
+  - eval
+  - report
+device: cuda
+show_storage_ledger: false
+stress:
+  noise_sigmas: [0.0, 0.05, 0.1, 0.2]
+  chunk_dropout_fracs: [0.0, 0.1, 0.2]
+  truncated_fractions: [1.0, 0.75, 0.5]
+verdict_epsilon_pp: 0.1

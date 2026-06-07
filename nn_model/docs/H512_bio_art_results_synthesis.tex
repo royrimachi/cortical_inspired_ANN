@@ -1,0 +1,199 @@
+% H512 biological vs artificial — training results synthesis
+% Build:
+%   cd PartI/nn_model && PYTHONPATH=src python scripts/export_results_synthesis_tables.py
+%   cd docs && pdflatex H512_bio_art_results_synthesis.tex
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{booktabs}
+\usepackage{siunitx}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true, linkcolor=blue!70!black, urlcolor=blue!70!black}
+
+\input{generated/results_synthesis/tables.tex}
+\IfFileExists{generated/trainaug_h512_linus/tables.tex}{
+  \input{generated/trainaug_h512_linus/tables.tex}
+}{}
+
+\title{\textbf{H512 cortical vs dense baseline}\\[0.25em]
+  \large Training results synthesis (biological vs B-matched artificial)}
+\author{TFG --- Part I \texttt{nn\_model}}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+We trained biologically inspired recurrent models (sparse cortical connectivity, H512 footprint) against dense GRU/RNN controls matched on trainable parameter count~$B$ on permuted MNIST and Fashion-MNIST.
+Biological models \emph{do} reach high validation accuracy ($\sim$0.94--0.95 on clean p-MNIST at $p{=}28$) under fixed hyperparameter grids.
+On clean $p{=}28$ B-matched baselines, differences are within $\sim$0.3 percentage points (single seed); neither paradigm clearly dominates.
+Artificial models lead at $p{=}14$, under train-time input stress, and on valid Fashion evaluations; brain wiring vs degree-matched random connectivity is a small effect ($\lesssim$0.5\,pp).
+Several runs remain pending or require retrain before test metrics enter conclusions; tables are regenerated from \texttt{best\_meta.json} at build time.
+\end{abstract}
+
+\SynthesisPendingNote
+\vspace{0.5em}
+
+\section{Scope and comparison protocol}
+\label{sec:protocol}
+
+\noindent
+\textbf{Task.} Permuted sequential MNIST and Fashion-MNIST: images streamed in patches of size~$p$ ($T = 784/p$ steps).
+\textbf{Biological model.} Fixed H512 within-block sparse \texttt{w\_bio}; trainable plastic gates, thalamus, readout ($B \ll H^2$ stored weights).
+\textbf{Artificial model.} Dense GRU or Elman RNN with hidden size solved so $B_{\mathrm{art}} \approx B_{\mathrm{bio}}$ (see \href{bio_art_benchmark.md}{bio\_art\_benchmark} and \texttt{h512\_progress\_report.tex}).
+
+\noindent
+\textbf{Fair pair.} Same permutation cache, same~$p$, same seed policy, matched~$B$; validation and test loaders are \textbf{clean} unless train-time augmentation is explicitly enabled.
+Counts refer to \emph{trainable} parameters only, not stored sparse structure size.
+
+\section{Trainability of biological models}
+\label{sec:trainability}
+
+\noindent
+Before comparing paradigms we establish that the biological stack is optimizable on p-MNIST.
+Gatekeeper and H512 grid runs converge with early stopping; epoch-0 validation is well above chance ($\sim$10\% for 10 classes).
+Intra-biological sweeps (learning rate, readout pooling, $\lambda$ scaling) at $p{=}28$ all reach $\gtrsim 0.94$ validation accuracy, so performance is not a single lucky configuration.
+Training uses masked plastic updates, thalamus clamping after steps, and non-finite loss guards (\href{biological_training_methodology.md}{biological\_training\_methodology}).
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Biological baselines: epoch-0 vs best validation ($p{=}28$ MNIST)}
+  \SynthesisTrainability
+\end{table}
+
+\noindent
+This demonstrates \emph{capacity to train}, not that hyperparameters are optimal for biology---artificial grids include matched~$B$ search; biology uses a shared builtin schedule.
+
+\section{Clean permuted MNIST (B-matched)}
+\label{sec:clean}
+
+\subsection{$p = 28$ ($T = 28$)}
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Canonical fair pairs at $p{=}28$}
+  \SynthesisFairPktTwentyEight
+\end{table}
+
+\noindent
+GRU: bio 0.9454 vs art 0.9478 ($\Delta = -0.0024$).
+RNN-full: bio 0.9494 vs art 0.9468 ($\Delta = +0.0026$).
+At four decimal places and one seed per run, outcomes are \textbf{effectively tied}; neither side is a clear winner on clean permuted MNIST at this operating point.
+
+\subsection{$p = 14$ ($T = 56$)}
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Fair pairs at $p{=}14$ (finer patches, longer sequences)}
+  \SynthesisFairPktFourteen
+\end{table}
+
+\noindent
+GRU: art leads by $\sim$3.2\,pp (0.936 vs 0.904).
+RNN-full: art 0.9374 vs bio 0.9186 ($\sim$1.9\,pp) when the RNN fair pair is complete.
+Biological models may be more sensitive to longer temporal depth; we state this as a hypothesis, not a proven mechanism.
+
+\section{Fashion-MNIST}
+\label{sec:fashion}
+
+\noindent
+\fbox{\parbox{0.97\linewidth}{\small\textbf{Fashion bio checkpoints.}
+Bio Fashion-$p{=}28$ retrains should list \texttt{pfashion\_mnist\_cache\_*.pt} in \texttt{config.json}; early runs used the MNIST cache and must not be cited.
+Table~\ref{tab:fashion} is regenerated from artifacts; run \texttt{export\_results\_synthesis\_tables.py} after Fashion-$p{=}14$ bio/art grids complete.}}
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Fashion validation (and test when evaluated); status from artifacts}
+  \label{tab:fashion}
+  \SynthesisFashion
+\end{table}
+
+\noindent
+When trained on the correct Fashion cache, artificial baselines reach $\sim$0.80--0.85 test accuracy on Fashion-$p{=}28$.
+Biological validation can remain high on a mismatched cache; cross-dataset claims require valid bio retrains.
+Fashion-$p{=}14$ bio/art pairs may still be \texttt{pending} at snapshot time.
+
+\section{Connectivity ablation (brain vs random)}
+\label{sec:random}
+
+\noindent
+Random-matched artifacts preserve per-block nnz and global $B$ while shuffling nonzero weights (\texttt{H512\_within\_fixedk\_random\_matched}).
+Comparison uses heterogeneous builtin $\tau$ per cell type (\texttt{tau\_uniform\_ms} unset in manifest~v2).
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Random vs brain wiring vs art B-match ($p{=}28$ validation)}
+  \SynthesisRandomConn
+\end{table}
+
+\noindent
+GRU: brain $\sim$0.9454, random $\sim$0.9406 ($\sim$+0.5\,pp brain) when the heterogeneous random run is trusted.
+RNN-full: brain and random within $\sim$0.2\,pp (e.g.\ 0.9494 vs 0.9512).
+Extracted connectivity is \textbf{not clearly harmful} relative to degree-matched random graphs; gains over random are small.
+\textbf{GRU heterogeneous random-conn} is flagged \texttt{untrusted} if its checkpoint is byte-identical to a uniform-$\tau$ sibling or \texttt{config.json} is inconsistent---retrain before publication.
+
+\section{Train-time input augmentation ($p{=}28$)}
+\label{sec:trainaug}
+
+\noindent
+Train-only Gaussian noise ($\sigma{=}0.2$) or 20\% packet silence; validation remains clean.
+Artificial packet silence can \emph{raise} clean validation above the art baseline (regularization, not leakage).
+Bio GRU with strong train noise collapses ($\sim$0.70 val); bio RNN is more robust ($\sim$0.91).
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Trainaug clean validation (auto snapshot)}
+  \SynthesisTrainaug
+\end{table}
+
+\section{Condition summary}
+\label{sec:matrix}
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Who leads under each regime (single-seed, validation unless noted)}
+  \SynthesisConditionMatrix
+\end{table}
+
+\noindent
+\texttt{tie}: $|\Delta| < 0.0025$; \texttt{pending}: incomplete run; \texttt{untrusted}: do not cite until retrain.
+
+\section{Limitations}
+\label{sec:limits}
+
+\begin{enumerate}\setlength{\itemsep}{3pt}
+  \item \textbf{Tuning asymmetry.} Artificial controls are B-matched; biological models share a builtin LR/$\lambda$ grid---extra bio tuning may be needed (especially RNN-full: grad clip, LR).
+  \item \textbf{$B$ vs storage.} Match is on trainable count; bio uses $H{=}512$ footprint and sparse gates; art uses smaller dense~$H$.
+  \item \textbf{Single seed} per run ID; full GPU retrain is not bitwise reproducible (\texttt{seed\_all} yes; deterministic cuDNN only in gatekeeper).
+  \item \textbf{Fashion bio} test metrics invalid until Fashion cache confirmed in config and training rerun.
+  \item \textbf{Random-conn v1} used uniform $\tau{=}20$\,ms in manifest---excluded; cite v2 heterogeneous manifest only.
+  \item \textbf{Trainaug} stochastic augment each epoch; interpret clean-val gains under drop as regularization.
+  \item \textbf{Scope.} Permuted sequential MNIST/Fashion, one connectivity extract---not general vision or language.
+\end{enumerate}
+
+\section{Future experiments}
+\label{sec:future}
+
+\noindent
+\textbf{Experiments.}
+Complete Fashion-$p{=}14$ bio then art after B recount; multi-seed variance on fair pairs; milder train-noise $\sigma$ sweep for bio GRU; prefix-accuracy over timesteps; $\tau$ heterogeneity ablations; eval-time-only stress; trainable-$B$ vs wall-clock per epoch.
+
+\noindent
+\textbf{Biological improvements.}
+Noise-robust thalamic scaling; separate RNN-full optimizer settings; default \texttt{pool\_mean\_tail} where it helped RNN (+$\sim$0.6\,pp); decoupled LRs for plastic vs readout paths; optional adaptive sparsity if capacity-bound at $p{=}14$.
+
+\vspace{0.5em}
+\noindent\footnotesize
+Regenerate tables: \texttt{python scripts/export\_results\_synthesis\_tables.py}.
+Pending runs update automatically when \texttt{best\_meta.json} appears.
+
+\end{document}
