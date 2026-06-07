@@ -1,6 +1,8 @@
-# Training runs layout (final H512)
+# Training runs layout
 
-Checkpoints and metrics for the **final H512 suite** (22 runs: p28 axes + p14 baseline) use a single canonical tree. Grid launch logs stay under `runs/grids/`.
+Checkpoints and metrics for the **thesis suite** (45 runs; see [`grids/thesis_suite/`](../grids/thesis_suite/)) use a single canonical tree under `runs/biological/` and `runs/artificial/`. Grid launch logs stay under `runs/grids/`.
+
+The **22-run fair-comparison subset** (`grids/final_h512/`, [`FINAL_H512_RUNBOOK.md`](FINAL_H512_RUNBOOK.md)) is a historical subset of the same layout.
 
 ## Canonical paths
 
@@ -31,9 +33,11 @@ Use [`src/nn_model/run_layout.py`](../src/nn_model/run_layout.py):
 
 | Entry | Purpose |
 |-------|---------|
-| `bash scripts/run_final_h512_suite.sh` | Interactive preflight + train missing |
-| `python scripts/train_grid_manifest.py` | Batch train from manifest |
-| `grids/final_h512/master_manifest.json` | 22-run spec (regen: `python grids/final_h512/build_master_manifest.py`) |
+| `bash scripts/run_thesis_suite.sh` | Interactive preflight + train thesis suite (45 runs) |
+| `python scripts/train_grid_manifest.py` | Batch train from manifest (defaults to `thesis_suite`) |
+| `grids/thesis_suite/thesis_manifest.json` | 45-run spec (regen: `python grids/thesis_suite/build_thesis_manifest.py`) |
+| `bash scripts/run_final_h512_suite.sh` | Legacy 22-run subset launcher |
+| `grids/final_h512/master_manifest.json` | 22-run subset (regen: `python grids/final_h512/build_master_manifest.py`) |
 
 ## Migration
 
