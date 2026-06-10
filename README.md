@@ -1,4 +1,4 @@
-# Part I — brain-inspired NN (monorepo layout)
+# Brain-inspired NN
 
 Three code trees plus shared prod-run tables. **Start here:** [`docs/GETTING_STARTED.md`](docs/GETTING_STARTED.md) · **Navigation:** [`docs/READER_MAP.md`](docs/READER_MAP.md).
 
