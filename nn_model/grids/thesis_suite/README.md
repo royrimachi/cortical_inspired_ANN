@@ -82,4 +82,4 @@ python scripts/compare_random_conn_ablation.py
 PYTHONPATH=src python scripts/export_results_synthesis_tables.py
 ```
 
-Legacy hyperparameters remain in [`hyperparams.json`](hyperparams.json) for reference only; the manifest builder does not read it.
+[`hyperparams.json`](hyperparams.json) remains as a fallback source for missing or archived runs; discovery uses it before synthesizing placeholder rows for special runs (random-connectivity `const_tau`, Elman PC, and variants).

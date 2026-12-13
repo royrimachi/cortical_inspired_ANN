@@ -19,7 +19,8 @@ conda activate parti_nn
 cd PartI/nn_model && pip install -e . --no-deps
 cd ../cortical_v2_prep && pip install -e .
 
-# Tests (110 fast tests pass on fresh clone; 7 optional ledger tests need runs/benchmark/refs.json)
+# Tests (106 pass, 22 skip, 3 deselected with -m "not slow";
+# optional ledger tests skip without runs/benchmark/refs.json)
 cd PartI/nn_model && ./run_tests.sh
 
 # Train thesis suite (scan first)

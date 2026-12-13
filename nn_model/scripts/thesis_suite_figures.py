@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
@@ -11,7 +12,20 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 THESIS_MANIFEST = ROOT / "grids" / "thesis_suite" / "thesis_manifest.json"
-MEMORIA_FIGURES = ROOT.parent.parent / "memoria" / "figures"
+
+
+def resolve_figures_dir() -> Path:
+    """Resolve destination directory for exported thesis figures."""
+    env_out = os.environ.get("THESIS_FIGURES_OUT", "").strip()
+    if env_out:
+        return Path(env_out).expanduser().resolve()
+    memoria_root = ROOT.parent.parent / "memoria"
+    if memoria_root.is_dir():
+        return (memoria_root / "figures").resolve()
+    return (ROOT / "docs" / "figures" / "thesis_suite").resolve()
+
+
+MEMORIA_FIGURES = resolve_figures_dir()
 
 Phase = Literal["ART", "BIO"]
 

@@ -39,15 +39,9 @@ def _prompt_yn(msg: str, *, default_no: bool = True) -> bool:
 
 
 def _find_python() -> str:
+    """Interpreter for subprocesses: explicit PY, else the active uv/venv Python."""
     if os.environ.get("PY"):
         return os.environ["PY"]
-    for cand in (
-        Path.home() / "miniconda3/envs/parti_nn/bin/python",
-        Path("/home/tfg/miniconda3/envs/parti_nn/bin/python"),
-        Path(sys.executable),
-    ):
-        if cand.is_file():
-            return str(cand)
     return sys.executable
 
 
@@ -135,9 +129,7 @@ def print_table(table: list[dict]) -> None:
     print("-" * 90)
     for t in table:
         axis = (t["axis"] or "-")[:22].ljust(22)
-        print(
-            f"{t['num']:3d}  {t['status']:8}  {t['phase']:3}  {t['p']:<2}  {axis}  {t['run_id']}"
-        )
+        print(f"{t['num']:3d}  {t['status']:8}  {t['phase']:3}  {t['p']:<2}  {axis}  {t['run_id']}")
 
 
 def launch_train(py: str, run_ids: list[str]) -> None:

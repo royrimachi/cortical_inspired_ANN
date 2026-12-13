@@ -2,17 +2,15 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-
 from nn_model.benchmark.param_ledger import (
     ledger_artificial,
     ledger_cortical,
     match_target_count,
 )
-from nn_model.benchmark.refs import load_refs, resolve_cortical_ref
+from nn_model.benchmark.refs import resolve_cortical_ref
+from nn_model_artificial.model import BaselineGRUModel
 from nn_model_biological.common.eval import load_run_config
 from nn_model_biological.common.task_model import PMNISTBioModel
-from nn_model_artificial.model import BaselineGRUModel, BaselineRNNModel
 
 
 def test_artificial_ledger_a_equals_b() -> None:
@@ -22,11 +20,10 @@ def test_artificial_ledger_a_equals_b() -> None:
     assert led.trainable > 0
 
 
-def test_rnn_param_match_near_cortical() -> None:
+def test_rnn_param_match_near_cortical(cortical_refs: dict[str, str]) -> None:
     from nn_model_artificial.param_match import solve_hidden_size
 
-    refs = load_refs()
-    cortical_dir = resolve_cortical_ref("p16_cortical", refs)
+    cortical_dir = resolve_cortical_ref("p16_cortical", cortical_refs)
     cfg, _ = load_run_config(cortical_dir)
     model = PMNISTBioModel.from_artifacts(cfg.cell.artifacts_dir, cfg, device="cpu")
     target = ledger_cortical(model).trainable
@@ -35,9 +32,8 @@ def test_rnn_param_match_near_cortical() -> None:
         assert abs(actual - target) / target < 0.02
 
 
-def test_match_target_count_from_ledger() -> None:
-    refs = load_refs()
-    cortical_dir = resolve_cortical_ref("p16_cortical_50ep", refs)
+def test_match_target_count_from_ledger(cortical_refs: dict[str, str]) -> None:
+    cortical_dir = resolve_cortical_ref("p16_cortical_50ep", cortical_refs)
     cfg, _ = load_run_config(cortical_dir)
     model = PMNISTBioModel.from_artifacts(cfg.cell.artifacts_dir, cfg, device="cpu")
     led = ledger_cortical(model)
@@ -49,11 +45,10 @@ def test_match_target_count_from_ledger() -> None:
     assert b < a
 
 
-def test_b_match_hidden_size_near_cortical_b() -> None:
+def test_b_match_hidden_size_near_cortical_b(cortical_refs: dict[str, str]) -> None:
     from nn_model_artificial.param_match import solve_hidden_size
 
-    refs = load_refs()
-    cortical_dir = resolve_cortical_ref("p16_cortical_50ep", refs)
+    cortical_dir = resolve_cortical_ref("p16_cortical_50ep", cortical_refs)
     cfg, _ = load_run_config(cortical_dir)
     model = PMNISTBioModel.from_artifacts(cfg.cell.artifacts_dir, cfg, device="cpu")
     target_b = match_target_count(ledger_cortical(model), "gradient_active_B")
@@ -63,9 +58,8 @@ def test_b_match_hidden_size_near_cortical_b() -> None:
         assert 32 <= h <= 2048
 
 
-def test_cortical_b_leq_a() -> None:
-    refs = load_refs()
-    cortical_dir = resolve_cortical_ref("p16_cortical", refs)
+def test_cortical_b_leq_a(cortical_refs: dict[str, str]) -> None:
+    cortical_dir = resolve_cortical_ref("p16_cortical", cortical_refs)
     cfg, _ = load_run_config(cortical_dir)
     model = PMNISTBioModel.from_artifacts(cfg.cell.artifacts_dir, cfg, device="cpu")
     led = ledger_cortical(model)

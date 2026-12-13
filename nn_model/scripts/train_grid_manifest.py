@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import os
 import sys
 import traceback
 from pathlib import Path
@@ -48,12 +49,13 @@ def _validate_manifest_row(r: dict) -> None:
     if is_random_conn_run_id(run_id):
         art = _portable_path(str(r["artifacts_dir"]))
         if "random_matched" not in art.as_posix():
-            raise ValueError(f"{run_id}: random_conn artifacts_dir must be random_matched, got {art}")
+            raise ValueError(
+                f"{run_id}: random_conn artifacts_dir must be random_matched, got {art}"
+            )
     phase = str(r["phase"])
     if phase == "ART" and "hidden_size" not in r:
         raise ValueError(
-            f"{run_id}: ART manifest row missing hidden_size; "
-            "regenerate thesis_manifest.json"
+            f"{run_id}: ART manifest row missing hidden_size; regenerate thesis_manifest.json"
         )
 
 
@@ -85,11 +87,55 @@ def _write_summary(summary_csv: Path, rows: list[dict]) -> None:
         w.writerows(rows)
 
 
-def _train_bio(r: dict, out_dir: Path) -> dict:
-    import json
+def _atomic_write_text(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    tmp.write_text(text, encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def _write_shard_result(grid_dir: Path, run_id: str, row: dict) -> None:
+    shard_path = grid_dir / "task_results" / f"{run_id}.json"
+    _atomic_write_text(shard_path, json.dumps(row, indent=2) + "\n")
+
+
+def _write_shard_error(grid_dir: Path, run_id: str, exc: Exception) -> None:
+    err_path = grid_dir / "task_errors" / f"{run_id}.log"
+    content = (
+        "=" * 72
+        + "\n"
+        + f"run_id={run_id}\n"
+        + f"error={type(exc).__name__}: {exc}\n"
+        + traceback.format_exc()
+    )
+    _atomic_write_text(err_path, content)
+
+
+def _clear_shard_error(grid_dir: Path, run_id: str) -> None:
+    err_path = grid_dir / "task_errors" / f"{run_id}.log"
+    if err_path.is_file():
+        err_path.unlink(missing_ok=True)
+
+
+def _print_cuda_diagnostics() -> None:
+    import torch
+
+    if not torch.cuda.is_available():
+        return
+    n = torch.cuda.device_count()
+    dev = torch.cuda.current_device()
+    props = torch.cuda.get_device_properties(dev)
+    vram_gb = props.total_memory / (1024**3)
+    print(
+        f"CUDA ready: torch={torch.__version__} cuda={torch.version.cuda} "
+        f"devices={n} active={dev} ({props.name}, {vram_gb:.1f} GiB)",
+        flush=True,
+    )
+
+
+def _train_bio(r: dict, out_dir: Path, *, device_override: str | None = None) -> dict:
 
     from nn_model.input_augment import train_augment_from_dict
-    from nn_model.run_layout import is_fashion_run_id
     from nn_model_biological.common.experiment import RunSpec, run_experiment
     from nn_model_biological.config import BioModelConfig
 
@@ -144,7 +190,7 @@ def _train_bio(r: dict, out_dir: Path) -> dict:
         spec,
         artifacts_dir=_portable_path(str(r["artifacts_dir"])),
         runs_root=runs_root,
-        device=str(r.get("device", "cuda")),
+        device=device_override or str(r.get("device", "cuda")),
         model_cfg_base=model_cfg_base,
     )
     _assert_saved_bio_cache(run_id, Path(res.output_dir))
@@ -159,7 +205,7 @@ def _train_bio(r: dict, out_dir: Path) -> dict:
     }
 
 
-def _train_art(r: dict, out_dir: Path) -> dict:
+def _train_art(r: dict, out_dir: Path, *, device_override: str | None = None) -> dict:
     from nn_model.benchmark.param_ledger import ledger_artificial
     from nn_model.input_augment import train_augment_from_dict
     from nn_model_artificial.config import RunSpec
@@ -177,9 +223,7 @@ def _train_art(r: dict, out_dir: Path) -> dict:
     )
     out_dir.mkdir(parents=True, exist_ok=True)
     probe = (
-        BaselineGRUModel(input_dim, h)
-        if model_type == "gru"
-        else BaselineRNNModel(input_dim, h)
+        BaselineGRUModel(input_dim, h) if model_type == "gru" else BaselineRNNModel(input_dim, h)
     )
     led = ledger_artificial(probe, family=model_type)
     spec = RunSpec(
@@ -205,7 +249,7 @@ def _train_art(r: dict, out_dir: Path) -> dict:
         reference_trainable=target_b,
         model_type=model_type,
         runs_root=out_dir.parent,
-        device=str(r.get("device", "cuda")),
+        device=device_override or str(r.get("device", "cuda")),
         param_ledger={
             "match_target": r.get("match_target", "gradient_active_B"),
             "reference_target_B": target_b,
@@ -233,6 +277,35 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--grid-dir", type=Path, default=DEFAULT_GRID_DIR)
     p.add_argument("--only", type=str, default=None)
     p.add_argument(
+        "--index",
+        type=int,
+        action="append",
+        default=None,
+        help="0-based manifest row index to run (repeatable; e.g. --index $SLURM_ARRAY_TASK_ID).",
+    )
+    p.add_argument(
+        "--print-manifest-table",
+        action="store_true",
+        help="Print tab-separated index, run_id, group, phase, p for all manifest rows and exit.",
+    )
+    p.add_argument(
+        "--shard-output",
+        action="store_true",
+        help="Write per-run JSON/error shards under <grid-dir>/task_results and task_errors "
+        "instead of overwriting shared grid_summary.csv (safe for parallel Slurm tasks).",
+    )
+    p.add_argument(
+        "--device",
+        type=str,
+        default=None,
+        help="Optional device override for all selected runs (e.g. cuda, mps, auto, cpu).",
+    )
+    p.add_argument(
+        "--require-cuda",
+        action="store_true",
+        help="Fail fast (exit 4) if torch.cuda.is_available() is False.",
+    )
+    p.add_argument(
         "--skip-complete",
         action="store_true",
         help="Skip runs that pass thesis audit (complete + trusted). Default when unset: "
@@ -251,26 +324,68 @@ def main(argv: list[str] | None = None) -> int:
     args = p.parse_args(argv)
 
     manifest_path = _portable_path(args.manifest)
+    payload = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest_runs = list(payload["runs"])
+
+    if args.print_manifest_table:
+        for idx, r in enumerate(manifest_runs):
+            rid = str(r["run_id"])
+            grp = str(r.get("group", "unknown"))
+            ph = str(r.get("phase", ""))
+            p_val = r.get("p", r.get("pixels_per_step", ""))
+            print(f"{idx}\t{rid}\t{grp}\t{ph}\t{p_val}")
+        return 0
+
+    if args.only and args.index is not None:
+        print("error: use only one of --only or --index", file=sys.stderr)
+        return 2
+
+    if args.require_cuda:
+        import torch
+
+        if not torch.cuda.is_available():
+            print(
+                f"error: --require-cuda specified but torch.cuda.is_available() is False "
+                f"(torch={torch.__version__}, cuda={torch.version.cuda})",
+                file=sys.stderr,
+            )
+            return 4
+        _print_cuda_diagnostics()
+
     grid_dir = _portable_path(args.grid_dir)
     grid_dir.mkdir(parents=True, exist_ok=True)
     summary_csv = grid_dir / "grid_summary.csv"
     error_log = grid_dir / "grid_errors.log"
 
-    only_set: set[str] | None = None
-    if args.only:
+    selected_runs: list[tuple[int, dict]] = []
+    if args.index is not None:
+        seen_idx: set[int] = set()
+        for idx in args.index:
+            if idx < 0 or idx >= len(manifest_runs):
+                print(
+                    f"error: --index {idx} out of range [0, {len(manifest_runs) - 1}]",
+                    file=sys.stderr,
+                )
+                return 2
+            if idx not in seen_idx:
+                seen_idx.add(idx)
+                selected_runs.append((idx, manifest_runs[idx]))
+    elif args.only:
         only_set = {s.strip() for s in args.only.split(",") if s.strip()}
+        for idx, r in enumerate(manifest_runs):
+            if str(r["run_id"]) in only_set:
+                selected_runs.append((idx, r))
+    else:
+        selected_runs = list(enumerate(manifest_runs))
 
-    payload = json.loads(manifest_path.read_text(encoding="utf-8"))
     rows: list[dict] = []
 
-    for r in payload["runs"]:
+    for idx, r in selected_runs:
         run_id = str(r["run_id"])
-        if only_set is not None and run_id not in only_set:
-            continue
-
         phase = str(r["phase"])
         out_dir = _portable_path(str(r["output_dir"]))
         row: dict = {
+            "manifest_index": idx,
             "run_id": run_id,
             "phase": phase,
             "p": r.get("p", r.get("pixels_per_step")),
@@ -295,6 +410,10 @@ def main(argv: list[str] | None = None) -> int:
                 if audit.skip_training:
                     should_skip = True
                     skip_reason = "audit complete"
+                    if audit.val_acc is not None:
+                        row["best_val_acc"] = audit.val_acc
+                    if audit.best_epoch is not None:
+                        row["best_epoch"] = audit.best_epoch
                 elif audit.status == "untrusted":
                     print(
                         f"will retrain (untrusted): {run_id} — {'; '.join(audit.issues)}",
@@ -306,30 +425,41 @@ def main(argv: list[str] | None = None) -> int:
             if should_skip:
                 print(f"skip ({skip_reason}): {run_id}", flush=True)
                 row["status"] = "skipped"
+                if args.shard_output:
+                    _write_shard_result(grid_dir, run_id, row)
+                    _clear_shard_error(grid_dir, run_id)
                 rows.append(row)
                 continue
 
         try:
             _validate_manifest_row(r)
-            print(f"training {run_id} -> {out_dir}", flush=True)
+            print(f"training [{idx}] {run_id} -> {out_dir}", flush=True)
             if phase == "BIO":
-                row.update(_train_bio(r, out_dir))
+                row.update(_train_bio(r, out_dir, device_override=args.device))
             elif phase == "ART":
-                row.update(_train_art(r, out_dir))
+                row.update(_train_art(r, out_dir, device_override=args.device))
             else:
                 raise ValueError(f"unknown phase {phase}")
+            if args.shard_output:
+                _clear_shard_error(grid_dir, run_id)
         except Exception as exc:
             row["status"] = "failed"
             row["error"] = f"{type(exc).__name__}: {exc}"
-            _append_error(error_log, run_id, exc)
+            if args.shard_output:
+                _write_shard_error(grid_dir, run_id, exc)
+            else:
+                _append_error(error_log, run_id, exc)
 
+        if args.shard_output:
+            _write_shard_result(grid_dir, run_id, row)
         rows.append(row)
 
     if not rows:
         print("error: no runs matched", file=sys.stderr)
         return 2
 
-    _write_summary(summary_csv, rows)
+    if not args.shard_output:
+        _write_summary(summary_csv, rows)
     return 0 if all(r["status"] in ("ok", "skipped") for r in rows) else 1
 
 

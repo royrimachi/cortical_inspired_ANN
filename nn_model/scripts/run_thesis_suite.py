@@ -13,7 +13,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from nn_model.manifest_paths import resolve_manifest_path  # noqa: E402
 from nn_model.run_layout import (  # noqa: E402
     THESIS_SUITE_GROUPS,
     artifacts_dir,
@@ -23,7 +22,7 @@ from nn_model.run_layout import (  # noqa: E402
     is_fashion_run_id,
     is_random_conn_run_id,
 )
-from nn_model.thesis_audit import audit_run, audit_suite  # noqa: E402
+from nn_model.thesis_audit import audit_run  # noqa: E402
 
 MANIFEST = ROOT / "grids" / "thesis_suite" / "thesis_manifest.json"
 BUILD_MANIFEST = ROOT / "grids" / "thesis_suite" / "build_thesis_manifest.py"
@@ -47,15 +46,9 @@ def _prompt_yn(msg: str, *, default_no: bool = True) -> bool:
 
 
 def _find_python() -> str:
+    """Interpreter for subprocesses: explicit PY, else the active uv/venv Python."""
     if os.environ.get("PY"):
         return os.environ["PY"]
-    for cand in (
-        Path.home() / "miniconda3/envs/parti_nn/bin/python",
-        Path("/home/tfg/miniconda3/envs/parti_nn/bin/python"),
-        Path(sys.executable),
-    ):
-        if cand.is_file():
-            return str(cand)
     return sys.executable
 
 
@@ -98,33 +91,30 @@ def _artifact_missing(art: Path, *, random_matched: bool = False) -> list[str]:
     return missing
 
 
-def _preflight_needs(run_ids: list[str]) -> dict[str, set]:
+def _preflight_needs(run_ids: list[str]) -> dict[str, object]:
     need_pure = False
     need_random = False
-    pmnist_ps: set[int] = set()
+    pmnist_pure_ps: set[int] = set()
+    pmnist_random_ps: set[int] = set()
     pfashion_ps: set[int] = set()
 
     for rid in run_ids:
+        p = 14 if "_p14_" in rid else 28
         if is_random_conn_run_id(rid):
             need_random = True
-            pmnist_ps.add(28)
+            pmnist_random_ps.add(p)
         elif is_fashion_run_id(rid):
             need_pure = True
-            if "_p14_" in rid:
-                pfashion_ps.add(14)
-            else:
-                pfashion_ps.add(28)
+            pfashion_ps.add(p)
         else:
             need_pure = True
-            if "_p14_" in rid:
-                pmnist_ps.add(14)
-            else:
-                pmnist_ps.add(28)
+            pmnist_pure_ps.add(p)
 
     return {
         "pure": need_pure,
         "random": need_random,
-        "pmnist": pmnist_ps,
+        "pmnist_pure": pmnist_pure_ps,
+        "pmnist_random": pmnist_random_ps,
         "pfashion": pfashion_ps,
     }
 
@@ -171,7 +161,9 @@ def run_build_mnist_cache(py: str, p: int, *, fashion: bool = False) -> None:
         str(p),
     ]
     if fashion:
-        cmd.extend(["--dataset", "fashion_mnist", "--reuse-perm", str(artifacts_dir(ROOT) / "perm_784.pt")])
+        cmd.extend(
+            ["--dataset", "fashion_mnist", "--reuse-perm", str(artifacts_dir(ROOT) / "perm_784.pt")]
+        )
     subprocess.run(cmd, cwd=str(PREP_ROOT), env=env, check=True)
 
 
@@ -202,24 +194,31 @@ def preflight(
     auto_build: bool = False,
 ) -> bool:
     needs = _preflight_needs(run_ids)
+    need_pure = bool(needs["pure"])
+    need_random = bool(needs["random"])
+    pmnist_pure: set[int] = set(needs["pmnist_pure"])  # type: ignore[arg-type]
+    pmnist_random: set[int] = set(needs["pmnist_random"])  # type: ignore[arg-type]
+    pfashion: set[int] = set(needs["pfashion"])  # type: ignore[arg-type]
     missing_msgs: list[str] = []
 
-    if needs["pure"]:
+    if need_pure:
         missing_msgs.extend(_artifact_missing(artifacts_dir(ROOT), random_matched=False))
-    if needs["random"]:
+    if need_random:
         missing_msgs.extend(
             _artifact_missing(artifacts_dir_random_matched(ROOT), random_matched=True)
         )
 
-    for p in sorted(needs["pmnist"]):
-        if needs["random"] and p == 28:
-            cp = artifacts_dir_random_matched(ROOT) / f"pmnist_cache_p{p}.pt"
-        else:
-            cp = cache_path(p, ROOT)
+    for p in sorted(pmnist_pure):
+        cp = cache_path(p, ROOT)
         if not cp.is_file():
             missing_msgs.append(f"cache: {cp}")
 
-    for p in sorted(needs["pfashion"]):
+    for p in sorted(pmnist_random):
+        cp = artifacts_dir_random_matched(ROOT) / f"pmnist_cache_p{p}.pt"
+        if not cp.is_file():
+            missing_msgs.append(f"random-matched cache: {cp}")
+
+    for p in sorted(pfashion):
         cp = fashion_cache_path(p, ROOT)
         if not cp.is_file():
             missing_msgs.append(f"fashion cache: {cp}")
@@ -241,30 +240,33 @@ def preflight(
     elif not auto_build:
         return False
 
-    pure_missing = needs["pure"] and _artifact_missing(artifacts_dir(ROOT), random_matched=False)
+    pure_missing = need_pure and _artifact_missing(artifacts_dir(ROOT), random_matched=False)
     if pure_missing:
         print("Running cortical_v2_prep extract (H512_within_fixedk_pure)...")
         run_extract(py)
 
-    if needs["random"] and _artifact_missing(
-        artifacts_dir_random_matched(ROOT), random_matched=True
-    ):
+    # Fashion caches require perm_784.pt generated by an MNIST cache build.
+    if pfashion and not (artifacts_dir(ROOT) / "perm_784.pt").is_file():
+        if not pmnist_pure:
+            pmnist_pure.add(28)
+
+    for p in sorted(pmnist_pure):
+        cp = cache_path(p, ROOT)
+        if not cp.is_file():
+            print(f"Building pmnist cache p={p}...")
+            run_build_mnist_cache(py, p, fashion=False)
+
+    if need_random and _artifact_missing(artifacts_dir_random_matched(ROOT), random_matched=True):
         print("Running build_random_matched...")
         run_build_random_matched(py)
 
-    for p in sorted(needs["pmnist"]):
-        if needs["random"] and p == 28:
-            cp = artifacts_dir_random_matched(ROOT) / f"pmnist_cache_p{p}.pt"
-            if not cp.is_file():
-                print(f"Building random-matched pmnist cache p={p}...")
-                run_build_random_cache(py, p)
-        else:
-            cp = cache_path(p, ROOT)
-            if not cp.is_file():
-                print(f"Building pmnist cache p={p}...")
-                run_build_mnist_cache(py, p, fashion=False)
+    for p in sorted(pmnist_random):
+        cp = artifacts_dir_random_matched(ROOT) / f"pmnist_cache_p{p}.pt"
+        if not cp.is_file():
+            print(f"Building random-matched pmnist cache p={p}...")
+            run_build_random_cache(py, p)
 
-    for p in sorted(needs["pfashion"]):
+    for p in sorted(pfashion):
         cp = fashion_cache_path(p, ROOT)
         if not cp.is_file():
             print(f"Building pfashion cache p={p}...")
@@ -301,7 +303,9 @@ def print_table(table: list[dict]) -> None:
     print("-" * 95)
     for t in table:
         val = f"{t['val_acc']:.4f}" if t.get("val_acc") is not None else "  ---"
-        print(f"{t['num']:3d}  {t['status']:10}  {t['group']:12}  {t['p']:<2}  {t['run_id']}  ({val})")
+        print(
+            f"{t['num']:3d}  {t['status']:10}  {t['group']:12}  {t['p']:<2}  {t['run_id']}  ({val})"
+        )
 
 
 def _print_background_monitor(log: Path, pid_file: Path) -> None:
@@ -316,7 +320,7 @@ def _print_background_monitor(log: Path, pid_file: Path) -> None:
         print(f"  kill $(cat {pid_file})   # stop training")
     print(f"  cat {summary}")
     print(f"  cat {errors}")
-    print(f"  python scripts/audit_thesis_runs.py --only <run_id>")
+    print("  python scripts/audit_thesis_runs.py --only <run_id>")
 
 
 def train_sequential(
@@ -326,6 +330,7 @@ def train_sequential(
     skip_complete: bool,
     skip_complete_dumb: bool,
     background: bool = False,
+    device: str | None = None,
 ) -> int:
     """Train runs in one train_grid_manifest process (sequential runs inside, no parallel grids)."""
     if not run_ids:
@@ -352,6 +357,8 @@ def train_sequential(
         cmd.append("--skip-complete")
     elif skip_complete_dumb:
         cmd.append("--skip-complete-dumb")
+    if device:
+        cmd.extend(["--device", device])
 
     mode = "background" if background else "foreground"
     print(f"\nTraining {len(run_ids)} run(s) sequentially ({mode}, one GPU process):")
@@ -463,6 +470,17 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Build missing artifacts/caches without prompting (non-interactive).",
     )
+    p.add_argument(
+        "--prep-only",
+        action="store_true",
+        help="Build missing artifacts/caches for selected runs non-interactively and exit.",
+    )
+    p.add_argument(
+        "--device",
+        type=str,
+        default=None,
+        help="Optional device override passed to train_grid_manifest.py (e.g. cuda, mps, auto, cpu).",
+    )
     p.add_argument("--train", action="store_true", help="Train selected runs (sequential).")
     p.add_argument(
         "--background",
@@ -516,13 +534,19 @@ def main(argv: list[str] | None = None) -> int:
         return subprocess.run(cmd, cwd=str(ROOT)).returncode
 
     table = scan_table(
-        [r for r in all_rows if str(r["run_id"]) in set(run_ids)] if (args.only or args.group) else all_rows,
+        [r for r in all_rows if str(r["run_id"]) in set(run_ids)]
+        if (args.only or args.group)
+        else all_rows,
         manifest_by_id,
     )
 
     if args.scan_only:
         print_table(table)
         return 0
+
+    if args.prep_only:
+        ok = preflight(run_ids, py, interactive=False, auto_build=True)
+        return 0 if ok else 3
 
     if args.train:
         if not args.no_preflight:
@@ -547,6 +571,7 @@ def main(argv: list[str] | None = None) -> int:
             skip_complete=skip and not args.skip_complete_dumb,
             skip_complete_dumb=args.skip_complete_dumb,
             background=args.background,
+            device=args.device,
         )
 
     return interactive_menu(table, py, manifest_by_id)

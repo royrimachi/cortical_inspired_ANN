@@ -7,6 +7,9 @@ import json
 import sys
 from pathlib import Path
 
+import matplotlib
+
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import pandas as pd
 
@@ -93,8 +96,8 @@ def _bio_trainable_from_breakdown(pb: dict) -> int | None:
 
 def _bio_trainable_from_ledger(raw: dict) -> int:
     from nn_model.benchmark.param_ledger import ledger_cortical
-    from nn_model_biological.config import BioCellConfig, BioModelConfig
     from nn_model_biological.common.task_model import PMNISTBioModel
+    from nn_model_biological.config import BioCellConfig, BioModelConfig
 
     cell = raw.get("cell") or {}
     artifacts = _portable_artifacts(
@@ -108,7 +111,9 @@ def _bio_trainable_from_ledger(raw: dict) -> int:
         input_dim=p,
         pixels_per_step=p,
         readout_bins=readout_bins,
-        thalamic_targets=tuple(raw.get("thalamic_targets", raw.get("input_bins", ("L4_PC", "L6_PC")))),
+        thalamic_targets=tuple(
+            raw.get("thalamic_targets", raw.get("input_bins", ("L4_PC", "L6_PC")))
+        ),
     )
     model = PMNISTBioModel.from_artifacts(artifacts, cfg, device="cpu")
     return int(ledger_cortical(model).gradient_active)
@@ -204,7 +209,11 @@ def _variation_label(run_id: str, row: dict) -> str:
 def _regime_table() -> pd.DataFrame:
     return pd.DataFrame(
         [
-            {"p": 28, "T": PIXELS_PER_IMAGE // 28, "Role": "Nominal (7 bio axis sweeps + matched art)"},
+            {
+                "p": 28,
+                "T": PIXELS_PER_IMAGE // 28,
+                "Role": "Nominal (7 bio axis sweeps + matched art)",
+            },
             {"p": 14, "T": PIXELS_PER_IMAGE // 14, "Role": "Temporal stress (baseline only)"},
         ]
     )
@@ -258,7 +267,6 @@ def _match_groups_table() -> pd.DataFrame:
         if mrow.get("phase") != "ART" or int(mrow.get("p", 28)) != 28:
             continue
         family = "GRU" if "gru" in rid else "RNN"
-        tb = int(mrow["reference_target_B"])
         trainable = trainable_for_run(rid, resolve_run_dir(rid, root=ROOT))
         linked = mrow.get("linked_bio_run_ids", [])
         axes = [tc.axis_from_run_id(b) for b in linked]
@@ -402,7 +410,6 @@ def _plot_p28_axes(ctx: tc.StudyContext, family: str, out_path: Path) -> None:
     for rid, d in ctx.art_dirs.items():
         if tc.pixels_from_run_id(rid) != 28:
             continue
-        ar = ctx.art_rows[rid]
         ta = trainable_for_run(rid, d)
         a = tc.audit_metrics(d, "artificial")
         plot_rows.append(
@@ -421,14 +428,16 @@ def _plot_p28_axes(ctx: tc.StudyContext, family: str, out_path: Path) -> None:
     order = [a for a in tc.AXIS_ORDER if a in set(bio_df["axis"])]
     bio_df["_ord"] = bio_df["axis"].map({a: i for i, a in enumerate(order)})
     bio_df = bio_df.sort_values("_ord")
-    ax.bar(bio_df["axis"].tolist(), bio_df["val_acc"], alpha=0.85, color="#4c72b0", label="biological")
+    ax.bar(
+        bio_df["axis"].tolist(), bio_df["val_acc"], alpha=0.85, color="#4c72b0", label="biological"
+    )
     for _, r in plot_df[plot_df["paradigm"] == "artificial"].iterrows():
         ax.axhline(r["val_acc"], linestyle="--", alpha=0.75, linewidth=1.5, label=r["axis"])
     ax.set_ylabel("best validation accuracy")
     ax.set_title(f"p=28 — {family.upper()}: biological variations vs matched artificial controls")
     ax.set_ylim(0, 1.0)
     handles, labels = ax.get_legend_handles_labels()
-    by_label = dict(zip(labels, handles))
+    by_label = dict(zip(labels, handles, strict=False))
     ax.legend(by_label.values(), by_label.keys(), fontsize=8, loc="lower right")
     plt.xticks(rotation=35, ha="right")
     plt.tight_layout()
@@ -522,10 +531,10 @@ def _eval_prefix_curve(
     max_batches: int,
     device: str,
 ):
-    import temporal_compare_helpers as tch
     from dataclasses import replace
 
     import nn_model_artificial.eval as art_eval
+    import temporal_compare_helpers as tch
 
     if row["paradigm"] == "artificial":
         orig_load = art_eval.load_run_config
@@ -643,9 +652,9 @@ def main() -> int:
         bio_id, art_id = _baseline_pair_ids(family)
         train_runs: list[tuple[str, Path, str]] = []
         if bio_id in ctx.bio_dirs:
-            train_runs.append((bio_id, ctx.bio_dirs[bio_id], f"biological baseline"))
+            train_runs.append((bio_id, ctx.bio_dirs[bio_id], "biological baseline"))
         if art_id in ctx.art_dirs:
-            train_runs.append((art_id, ctx.art_dirs[art_id], f"artificial control"))
+            train_runs.append((art_id, ctx.art_dirs[art_id], "artificial control"))
         _plot_training_val_curves(
             train_runs,
             FIG_DIR / f"{family}_learning_curves.pdf",

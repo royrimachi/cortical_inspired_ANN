@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import sys
@@ -11,21 +12,22 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts"
 PREP = ROOT.parent / "cortical_v2_prep"
-MEMORIA_FIGURES = ROOT.parent.parent / "memoria" / "figures"
 ARTIFACTS = PREP / "artifacts" / "H512_within_fixedk_pure"
+sys.path.insert(0, str(SCRIPTS))
+from thesis_suite_figures import MEMORIA_FIGURES  # noqa: E402
 
 
 def _run(script: str) -> None:
     cmd = [sys.executable, str(SCRIPTS / script)]
+    env = {**os.environ, "MPLBACKEND": "Agg"}
     print(f"\n=== {script} ===")
-    subprocess.run(cmd, check=True, cwd=ROOT)
+    subprocess.run(cmd, check=True, cwd=ROOT, env=env)
 
 
 def _generate_pmnist_grid() -> None:
     sys.path.insert(0, str(PREP / "src"))
-    import torch
     import matplotlib.pyplot as plt
-    from cortical_v2_prep.config import PrepConfig
+    import torch
 
     cache_path = ARTIFACTS / "pmnist_cache_p28.pt"
     if not cache_path.is_file():
@@ -58,8 +60,8 @@ def _generate_pmnist_grid() -> None:
 
 def _generate_fashion_grid() -> None:
     sys.path.insert(0, str(PREP / "src"))
-    import torch
     import matplotlib.pyplot as plt
+    import torch
     from cortical_v2_prep.viz import FASHION_MNIST_CLASSES, reconstruct_canonical_image
 
     cache_path = ARTIFACTS / "pfashion_mnist_cache_p28.pt"
@@ -108,6 +110,7 @@ def _generate_fashion_grid() -> None:
     fig.savefig(out, dpi=150, bbox_inches="tight")
     plt.close(fig)
     if out.is_file():
+        MEMORIA_FIGURES.mkdir(parents=True, exist_ok=True)
         dst = MEMORIA_FIGURES / "pfashion_item_grid.png"
         shutil.copy2(out, dst)
         print(f"Saved {out} and copied to {dst}")
@@ -116,9 +119,8 @@ def _generate_fashion_grid() -> None:
 def _generate_random_conn_ablation_figure() -> None:
     """Brain vs random-matched preparation: $M_dense$ and $|W_{bio}|$ (thesis §9.6)."""
     sys.path.insert(0, str(PREP / "src"))
-    import numpy as np
-    import torch
     import matplotlib.pyplot as plt
+    import numpy as np
     from cortical_v2_prep.visualize_random_matched import _downsample_mask, _load_dense
 
     brain_dir = PREP / "artifacts" / "H512_within_fixedk_pure"
@@ -131,12 +133,13 @@ def _generate_random_conn_ablation_figure() -> None:
         w_brain, m_brain = _load_dense(brain_dir)
         w_rand, m_rand = _load_dense(random_dir)
     except (FileNotFoundError, OSError, ValueError) as exc:
-        print(f"WARNING: could not load connectivity artifacts ({exc}); skipping random-conn figure")
+        print(
+            f"WARNING: could not load connectivity artifacts ({exc}); skipping random-conn figure"
+        )
         return
     nnz = int(m_brain.sum())
     assert int(m_rand.sum()) == nnz, "nnz mismatch brain vs random-matched"
 
-    ds = 128
     panels = (
         (_downsample_mask(m_brain), "Brain $M_{\\mathrm{dense}}$"),
         (_downsample_mask(m_rand), "Random $M_{\\mathrm{dense}}$"),
@@ -144,7 +147,7 @@ def _generate_random_conn_ablation_figure() -> None:
         (_downsample_mask(np.abs(w_rand) * m_rand), "Random $|W_{\\mathrm{bio}}|$"),
     )
     fig, axes = plt.subplots(2, 2, figsize=(8.2, 7.2))
-    for ax, (arr, title) in zip(axes.flat, panels):
+    for ax, (arr, title) in zip(axes.flat, panels, strict=False):
         vmax = float(np.percentile(arr[arr > 0], 99.5)) if np.any(arr > 0) else 1.0
         im = ax.imshow(arr, aspect="equal", cmap="magma", vmin=0.0, vmax=vmax)
         ax.set_title(title, fontsize=10)

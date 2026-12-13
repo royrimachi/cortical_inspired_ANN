@@ -3,13 +3,12 @@
 from __future__ import annotations
 
 import torch
-
 from nn_model.benchmark.param_ledger import ledger_cortical
-from nn_model.benchmark.refs import load_refs, resolve_cortical_ref
-from nn_model_biological.config import BioCellConfig, BioModelConfig
-from nn_model_biological.rnn_bio.cell import CorticalElmanCell
+from nn_model.benchmark.refs import resolve_cortical_ref
 from nn_model_biological.common.eval import load_run_config
 from nn_model_biological.common.task_model import PMNISTBioModel
+from nn_model_biological.config import BioCellConfig, BioModelConfig
+from nn_model_biological.rnn_bio.cell import CorticalElmanCell
 
 
 def test_elman_forward_shape() -> None:
@@ -29,9 +28,8 @@ def test_elman_model_from_artifacts() -> None:
     assert logits.shape == (2, 10)
 
 
-def test_elman_ledger_counts_p16() -> None:
-    refs = load_refs()
-    cortical_dir = resolve_cortical_ref("p16_cortical_50ep", refs)
+def test_elman_ledger_counts_p16(cortical_refs: dict[str, str]) -> None:
+    cortical_dir = resolve_cortical_ref("p16_cortical_50ep", cortical_refs)
     v2_cfg, _ = load_run_config(cortical_dir)
     gru_cfg = BioModelConfig(cell=v2_cfg.cell)
     elman_cfg = BioModelConfig(
@@ -73,9 +71,8 @@ def test_elman_full_col_mask_all_ones() -> None:
     assert torch.all(cell.col_mask_rec > 0.5).item()
 
 
-def test_elman_full_plasticity_greater_than_pc() -> None:
-    refs = load_refs()
-    cortical_dir = resolve_cortical_ref("p16_cortical_50ep", refs)
+def test_elman_full_plasticity_greater_than_pc(cortical_refs: dict[str, str]) -> None:
+    cortical_dir = resolve_cortical_ref("p16_cortical_50ep", cortical_refs)
     v2_cfg, _ = load_run_config(cortical_dir)
     pc_cfg = BioModelConfig(
         cell=BioCellConfig(
@@ -90,9 +87,7 @@ def test_elman_full_plasticity_greater_than_pc() -> None:
         )
     )
     pc = PMNISTBioModel.from_artifacts(pc_cfg.cell.artifacts_dir, pc_cfg, device="cpu")
-    full = PMNISTBioModel.from_artifacts(
-        full_cfg.cell.artifacts_dir, full_cfg, device="cpu"
-    )
+    full = PMNISTBioModel.from_artifacts(full_cfg.cell.artifacts_dir, full_cfg, device="cpu")
     led_pc = ledger_cortical(pc)
     led_full = ledger_cortical(full)
     fwd_pc = led_pc.breakdown["plasticity_gradient_active"]
@@ -101,9 +96,8 @@ def test_elman_full_plasticity_greater_than_pc() -> None:
     assert fwd_pc == 89_844
 
 
-def test_elman_full_ledger_counts_p16() -> None:
-    refs = load_refs()
-    cortical_dir = resolve_cortical_ref("p16_cortical_50ep", refs)
+def test_elman_full_ledger_counts_p16(cortical_refs: dict[str, str]) -> None:
+    cortical_dir = resolve_cortical_ref("p16_cortical_50ep", cortical_refs)
     v2_cfg, _ = load_run_config(cortical_dir)
     full_cfg = BioModelConfig(
         cell=BioCellConfig(
@@ -111,9 +105,7 @@ def test_elman_full_ledger_counts_p16() -> None:
             cell_type="rnn_bio_full",
         )
     )
-    full = PMNISTBioModel.from_artifacts(
-        full_cfg.cell.artifacts_dir, full_cfg, device="cpu"
-    )
+    full = PMNISTBioModel.from_artifacts(full_cfg.cell.artifacts_dir, full_cfg, device="cpu")
     led = ledger_cortical(full)
     m_nnz = led.breakdown["M_dense_nnz"]
     assert led.trainable == 272_848

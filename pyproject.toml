@@ -1,0 +1,72 @@
+[project]
+name = "cortical-inspired-ann"
+version = "0.1.0"
+description = "Brain-inspired neural networks: SONATA extraction, cortical topology prep, and PyTorch models"
+readme = "README.md"
+requires-python = ">=3.11,<3.13"
+dependencies = []
+
+[dependency-groups]
+dev = [
+  # Runtime extras not declared as hard dependencies by the member packages
+  "torch>=2.14,<2.15",
+  "torchvision>=0.29,<0.30",
+  "scikit-learn>=1.4",
+  "seaborn>=0.13",
+  # Quality tooling
+  "ruff>=0.17",
+  "mypy>=1.10",
+  "pytest>=8.0",
+  "pytest-cov>=7.0",
+  "pre-commit>=4.7",
+  # Notebook support
+  "ipykernel>=6.29",
+  "ipywidgets>=8.1",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["brain_data_extraction", "cortical_v2_prep", "nn_model"]
+
+# Linux / CUDA hosts: use PyTorch cu126 wheels (compatible with Driver >= 560,
+# including Driver 580.x / CUDA 13.0 on merit-gpu1 and RTX 4080 nodes).
+# macOS (Apple Silicon / Metal MPS) continues using PyPI wheels automatically.
+# Alternative if all Linux nodes run Driver >= 580: replace cu126 with cu130.
+[[tool.uv.index]]
+name = "pytorch-cu126"
+url = "https://download.pytorch.org/whl/cu126"
+explicit = true
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cu126", marker = "sys_platform == 'linux'" }]
+torchvision = [{ index = "pytorch-cu126", marker = "sys_platform == 'linux'" }]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+extend-exclude = [
+  "cortical_v2_prep/artifacts",
+  "nn_model/runs",
+  "nn_model/old_runs_invalid_archive",
+  "brain_data_extraction/data",
+  ".venv",
+  "**/__pycache__",
+  "**/.ipynb_checkpoints",
+]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "UP", "B"]
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"brain_data_extraction/scripts/**/*.py" = ["E402"]
+"nn_model/scripts/**/*.py" = ["E402"]
+"**/notebooks/**/*.py" = ["E402"]
+
+[tool.mypy]
+python_version = "3.11"
+files = ["cortical_v2_prep/src", "nn_model/src"]
+ignore_missing_imports = true
+check_untyped_defs = false

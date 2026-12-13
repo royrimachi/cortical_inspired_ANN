@@ -45,3 +45,13 @@ nn_model/docs/**/*.pdf
 
 # Archived invalid runs (local only)
 nn_model/old_runs_invalid_archive/
+
+# uv / local tooling
+.venv/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Slurm job logs
+slurm/logs/

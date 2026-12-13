@@ -169,9 +169,7 @@ def _attach_paths(row: dict[str, Any], *, root: Path) -> dict[str, Any]:
         art = artifacts_dir(root)
         out["artifacts_dir"] = to_manifest_path(art, nn_root=root)
         out["cache_path"] = to_manifest_path(cache_path(p, root=root), nn_root=root)
-        out["output_dir"] = to_manifest_path(
-            art_run_dir(fam, p, tb, rid, root=root), nn_root=root
-        )
+        out["output_dir"] = to_manifest_path(art_run_dir(fam, p, tb, rid, root=root), nn_root=root)
     else:
         raise ValueError(f"unknown phase for {rid}: {phase}")
 
@@ -186,7 +184,9 @@ def _attach_paths(row: dict[str, Any], *, root: Path) -> dict[str, Any]:
     return out
 
 
-def row_from_config(run_id: str, run_dir: Path, cfg: dict[str, Any], *, root: Path) -> dict[str, Any]:
+def row_from_config(
+    run_id: str, run_dir: Path, cfg: dict[str, Any], *, root: Path
+) -> dict[str, Any]:
     """Build a manifest row from an on-disk config.json (folder name is authoritative run_id)."""
     phase = _phase_from_run_id(run_id)
     p = int(cfg.get("pixels_per_step", pixels_from_run_id(run_id)))
@@ -207,7 +207,9 @@ def row_from_config(run_id: str, run_dir: Path, cfg: dict[str, Any], *, root: Pa
         "tau_source": str(cfg.get("tau_source", "builtin")),
         "readout_pool": str(cfg.get("readout_pool", "last")),
         "readout_bins": list(cfg.get("readout_bins", ["L6_PC", "L5_PC"])),
-        "input_bins": list(cfg.get("thalamic_targets") or cfg.get("input_bins", ["L4_PC", "L6_PC"])),
+        "input_bins": list(
+            cfg.get("thalamic_targets") or cfg.get("input_bins", ["L4_PC", "L6_PC"])
+        ),
     }
     row.update(_TRAINING_DEFAULTS)
 
@@ -258,9 +260,7 @@ def synthesize_gru_random_conn_row(
 ) -> dict[str, Any]:
     """Manifest row for missing GRU random_conn (heterogeneous or const_tau)."""
     run_id = _GRU_CONST_TAU if const_tau else _GRU_RANDOM
-    template_cfg = _load_template_cfg(
-        discovered, _RNN_CONST_TAU if const_tau else _RNN_RANDOM
-    )
+    template_cfg = _load_template_cfg(discovered, _RNN_CONST_TAU if const_tau else _RNN_RANDOM)
     row: dict[str, Any] = {
         "phase": "BIO",
         "run_id": run_id,
@@ -271,16 +271,8 @@ def synthesize_gru_random_conn_row(
         "p": 28,
         "axis_change": "random_conn_baseline",
         "H_tag": "H512",
-        "lr": (
-            float(template_cfg.get("lr", 0.005))
-            if const_tau
-            else 0.001
-        ),
-        "grad_clip_max": (
-            float(template_cfg.get("grad_clip_max", 10.0))
-            if const_tau
-            else 0.0
-        ),
+        "lr": (float(template_cfg.get("lr", 0.005)) if const_tau else 0.001),
+        "grad_clip_max": (float(template_cfg.get("grad_clip_max", 10.0)) if const_tau else 0.0),
         "tau_source": "builtin",
         "readout_pool": str(template_cfg.get("readout_pool", "last")),
         "readout_bins": list(template_cfg.get("readout_bins", ["L6_PC", "L5_PC"])),
@@ -306,12 +298,14 @@ def synthesize_rnn_random_conn_row(
     discovered: dict[str, Path],
     *,
     root: Path,
+    const_tau: bool = False,
 ) -> dict[str, Any]:
-    """Manifest row for missing RNN-full heterogeneous random_conn baseline."""
-    template_cfg = _load_template_cfg(discovered, _RNN_CONST_TAU)
+    """Manifest row for a missing RNN-full random_conn baseline."""
+    run_id = _RNN_CONST_TAU if const_tau else _RNN_RANDOM
+    template_cfg = _load_template_cfg(discovered, _RNN_CONST_TAU if const_tau else _RNN_RANDOM)
     row: dict[str, Any] = {
         "phase": "BIO",
-        "run_id": _RNN_RANDOM,
+        "run_id": run_id,
         "cell_type": "rnn_bio_full",
         "model_family": "rnnfull",
         "pixels_per_step": 28,
@@ -331,6 +325,8 @@ def synthesize_rnn_random_conn_row(
         "reference_brain_run_id": "rnn_bio_full_H512_p28_fixedk_pure_builtin_baseline",
         "pending_train": True,
     }
+    if const_tau:
+        row["tau_uniform_ms"] = float(template_cfg.get("tau_uniform_ms", 20.0))
     row.update(_TRAINING_DEFAULTS)
     if "checkpoint_every" in template_cfg:
         row["checkpoint_every"] = int(template_cfg["checkpoint_every"])
@@ -394,6 +390,10 @@ def ensure_random_conn_bio_pair(
         )
     if _RNN_RANDOM not in discovered and _RNN_RANDOM not in rows_by_id:
         rows_by_id[_RNN_RANDOM] = synthesize_rnn_random_conn_row(discovered, root=root)
+    if _RNN_CONST_TAU not in discovered and _RNN_CONST_TAU not in rows_by_id:
+        rows_by_id[_RNN_CONST_TAU] = synthesize_rnn_random_conn_row(
+            discovered, root=root, const_tau=True
+        )
 
 
 def ensure_elman_pc_baseline(
@@ -499,10 +499,11 @@ def discover_manifest_rows(*, root: Path | None = None) -> list[dict[str, Any]]:
             row["output_dir"] = to_manifest_path(canon, nn_root=base)
         rows_by_id[run_id] = row
 
+    # Curated hyperparameters win over synthesized placeholders for missing runs.
+    ensure_hyperparams_rows(rows_by_id, discovered, root=base)
     ensure_random_conn_bio_pair(rows_by_id, discovered, root=base)
     ensure_elman_pc_baseline(rows_by_id, discovered, root=base)
     ensure_variant_rows(rows_by_id, discovered, root=base)
-    ensure_hyperparams_rows(rows_by_id, discovered, root=base)
 
     missing = THESIS_SUITE_RUN_IDS - set(rows_by_id)
     if missing:

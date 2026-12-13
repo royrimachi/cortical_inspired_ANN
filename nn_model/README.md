@@ -49,7 +49,7 @@ pip install -e . --no-deps
 ./run_tests.sh
 ```
 
-On a fresh clone expect **110 passed**, **7 failed** (optional ledger/elman tests that need local `runs/benchmark/refs.json`), **11 skipped**.
+With the fast selection (`-m "not slow"`) expect **106 passed**, **22 skipped**, **3 deselected**. The optional ledger/Elman tests skip when a local `runs/benchmark/refs.json` is absent.
 
 ## Example: thesis suite (scan)
 

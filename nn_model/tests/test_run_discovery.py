@@ -6,7 +6,6 @@ import json
 from pathlib import Path
 
 import pytest
-
 from nn_model.run_discovery import discover_manifest_rows, discover_run_dirs
 from nn_model.run_layout import (
     RANDOM_ABLATION_RUN_IDS,
@@ -43,20 +42,36 @@ def test_bio_family_rnn_bio_full_before_rnn_bio(nn_model_root: Path):
     assert "rnnfull" not in pc_path.parts
 
 
-def test_discover_bio_art_only(nn_model_root: Path):
-    discovered = discover_run_dirs(root=nn_model_root)
-    assert discovered
+def test_discover_bio_art_only(tmp_path: Path):
+    # Build a minimal runs/ tree so the test does not depend on gitignored local runs.
+    for rel in (
+        "biological/gru/H512/p28/baseline/run_bio",
+        "artificial/gru/H512/p28/11951/run_art",
+        "other/ignored/run_other",
+    ):
+        run_dir = tmp_path / "runs" / rel
+        run_dir.mkdir(parents=True)
+        (run_dir / "config.json").write_text("{}", encoding="utf-8")
+
+    discovered = discover_run_dirs(root=tmp_path)
+
+    assert set(discovered) == {"run_bio", "run_art"}
     for run_dir in discovered.values():
-        rel = run_dir.relative_to(nn_model_root / "runs")
+        rel = run_dir.relative_to(tmp_path / "runs")
         top = rel.parts[0]
         assert top in ("biological", "artificial"), rel
 
 
-def test_manifest_includes_gru_const_tau_when_missing(nn_model_root: Path):
+def test_manifest_includes_all_random_conn_rows_when_missing(nn_model_root: Path):
     rows = discover_manifest_rows(root=nn_model_root)
-    ids = {str(r["run_id"]) for r in rows}
-    assert "gru_bio_H512_p28_random_conn_builtin_baseline_const_tau" in ids
+    by_id = {str(r["run_id"]): r for r in rows}
+    assert "gru_bio_H512_p28_random_conn_builtin_baseline_const_tau" in by_id
+    assert RANDOM_ABLATION_RUN_IDS <= set(by_id)
     assert len(rows) == 45
+
+    rnn_const_tau = by_id["rnn_bio_full_H512_p28_random_conn_builtin_baseline_const_tau"]
+    assert rnn_const_tau["axis_change"] == "random_conn_baseline"
+    assert rnn_const_tau["tau_uniform_ms"] == 20.0
 
 
 def test_random_conn_bio_four_ids():

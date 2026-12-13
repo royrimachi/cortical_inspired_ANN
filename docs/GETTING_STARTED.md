@@ -16,6 +16,19 @@ Linear path from blueprint data to a trained V2 p-MNIST model. The repo root for
 
 ## Environments
 
+### uv (recommended on macOS)
+
+The repo root is a uv workspace; one environment covers extraction, prep, and training.
+
+```bash
+uv sync --all-packages     # creates .venv and installs all three components + dev tools
+uv run pre-commit install
+```
+
+If you prefer separate conda environments (e.g. Linux/CUDA), use the commands below.
+
+### conda
+
 ```bash
 # Extraction (optional full SONATA pipeline)
 cd brain_data_extraction && conda env create -f environment.yml && conda activate brain_extract

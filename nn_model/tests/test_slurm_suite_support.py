@@ -1,0 +1,240 @@
+"""Tests for Slurm multi-GPU support, shard isolation, preflight, finalizer, and MPS."""
+
+from __future__ import annotations
+
+import csv
+import importlib.util
+import json
+import sys
+from pathlib import Path
+
+import pytest
+import torch
+
+NN_MODEL_ROOT = Path(__file__).resolve().parents[1]
+SCRIPTS_DIR = NN_MODEL_ROOT / "scripts"
+MANIFEST_PATH = NN_MODEL_ROOT / "grids" / "thesis_suite" / "thesis_manifest.json"
+REF_TABLES_PATH = NN_MODEL_ROOT / "docs" / "generated" / "results_synthesis" / "tables.tex"
+
+
+def _load_script(name: str):
+    path = SCRIPTS_DIR / f"{name}.py"
+    spec = importlib.util.spec_from_file_location(f"test_mod_{name}", path)
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_print_manifest_table_lists_all_45_runs(capsys: pytest.CaptureFixture[str]) -> None:
+    tgm = _load_script("train_grid_manifest")
+    rc = tgm.main(["--manifest", str(MANIFEST_PATH), "--print-manifest-table"])
+    assert rc == 0
+    lines = [line for line in capsys.readouterr().out.splitlines() if line.strip()]
+    expected = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))["runs"]
+    assert len(lines) == len(expected) == 45
+    assert lines[0].startswith("0\tart_gru_H512_p14_B8871\t")
+    assert lines[44].startswith("44\trnn_bio_full_H512_p28_trainaug_noise020\t")
+
+
+def test_shard_output_isolates_parallel_indices(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    tgm = _load_script("train_grid_manifest")
+    manifest = tmp_path / "manifest.json"
+    rows = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))["runs"]
+    manifest.write_text(json.dumps({"runs": rows[:2]}), encoding="utf-8")
+
+    grid_dir = tmp_path / "grid"
+
+    monkeypatch.setattr(tgm, "_validate_manifest_row", lambda r: None)
+    monkeypatch.setattr(
+        tgm,
+        "_train_art",
+        lambda r, out_dir, device_override=None: {
+            "status": "ok",
+            "best_val_acc": 0.9123,
+            "best_epoch": 12,
+            "device_override": device_override,
+        },
+    )
+
+    rc0 = tgm.main(
+        [
+            "--manifest",
+            str(manifest),
+            "--grid-dir",
+            str(grid_dir),
+            "--index",
+            "0",
+            "--shard-output",
+            "--force-retrain",
+        ]
+    )
+    rc1 = tgm.main(
+        [
+            "--manifest",
+            str(manifest),
+            "--grid-dir",
+            str(grid_dir),
+            "--index",
+            "1",
+            "--shard-output",
+            "--force-retrain",
+        ]
+    )
+    assert rc0 == 0
+    assert rc1 == 0
+    assert not (grid_dir / "grid_summary.csv").exists()
+
+    shard0 = grid_dir / "task_results" / f"{rows[0]['run_id']}.json"
+    shard1 = grid_dir / "task_results" / f"{rows[1]['run_id']}.json"
+    assert shard0.is_file()
+    assert shard1.is_file()
+    assert json.loads(shard0.read_text(encoding="utf-8"))["manifest_index"] == 0
+    assert json.loads(shard1.read_text(encoding="utf-8"))["manifest_index"] == 1
+
+
+def test_require_cuda_fails_fast_when_unavailable(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    tgm = _load_script("train_grid_manifest")
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
+    rc = tgm.main(
+        [
+            "--manifest",
+            str(MANIFEST_PATH),
+            "--grid-dir",
+            str(tmp_path),
+            "--index",
+            "0",
+            "--require-cuda",
+        ]
+    )
+    assert rc == 4
+    assert "torch.cuda.is_available() is False" in capsys.readouterr().err
+
+
+def test_preflight_needs_tracks_pure_and_random_p28_independently() -> None:
+    rts = _load_script("run_thesis_suite")
+    rows = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))["runs"]
+    all_ids = [str(r["run_id"]) for r in rows]
+
+    needs = rts._preflight_needs(all_ids)
+    assert needs["pure"] is True
+    assert needs["random"] is True
+    assert needs["pmnist_pure"] == {14, 28}
+    assert needs["pmnist_random"] == {28}
+    assert needs["pfashion"] == {14, 28}
+
+
+def test_finalize_merges_shards_and_parses_reference_tables(tmp_path: Path) -> None:
+    fin = _load_script("finalize_thesis_suite")
+
+    ref_entries = fin.parse_reference_tables(REF_TABLES_PATH)
+    assert len(ref_entries) >= 16
+    by_id = {e.run_id: e.ref_val_acc for e in ref_entries}
+    assert by_id["gru_bio_H512_p28_fixedk_pure_builtin_baseline"] == pytest.approx(0.9454)
+    assert by_id["art_gru_H512_p28_B11951"] == pytest.approx(0.9478)
+
+    rows = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))["runs"][:2]
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text(json.dumps({"runs": rows}), encoding="utf-8")
+
+    grid_dir = tmp_path / "grid"
+    shard_dir = grid_dir / "task_results"
+    shard_dir.mkdir(parents=True, exist_ok=True)
+    for idx, r in enumerate(rows):
+        (shard_dir / f"{r['run_id']}.json").write_text(
+            json.dumps(
+                {
+                    "manifest_index": idx,
+                    "run_id": r["run_id"],
+                    "status": "ok",
+                    "best_val_acc": 0.90 + 0.01 * idx,
+                    "best_epoch": 10 + idx,
+                    "stop_reason": "early_stop_patience",
+                }
+            ),
+            encoding="utf-8",
+        )
+
+    rc = fin.finalize_suite(
+        manifest_path=manifest,
+        grid_dir=grid_dir,
+        reference_tables=REF_TABLES_PATH,
+        allow_partial=True,
+    )
+    assert rc == 0
+
+    summary_csv = grid_dir / "grid_summary.csv"
+    assert summary_csv.is_file()
+    with summary_csv.open(encoding="utf-8") as fp:
+        csv_rows = list(csv.DictReader(fp))
+    assert [r["run_id"] for r in csv_rows] == [r["run_id"] for r in rows]
+
+    comp_md = grid_dir / "reproduction_comparison.md"
+    comp_json = grid_dir / "reproduction_comparison.json"
+    assert comp_md.is_file()
+    assert comp_json.is_file()
+    assert "art_gru_H512_p14_B8871" in comp_md.read_text(encoding="utf-8")
+
+
+def test_resolve_figures_dir_env_override_and_fallback(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    tsf = _load_script("thesis_suite_figures")
+    custom = tmp_path / "custom_figs"
+    monkeypatch.setenv("THESIS_FIGURES_OUT", str(custom))
+    assert tsf.resolve_figures_dir() == custom.resolve()
+
+    monkeypatch.delenv("THESIS_FIGURES_OUT", raising=False)
+    fake_root = tmp_path / "standalone_clone" / "nn_model"
+    fake_root.mkdir(parents=True)
+    monkeypatch.setattr(tsf, "ROOT", fake_root)
+    assert tsf.resolve_figures_dir() == (fake_root / "docs" / "figures" / "thesis_suite").resolve()
+
+
+def test_device_helpers_support_mps_and_auto(monkeypatch: pytest.MonkeyPatch) -> None:
+    from nn_model_artificial import device as art_dev
+    from nn_model_biological.common import device as bio_dev
+
+    for mod in (bio_dev, art_dev):
+        assert mod.resolve_device(None).type in ("cuda", "cpu")
+        monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
+        monkeypatch.setattr(mod, "mps_available", lambda: True)
+        assert mod.resolve_device("auto").type == "mps"
+        assert mod.resolve_device("mps").type == "mps"
+        assert mod.resolve_device("cuda").type == "cpu"
+
+        monkeypatch.setattr(mod, "mps_available", lambda: False)
+        assert mod.resolve_device("auto").type == "cpu"
+        assert mod.resolve_device("mps").type == "cpu"
+
+        assert mod._device_matches(torch.device("cpu"), torch.device("cpu"))
+        assert mod._device_matches(torch.device("mps:0"), torch.device("mps"))
+        assert not mod._device_matches(torch.device("cpu"), torch.device("mps"))
+
+
+@pytest.mark.skipif(not torch.backends.mps.is_available(), reason="Apple Silicon MPS unavailable")
+def test_artificial_models_mps_forward_backward_smoke() -> None:
+    from nn_model_artificial.device import assert_model_on_device, resolve_device, seed_all
+    from nn_model_artificial.model import BaselineGRUModel, BaselineRNNModel
+
+    dev = resolve_device("mps")
+    assert dev.type == "mps"
+    seed_all(0)
+
+    x = torch.randn(4, 28, 28, device=dev)
+    y = torch.randint(0, 10, (4,), device=dev)
+
+    for model in (
+        BaselineGRUModel(28, 16, num_classes=10).to(dev),
+        BaselineRNNModel(28, 16, num_classes=10).to(dev),
+    ):
+        assert_model_on_device(model, dev)
+        logits = model(x)
+        loss = torch.nn.functional.cross_entropy(logits, y)
+        loss.backward()
+        assert torch.isfinite(loss).item()
