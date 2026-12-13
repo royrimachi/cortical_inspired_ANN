@@ -238,3 +238,151 @@ def test_artificial_models_mps_forward_backward_smoke() -> None:
         loss = torch.nn.functional.cross_entropy(logits, y)
         loss.backward()
         assert torch.isfinite(loss).item()
+
+
+def test_partition_runs_into_shards_covers_and_balances_45_runs() -> None:
+    tgm = _load_script("train_grid_manifest")
+    rows = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))["runs"]
+    indexed = list(enumerate(rows))
+
+    for k in (4, 6):
+        shards = tgm.partition_runs_into_shards(indexed, k)
+        assert len(shards) == k
+        flat_indices = [idx for shard in shards for idx, _ in shard]
+        assert len(flat_indices) == 45
+        assert set(flat_indices) == set(range(45))
+
+        # All 4 BIO p=14 runs (heaviest) must land on 4 distinct shards when k >= 4
+        bio_p14_shards = {
+            sid
+            for sid, shard in enumerate(shards)
+            for _, r in shard
+            if r["phase"] == "BIO" and int(r["pixels_per_step"]) == 14
+        }
+        assert len(bio_p14_shards) == 4
+
+
+def test_cli_indices_and_sharded_execution(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    tgm = _load_script("train_grid_manifest")
+    rows = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))["runs"]
+    grid_dir = tmp_path / "grid"
+
+    # Verify --print-shards outputs K shard headers cleanly
+    rc_print = tgm.main(["--manifest", str(MANIFEST_PATH), "--print-shards", "4"])
+    assert rc_print == 0
+    out = capsys.readouterr().out
+    for sid in range(4):
+        assert f"Shard {sid} (" in out
+
+    monkeypatch.setattr(tgm, "_validate_manifest_row", lambda r: None)
+    monkeypatch.setattr(
+        tgm,
+        "_train_art",
+        lambda r, out_dir, device_override=None: {"status": "ok", "best_val_acc": 0.9},
+    )
+    monkeypatch.setattr(
+        tgm,
+        "_train_bio",
+        lambda r, out_dir, device_override=None: {"status": "ok", "best_val_acc": 0.9},
+    )
+
+    # Indices 0 (ART p=14), 2 (ART p=28), 14 (BIO p=14), 17 (BIO p=28) across 2 shards
+    for sid in (0, 1):
+        rc = tgm.main(
+            [
+                "--manifest",
+                str(MANIFEST_PATH),
+                "--grid-dir",
+                str(grid_dir),
+                "--indices",
+                "0,2,14,17",
+                "--num-shards",
+                "2",
+                "--shard-id",
+                str(sid),
+                "--shard-output",
+                "--force-retrain",
+            ]
+        )
+        assert rc == 0
+
+    shard_files = sorted((grid_dir / "task_results").glob("*.json"))
+    expected_ids = {rows[i]["run_id"] for i in (0, 2, 14, 17)}
+    assert {p.stem for p in shard_files} == expected_ids
+
+
+def test_multigpu_pool_gpu_detection_ordering_and_dispatch(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pool = _load_script("run_multigpu_pool")
+
+    assert pool.detect_gpu_ids("0, 2,3") == ["0", "2", "3"]
+    monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "1,3")
+    assert pool.detect_gpu_ids(None) == ["1", "3"]
+    monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "NoDevFiles")
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
+    assert pool.detect_gpu_ids(None) == []
+
+    rows = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))["runs"]
+    ordered = pool.order_runs_heaviest_first(list(enumerate(rows)))
+    # Top 4 heaviest runs must be the 4 BIO p=14 runs (weight=6)
+    top4 = ordered[:4]
+    assert all(r["phase"] == "BIO" and int(r["pixels_per_step"]) == 14 for _, r in top4)
+
+    # Dry-run exits 0 without touching GPUs
+    assert (
+        pool.main(
+            [
+                "--manifest",
+                str(MANIFEST_PATH),
+                "--grid-dir",
+                str(tmp_path / "grid_dry"),
+                "--gpus",
+                "0,1,2,3",
+                "--dry-run",
+            ]
+        )
+        == 0
+    )
+
+    # End-to-end mocked dispatch across 2 GPUs for 4 selected runs
+    recorded: list[tuple[list[str], str, str]] = []
+
+    class _FakeProc:
+        def __init__(self, cmd, cwd=None, env=None, stdout=None, stderr=None):
+            recorded.append(
+                (
+                    list(cmd),
+                    env.get("CUDA_VISIBLE_DEVICES", ""),
+                    env.get("OMP_NUM_THREADS", ""),
+                )
+            )
+            if stdout is not None:
+                stdout.write("mock train ok\n")
+
+        def wait(self) -> int:
+            return 0
+
+    monkeypatch.setattr(pool.subprocess, "Popen", _FakeProc)
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
+    monkeypatch.setenv("SLURM_CPUS_PER_TASK", "8")
+
+    log_dir = tmp_path / "logs"
+    rc = pool.run_pool(
+        manifest_path=MANIFEST_PATH,
+        grid_dir=tmp_path / "grid",
+        log_dir=log_dir,
+        indices="0,2,14,17",
+        gpus="0,1",
+        force_retrain=True,
+        require_cuda=True,
+    )
+    assert rc == 0
+    assert len(recorded) == 4
+    dispatched_indices = {cmd[cmd.index("--index") + 1] for cmd, _, _ in recorded}
+    assert dispatched_indices == {"0", "2", "14", "17"}
+    assert all(cvd in ("0", "1") for _, cvd, _ in recorded)
+    assert all(omp == "4" for _, _, omp in recorded)
+    assert len(list(log_dir.glob("run_*.log"))) == 4

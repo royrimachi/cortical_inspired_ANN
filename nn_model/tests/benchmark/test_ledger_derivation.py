@@ -3,14 +3,19 @@
 from __future__ import annotations
 
 import pytest
-
 from nn_model.benchmark.param_ledger import _plastic_nnz_m_and_col, ledger_cortical
-from nn_model_biological.config import BioCellConfig, BioModelConfig
 from nn_model_biological.common.task_model import PMNISTBioModel
+from nn_model_biological.config import BioCellConfig, BioModelConfig
 
 H = 512
 P = 16
 C = 10
+
+_DEFAULT_H512_TOPO = BioCellConfig().artifacts_dir / "topology.pt"
+pytestmark = pytest.mark.skipif(
+    not _DEFAULT_H512_TOPO.is_file(),
+    reason=f"legacy H512 artifacts not built: {_DEFAULT_H512_TOPO}",
+)
 
 
 def _gru_model() -> PMNISTBioModel:

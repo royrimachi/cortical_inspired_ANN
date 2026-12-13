@@ -1,10 +1,10 @@
 # Running the Thesis Suite on the `merit` Slurm Cluster
 
-This guide covers reproducing the **45-run H512 thesis suite** in parallel across the `merit` Slurm GPU cluster while keeping local Apple Silicon (Metal/MPS) development working out of the box.
+This guide covers reproducing the **45-run H512 thesis suite** on the `merit` Slurm GPU cluster while keeping local Apple Silicon (Metal/MPS) development working out of the box.
 
-## Cluster Hardware & CUDA Environment
+## Cluster Hardware, QOS Limits & CUDA Environment
 
-Based on the `merit` partition layout:
+Confirmed `merit` cluster configuration:
 
 | Node | GPUs | Cores / Socket | Notes |
 |---|---|---|---|
@@ -12,21 +12,28 @@ Based on the `merit` partition layout:
 | `merit-gpu2` | 1× NVIDIA RTX 4080 | 16 | Single-GPU node |
 | `merit-gpu3` | 1× NVIDIA RTX 4080 | 16 | Single-GPU node |
 
-- **PyTorch CUDA wheels (`cu126`)**: Root [`pyproject.toml`](../pyproject.toml) pins `torch>=2.14,<2.15` and `torchvision>=0.29,<0.30` and maps Linux installs to `https://download.pytorch.org/whl/cu126` (`torch 2.14.1+cu126`, `torchvision 0.29.1+cu126`). This is compatible with Driver `580.196.07` (CUDA 13.0) and any CUDA 12.6+ driver on `merit-gpu2`/`merit-gpu3`. (PyPI `torch 2.15.0` bundles CUDA 13.2, which exceeds Driver 580.)
-- **CPU packing**: Each training task requests `--gres=gpu:1 --cpus-per-task=2` and sets `OMP_NUM_THREADS=2` / `MKL_NUM_THREADS=2`, allowing all 4 GPUs on `merit-gpu1` (16 cores) to run concurrently without CPU starvation.
+| QOS | `MaxSubmitPU` | `MaxJobsPU` | `MaxWall` |
+|---|---|---|---|
+| `normal` | `1` | `1` | `12:00:00` |
+
+Because `normal` allows **only 1 submitted/running Slurm job at a time** (`MaxSubmitPU=1, MaxJobsPU=1`) with a **12-hour walltime** (`MaxWall=12:00:00`), [`slurm/submit_thesis_suite.sh`](../slurm/submit_thesis_suite.sh) defaults to **single-job multi-GPU mode** ([`slurm/00_all_in_one.sbatch`](../slurm/00_all_in_one.sbatch)).
+
+- **PyTorch CUDA wheels (`cu126`)**: Root [`pyproject.toml`](../pyproject.toml) pins `torch>=2.14,<2.15` and `torchvision>=0.29,<0.30` and maps Linux installs to `https://download.pytorch.org/whl/cu126` (`torch 2.14.1+cu126`, `torchvision 0.29.1+cu126`). This is compatible with Driver `580.196.07` (CUDA 13.0) and any CUDA 12.6+ driver on `merit-gpu2`/`merit-gpu3`.
 - **No `uv` lock contention**: Compute jobs call `.venv/bin/python` directly instead of `uv run`.
 
-## Pipeline Architecture
+## Pipeline Architecture (Single-Job Multi-GPU)
 
 ```text
-Login node (online)         Stage 0 (CPU, offline)       Stage 1 (GPU Array, offline)        Stage 2 (1 GPU, offline)
-slurm/setup_env.sh  ─────▶  slurm/01_prep.sbatch  ─ok─▶  slurm/02_train_array.sbatch  ─any─▶ slurm/03_postprocess.sbatch
-• uv sync (cu126)           • run_thesis_suite.py        • --array=0-44%6                    • finalize_thesis_suite.py
-• download MNIST &            --all --prep-only          • --index $SLURM_ARRAY_TASK_ID      • audit_thesis_runs.py (45/45)
-  Fashion-MNIST raw         • cortical-v2-prep verify    • --shard-output --require-cuda     • compare / export tables & figs
+Login node (online)         1 Slurm Job: slurm/00_all_in_one.sbatch (--gres=gpu:4, --cpus-per-task=8, --time=12:00:00)
+slurm/setup_env.sh  ─────▶  ├── Stage 0: Prep & verify (CPU, skipped if --skip-prep)
+• uv sync (cu126)           ├── Stage 1: nn_model/scripts/run_multigpu_pool.py
+• download MNIST &          │            • 4 GPU workers (CUDA_VISIBLE_DEVICES=0, 1, 2, 3)
+  Fashion-MNIST raw         │            • Heaviest-first dynamic queue (BIO p=14 -> BIO p=28 -> ART)
+                            │            • Per-run logs + atomic shards + --skip-complete
+                            └── Stage 2: Finalize, audit 45/45, reference diff, export tables & figures (GPU 0)
 ```
 
-Each task writes its own shard (`nn_model/runs/grids/thesis_suite/task_results/<run_id>.json` and `task_errors/<run_id>.log`) so parallel tasks never race on `grid_summary.csv`. Stage 2 merges all shards, snapshots and compares against the committed reference values in [`nn_model/docs/generated/results_synthesis/tables.tex`](../nn_model/docs/generated/results_synthesis/tables.tex), and writes `nn_model/runs/grids/thesis_suite/reproduction_comparison.md`.
+Each worker pins one run to one GPU via `CUDA_VISIBLE_DEVICES`, caps `OMP_NUM_THREADS` / `MKL_NUM_THREADS`, writes per-run logs to `slurm/logs/runs_<jobid>/`, and writes atomic shards to `nn_model/runs/grids/thesis_suite/task_results/<run_id>.json`. Stage 2 merges all shards, snapshots and compares against the committed reference values in [`nn_model/docs/generated/results_synthesis/tables.tex`](../nn_model/docs/generated/results_synthesis/tables.tex), and writes `nn_model/runs/grids/thesis_suite/reproduction_comparison.md`.
 
 ## 1. One-Time Login Node Setup
 
@@ -41,59 +48,63 @@ This runs `uv sync --all-packages` (installing Linux `cu126` PyTorch), pre-downl
 
 ## 2. Run a 1-GPU Smoke Test
 
-Validate CUDA execution, offline prep, and Slurm job chaining with a single baseline run (`gru_bio_H512_p28_fixedk_pure_builtin_baseline`, manifest index `17`):
+Validate CUDA execution, offline prep, and Stage 0–2 inside 1 Slurm job (1 GPU, 1h walltime, baseline index `17`):
 
 ```bash
 ./slurm/submit_thesis_suite.sh --smoke
 ```
 
-Check `slurm/logs/prep_<jobid>.out`, `slurm/logs/train_<jobid>_17.out`, and `slurm/logs/post_<jobid>.out`. Confirm the training log prints `CUDA ready: ...` with an RTX 5000 Ada or RTX 4080.
+Monitor `slurm/logs/suite_<jobid>.out` and `slurm/logs/runs_<jobid>/run_17_*.log`. Confirm the log prints `CUDA ready: ...` with an RTX 5000 Ada or RTX 4080.
 
 ## 3. Launch the Full 45-Run Suite
 
-If you already ran `--smoke` (so prep artifacts and caches are built), you can skip prep or let it verify in seconds:
+Submits **1 Slurm job** requesting `--gres=gpu:4 --cpus-per-task=8 --time=12:00:00` (runs on `merit-gpu1` across all 4 RTX 5000 Ada GPUs):
 
 ```bash
 ./slurm/submit_thesis_suite.sh --skip-prep
-# Or full 3-stage pipeline from scratch:
+# Or include Stage 0 prep in the same job if you skipped --smoke:
 ./slurm/submit_thesis_suite.sh
 ```
 
 Useful options:
 
 ```bash
-# Limit or raise concurrent GPU tasks (default: 6)
-./slurm/submit_thesis_suite.sh --max-concurrent 4
+# Use 2 GPUs or 1 GPU instead (e.g., if merit-gpu1 is busy or QOS caps GPUs per job)
+./slurm/submit_thesis_suite.sh --gpus 1 --skip-prep
+./slurm/submit_thesis_suite.sh --gpus 2 --skip-prep
 
 # Run only one group (final, fashion, trainaug, random_conn, variants, elman_pc)
 ./slurm/submit_thesis_suite.sh --group fashion
 
-# Print sbatch commands without submitting
+# Print exact sbatch command without submitting
 ./slurm/submit_thesis_suite.sh --dry-run
+
+# Inspect worker queue ordering locally
+.venv/bin/python nn_model/scripts/run_multigpu_pool.py --gpus 0,1,2,3 --dry-run
 
 # Inspect manifest index -> run_id mapping
 .venv/bin/python nn_model/scripts/train_grid_manifest.py --print-manifest-table
 ```
 
-## 4. Monitor & Resume Failed / Timed-Out Tasks
+*(For clusters with `MaxSubmitPU > 1`, `--multi-job [--shards N | --per-run]` is also available to chain separate `01_prep` → `02_train_array` → `03_postprocess` jobs.)*
+
+## 4. Monitor & Resume After Walltime / Failure
 
 ```bash
 squeue -u "$USER"
-sacct -j <TRAIN_JOB_ID> --format=JobID,JobName%20,NodeList,State,Elapsed,ExitCode
-ls -la slurm/logs/
+tail -f slurm/logs/suite_<JOB_ID>.out
+sacct -j <JOB_ID> --format=JobID,JobName%20,NodeList,State,Elapsed,ExitCode
 ```
 
-If any tasks fail or hit walltime, re-submit **only** the missing/untrusted runs:
+Because every completed run saves its checkpoint and `audit_run` passes independently, if the 12-hour `MaxWall` expires before all 45 runs finish, simply re-submit **only** the missing/untrusted runs in 1 new job:
 
 ```bash
-./slurm/submit_thesis_suite.sh --retry-missing --skip-prep --train-time 12:00:00
+./slurm/submit_thesis_suite.sh --retry-missing --skip-prep
 ```
-
-Already-complete runs are also skipped automatically by `--skip-complete`.
 
 ## 5. Review Reproduction Results
 
-After `03_postprocess.sbatch` finishes, inspect:
+After Stage 2 finishes, inspect:
 
 - `nn_model/runs/grids/thesis_suite/reproduction_comparison.md` (side-by-side reference vs. reproduced `best_val_acc` across all thesis tables)
 - `nn_model/runs/grids/thesis_suite/audit_report.json` (expects 45/45 `complete`)

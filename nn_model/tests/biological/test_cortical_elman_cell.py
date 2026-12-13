@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import pytest
 import torch
 from nn_model.benchmark.param_ledger import ledger_cortical
 from nn_model.benchmark.refs import resolve_cortical_ref
@@ -10,7 +11,14 @@ from nn_model_biological.common.task_model import PMNISTBioModel
 from nn_model_biological.config import BioCellConfig, BioModelConfig
 from nn_model_biological.rnn_bio.cell import CorticalElmanCell
 
+_DEFAULT_H512_TOPO = BioCellConfig().artifacts_dir / "topology.pt"
+_REQUIRES_H512_ARTIFACTS = pytest.mark.skipif(
+    not _DEFAULT_H512_TOPO.is_file(),
+    reason=f"legacy H512 artifacts not built: {_DEFAULT_H512_TOPO}",
+)
 
+
+@_REQUIRES_H512_ARTIFACTS
 def test_elman_forward_shape() -> None:
     cfg = BioCellConfig(cell_type="rnn_bio")
     cell = CorticalElmanCell.from_artifacts(cfg.artifacts_dir, cfg, device="cpu")
@@ -20,6 +28,7 @@ def test_elman_forward_shape() -> None:
     assert h2.shape == (4, cell.H)
 
 
+@_REQUIRES_H512_ARTIFACTS
 def test_elman_model_from_artifacts() -> None:
     cfg = BioModelConfig(cell=BioCellConfig(cell_type="rnn_bio"))
     model = PMNISTBioModel.from_artifacts(cfg.cell.artifacts_dir, cfg, device="cpu")
@@ -50,6 +59,7 @@ def test_elman_ledger_counts_p16(cortical_refs: dict[str, str]) -> None:
     assert led_e.breakdown["rnn_variant"] == "pc"
 
 
+@_REQUIRES_H512_ARTIFACTS
 def test_elman_full_forward_shape() -> None:
     cfg = BioCellConfig(cell_type="rnn_bio_full")
     cell = CorticalElmanCell.from_artifacts(
@@ -62,6 +72,7 @@ def test_elman_full_forward_shape() -> None:
     assert cell.recurrence_mode == "full"
 
 
+@_REQUIRES_H512_ARTIFACTS
 def test_elman_full_col_mask_all_ones() -> None:
     cfg = BioCellConfig(cell_type="rnn_bio_full")
     cell = CorticalElmanCell.from_artifacts(

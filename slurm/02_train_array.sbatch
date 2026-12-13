@@ -7,7 +7,7 @@
 #SBATCH --cpus-per-task=2
 #SBATCH --mem=16G
 #SBATCH --time=06:00:00
-#SBATCH --array=0-44%6
+#SBATCH --array=0-3
 #SBATCH --output=slurm/logs/train_%A_%a.out
 
 set -euo pipefail
@@ -30,17 +30,28 @@ slurm_print_env
 
 cd "$REPO_ROOT/nn_model"
 
-EXTRA_ARGS=()
-if [[ "${FORCE_RETRAIN:-0}" == "1" ]]; then
-  EXTRA_ARGS+=(--force-retrain)
+CMD_ARGS=(
+  --manifest grids/thesis_suite/thesis_manifest.json
+  --grid-dir runs/grids/thesis_suite
+  --shard-output
+  --require-cuda
+)
+
+NUM_SHARDS="${NUM_SHARDS:-0}"
+if [[ "$NUM_SHARDS" -gt 0 ]]; then
+  CMD_ARGS+=(--num-shards "$NUM_SHARDS" --shard-id "${SLURM_ARRAY_TASK_ID}")
+  if [[ -n "${RUN_INDICES:-}" ]]; then
+    # RUN_INDICES uses ':' delimiter in --export so sbatch does not split on commas.
+    CMD_ARGS+=(--indices "${RUN_INDICES//:/,}")
+  fi
 else
-  EXTRA_ARGS+=(--skip-complete)
+  CMD_ARGS+=(--index "${SLURM_ARRAY_TASK_ID}")
 fi
 
-"$PYTHON_BIN" -u scripts/train_grid_manifest.py \
-  --manifest grids/thesis_suite/thesis_manifest.json \
-  --grid-dir runs/grids/thesis_suite \
-  --index "${SLURM_ARRAY_TASK_ID}" \
-  --shard-output \
-  --require-cuda \
-  "${EXTRA_ARGS[@]}"
+if [[ "${FORCE_RETRAIN:-0}" == "1" ]]; then
+  CMD_ARGS+=(--force-retrain)
+else
+  CMD_ARGS+=(--skip-complete)
+fi
+
+"$PYTHON_BIN" -u scripts/train_grid_manifest.py "${CMD_ARGS[@]}"

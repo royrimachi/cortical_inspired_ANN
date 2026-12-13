@@ -133,6 +133,71 @@ def _print_cuda_diagnostics() -> None:
     )
 
 
+def _estimated_run_weight(r: dict) -> int:
+    """Rough relative runtime weight for LPT shard balancing across GPUs."""
+    phase = str(r.get("phase", ""))
+    p_val = int(r.get("pixels_per_step", r.get("p", 28)))
+    if phase == "BIO":
+        if p_val == 14:
+            return 6
+        ct = str(r.get("cell_type", ""))
+        if ct.startswith("gru"):
+            return 4
+        return 3
+    return 2 if p_val == 14 else 1
+
+
+def partition_runs_into_shards(
+    indexed_runs: list[tuple[int, dict]],
+    num_shards: int,
+) -> list[list[tuple[int, dict]]]:
+    """Deterministically pack runs into K balanced shards (LPT greedy bin-packing)."""
+    k = int(num_shards)
+    if k < 1:
+        raise ValueError(f"num_shards must be >= 1, got {num_shards}")
+    shards: list[list[tuple[int, dict]]] = [[] for _ in range(k)]
+    weights = [0] * k
+
+    ordered = sorted(
+        indexed_runs,
+        key=lambda item: (-_estimated_run_weight(item[1]), item[0]),
+    )
+    for idx, row in ordered:
+        target = min(range(k), key=lambda s: (weights[s], len(shards[s]), s))
+        shards[target].append((idx, row))
+        weights[target] += _estimated_run_weight(row)
+
+    for shard in shards:
+        shard.sort(key=lambda item: item[0])
+    return shards
+
+
+def _parse_indices_spec(spec: str, max_len: int) -> list[int]:
+    """Parse comma-separated indices/ranges (e.g. '0,4,10-13') into unique sorted indices."""
+    out: list[int] = []
+    seen: set[int] = set()
+    for raw_part in spec.split(","):
+        part = raw_part.strip()
+        if not part:
+            continue
+        if "-" in part:
+            bounds = part.split("-", 1)
+            start = int(bounds[0].strip())
+            end = int(bounds[1].strip())
+            if start > end:
+                raise ValueError(f"invalid range {part!r}: start > end")
+            seq = range(start, end + 1)
+        else:
+            seq = (int(part),)
+        for idx in seq:
+            if idx < 0 or idx >= max_len:
+                raise ValueError(f"index {idx} out of range [0, {max_len - 1}]")
+            if idx not in seen:
+                seen.add(idx)
+                out.append(idx)
+    return out
+
+
 def _train_bio(r: dict, out_dir: Path, *, device_override: str | None = None) -> dict:
 
     from nn_model.input_augment import train_augment_from_dict
@@ -284,6 +349,30 @@ def main(argv: list[str] | None = None) -> int:
         help="0-based manifest row index to run (repeatable; e.g. --index $SLURM_ARRAY_TASK_ID).",
     )
     p.add_argument(
+        "--indices",
+        type=str,
+        default=None,
+        help="Comma-separated 0-based indices or ranges (e.g. 0,4,10-13).",
+    )
+    p.add_argument(
+        "--num-shards",
+        type=int,
+        default=None,
+        help="Total number of load-balanced shards (used with --shard-id).",
+    )
+    p.add_argument(
+        "--shard-id",
+        type=int,
+        default=None,
+        help="0-based shard index to execute (0 <= shard_id < num_shards).",
+    )
+    p.add_argument(
+        "--print-shards",
+        type=int,
+        default=None,
+        help="Print load-balanced shard assignments for K shards and exit.",
+    )
+    p.add_argument(
         "--print-manifest-table",
         action="store_true",
         help="Print tab-separated index, run_id, group, phase, p for all manifest rows and exit.",
@@ -336,9 +425,78 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{idx}\t{rid}\t{grp}\t{ph}\t{p_val}")
         return 0
 
-    if args.only and args.index is not None:
-        print("error: use only one of --only or --index", file=sys.stderr)
+    selectors_used = sum(
+        bool(x) for x in (args.only, args.index is not None, args.indices is not None)
+    )
+    if selectors_used > 1:
+        print("error: use only one of --only, --index, or --indices", file=sys.stderr)
         return 2
+
+    if (args.num_shards is None) != (args.shard_id is None):
+        print("error: --num-shards and --shard-id must be provided together", file=sys.stderr)
+        return 2
+    if args.num_shards is not None:
+        if args.num_shards < 1:
+            print("error: --num-shards must be >= 1", file=sys.stderr)
+            return 2
+        if args.shard_id is None or args.shard_id < 0 or args.shard_id >= args.num_shards:
+            print(
+                f"error: --shard-id {args.shard_id} out of range [0, {args.num_shards - 1}]",
+                file=sys.stderr,
+            )
+            return 2
+
+    selected_runs: list[tuple[int, dict]] = []
+    if args.index is not None:
+        seen_idx: set[int] = set()
+        for idx in args.index:
+            if idx < 0 or idx >= len(manifest_runs):
+                print(
+                    f"error: --index {idx} out of range [0, {len(manifest_runs) - 1}]",
+                    file=sys.stderr,
+                )
+                return 2
+            if idx not in seen_idx:
+                seen_idx.add(idx)
+                selected_runs.append((idx, manifest_runs[idx]))
+    elif args.indices is not None:
+        try:
+            parsed_indices = _parse_indices_spec(args.indices, len(manifest_runs))
+        except ValueError as exc:
+            print(f"error: invalid --indices: {exc}", file=sys.stderr)
+            return 2
+        selected_runs = [(idx, manifest_runs[idx]) for idx in parsed_indices]
+    elif args.only:
+        only_set = {s.strip() for s in args.only.split(",") if s.strip()}
+        for idx, r in enumerate(manifest_runs):
+            if str(r["run_id"]) in only_set:
+                selected_runs.append((idx, r))
+    else:
+        selected_runs = list(enumerate(manifest_runs))
+
+    if args.print_shards is not None:
+        if args.print_shards < 1:
+            print("error: --print-shards must be >= 1", file=sys.stderr)
+            return 2
+        shards = partition_runs_into_shards(selected_runs, args.print_shards)
+        for sid, shard in enumerate(shards):
+            w = sum(_estimated_run_weight(r) for _, r in shard)
+            print(f"Shard {sid} ({len(shard)} runs, weight={w}):")
+            for idx, r in shard:
+                print(f"  [{idx:2d}] (w={_estimated_run_weight(r)}) {r['run_id']}")
+        return 0
+
+    if args.num_shards is not None and args.shard_id is not None:
+        shards = partition_runs_into_shards(selected_runs, args.num_shards)
+        selected_runs = shards[args.shard_id]
+        w = sum(_estimated_run_weight(r) for _, r in selected_runs)
+        print(
+            f"Shard {args.shard_id}/{args.num_shards}: {len(selected_runs)} run(s), est_weight={w}",
+            flush=True,
+        )
+        if not selected_runs:
+            print("Shard has no assigned runs; exiting cleanly.", flush=True)
+            return 0
 
     if args.require_cuda:
         import torch
@@ -356,27 +514,6 @@ def main(argv: list[str] | None = None) -> int:
     grid_dir.mkdir(parents=True, exist_ok=True)
     summary_csv = grid_dir / "grid_summary.csv"
     error_log = grid_dir / "grid_errors.log"
-
-    selected_runs: list[tuple[int, dict]] = []
-    if args.index is not None:
-        seen_idx: set[int] = set()
-        for idx in args.index:
-            if idx < 0 or idx >= len(manifest_runs):
-                print(
-                    f"error: --index {idx} out of range [0, {len(manifest_runs) - 1}]",
-                    file=sys.stderr,
-                )
-                return 2
-            if idx not in seen_idx:
-                seen_idx.add(idx)
-                selected_runs.append((idx, manifest_runs[idx]))
-    elif args.only:
-        only_set = {s.strip() for s in args.only.split(",") if s.strip()}
-        for idx, r in enumerate(manifest_runs):
-            if str(r["run_id"]) in only_set:
-                selected_runs.append((idx, r))
-    else:
-        selected_runs = list(enumerate(manifest_runs))
 
     rows: list[dict] = []
 
