@@ -27,6 +27,7 @@ SKIP_PREP=0
 SKIP_POST=0
 FORCE_RETRAIN=0
 ALLOW_PARTIAL=0
+WAIT_FOR_JOB=0
 DRY_RUN=0
 
 usage() {
@@ -64,6 +65,7 @@ Workflow controls:
   --skip-post              Skip Stage 2 audit, tables & figure exports
   --force-retrain          Retrain even audit-complete runs
   --allow-partial          Pass ALLOW_PARTIAL=1 to post-processing
+  --wait                   Block until the submitted single job finishes (passes sbatch --wait)
   --dry-run                Print sbatch command(s) without submitting
   -h, --help               Show this help
 EOF
@@ -91,6 +93,7 @@ while [[ $# -gt 0 ]]; do
     --skip-post) SKIP_POST=1; shift ;;
     --force-retrain) FORCE_RETRAIN=1; shift ;;
     --allow-partial) ALLOW_PARTIAL=1; shift ;;
+    --wait) WAIT_FOR_JOB=1; shift ;;
     --dry-run) DRY_RUN=1; shift ;;
     -h|--help) usage; exit 0 ;;
     *) echo "Unknown option: $1" >&2; usage; exit 2 ;;
@@ -103,6 +106,10 @@ if [[ -n "$GPUS" ]] && { ! [[ "$GPUS" =~ ^[0-9]+$ ]] || [[ "$GPUS" -lt 1 ]]; }; 
 fi
 if ! [[ "$SHARDS" =~ ^[0-9]+$ ]] || [[ "$SHARDS" -lt 1 ]]; then
   echo "ERROR: --shards must be a positive integer, got '$SHARDS'" >&2
+  exit 2
+fi
+if [[ "$WAIT_FOR_JOB" -eq 1 && "$MULTI_JOB" -eq 1 ]]; then
+  echo "ERROR: --wait is only supported in single-job mode (without --multi-job)" >&2
   exit 2
 fi
 
@@ -229,7 +236,15 @@ submit_sbatch() {
   rc=$?
   set -e
 
+  local job_id="${raw%%;*}"
+  job_id="${job_id//[[:space:]]/}"
+
   if [[ "$rc" -ne 0 ]]; then
+    if [[ "$WAIT_FOR_JOB" -eq 1 && -n "$job_id" && "$job_id" =~ ^[0-9]+$ ]]; then
+      echo "Job $job_id finished with exit code $rc." >&2
+      printf -v "$__var_name" '%s' "$job_id"
+      return "$rc"
+    fi
     echo "ERROR: sbatch failed for $label (exit $rc):" >&2
     echo "$raw" >&2
     if [[ "$raw" == *"QOSMaxSubmitJobPerUserLimit"* || "$raw" == *"QOSMaxJobsPerUserLimit"* ]]; then
@@ -246,8 +261,6 @@ submit_sbatch() {
     exit "$rc"
   fi
 
-  local job_id="${raw%%;*}"
-  job_id="${job_id//[[:space:]]/}"
   if [[ -z "$job_id" || ! "$job_id" =~ ^[0-9]+$ ]]; then
     echo "ERROR: Unexpected sbatch output for $label: $raw" >&2
     exit 1
@@ -310,6 +323,7 @@ if [[ "$MULTI_JOB" -eq 0 ]]; then
   echo "Skip prep / post:     $SKIP_PREP / $SKIP_POST"
   echo "Force retrain:        $FORCE_RETRAIN"
   echo "Allow partial post:   $ALLOW_PARTIAL"
+  echo "Wait for completion:  $WAIT_FOR_JOB"
   echo ""
 
   SUITE_EXPORT="ALL,REPO_ROOT=$REPO_ROOT,SKIP_PREP=$SKIP_PREP,SKIP_POST=$SKIP_POST,FORCE_RETRAIN=$FORCE_RETRAIN,ALLOW_PARTIAL=$ALLOW_PARTIAL"
@@ -325,6 +339,9 @@ if [[ "$MULTI_JOB" -eq 0 ]]; then
     --time="$TRAIN_TIME"
     --export="$SUITE_EXPORT"
   )
+  if [[ "$WAIT_FOR_JOB" -eq 1 ]]; then
+    SUITE_ARGS+=(--wait)
+  fi
   if [[ -n "$ACCOUNT" ]]; then
     SUITE_ARGS+=(--account="$ACCOUNT")
   fi
@@ -333,7 +350,11 @@ if [[ "$MULTI_JOB" -eq 0 ]]; then
   fi
 
   SUITE_JOB_ID=""
+  SUITE_RC=0
+  set +e
   submit_sbatch SUITE_JOB_ID "SUITE" "${SUITE_ARGS[@]}" "$REPO_ROOT/slurm/00_all_in_one.sbatch"
+  SUITE_RC=$?
+  set -e
 
   echo ""
   echo "Summary (1 Slurm job submitted):"
@@ -344,7 +365,7 @@ if [[ "$MULTI_JOB" -eq 0 ]]; then
   echo "Monitor with:"
   echo "  squeue -u \$USER"
   echo "  tail -f slurm/logs/suite_${SUITE_JOB_ID}.out"
-  exit 0
+  exit "$SUITE_RC"
 fi
 
 # ---------------------------------------------------------------------------

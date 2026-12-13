@@ -102,6 +102,22 @@ Because every completed run saves its checkpoint and `audit_run` passes independ
 ./slurm/submit_thesis_suite.sh --retry-missing --skip-prep
 ```
 
+### Unattended Multi-Wave Execution (`tmux` + `watch_and_resume.sh`)
+
+Because `normal` QOS enforces `MaxSubmitPU=1` and `MaxJobsPU=1`, Slurm does not allow queuing multiple `sbatch` jobs in `squeue` at the same time (even with `--dependency`). If you want fully unattended execution across 12-hour walltime boundaries (for example when running with `--gpus 1` or if 45 runs take >12h), run [`slurm/watch_and_resume.sh`](../slurm/watch_and_resume.sh) inside `tmux` or `screen` on the **login node**:
+
+```bash
+tmux new -s thesis
+cd /path/to/cortical_inspired_ANN
+./slurm/watch_and_resume.sh --gpus 4
+# Or on a single-GPU node (e.g. merit-gpu3):
+./slurm/watch_and_resume.sh --gpus 1 --max-waves 8
+```
+
+- `slurm/00_all_in_one.sbatch` requests `#SBATCH --signal=B:TERM@300`, so 5 minutes before the 12h cutoff the pool stops cleanly and Stage 2 flushes `grid_summary.csv` and `reproduction_comparison.md`.
+- `watch_and_resume.sh` blocks via `sbatch --wait` (only **1** job ever in `squeue`), waits for completion, counts audit-complete runs, and automatically submits the next wave for only the remaining runs until `45/45` are complete.
+- **Safety guards**: aborts immediately if a wave makes `0` progress (prevents infinite retry loops) and enforces `--max-waves` (default `6`).
+
 ## 5. Review Reproduction Results
 
 After Stage 2 finishes, inspect:

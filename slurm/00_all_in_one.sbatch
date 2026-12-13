@@ -7,6 +7,7 @@
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=24G
 #SBATCH --time=12:00:00
+#SBATCH --signal=B:TERM@300
 #SBATCH --output=slurm/logs/suite_%j.out
 
 set -euo pipefail
@@ -73,8 +74,17 @@ if [[ "$FORCE_RETRAIN" == "1" ]]; then
 fi
 
 set +e
-"$PYTHON_BIN" -u scripts/run_multigpu_pool.py "${POOL_ARGS[@]}"
+"$PYTHON_BIN" -u scripts/run_multigpu_pool.py "${POOL_ARGS[@]}" &
+POOL_PID=$!
+SIGNALLED=0
+trap 'SIGNALLED=1; echo "[00_all_in_one] Caught TERM/INT; forwarding SIGTERM to pool pid $POOL_PID..." >&2; kill -TERM "$POOL_PID" 2>/dev/null || true' TERM INT
+wait "$POOL_PID"
 TRAIN_RC=$?
+if [[ "$SIGNALLED" -eq 1 ]] && kill -0 "$POOL_PID" 2>/dev/null; then
+  wait "$POOL_PID"
+  TRAIN_RC=$?
+fi
+trap - TERM INT
 set -e
 
 # ---------------------------------------------------------------------------
