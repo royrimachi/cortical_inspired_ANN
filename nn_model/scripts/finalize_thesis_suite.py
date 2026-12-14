@@ -8,6 +8,7 @@ import csv
 import json
 import os
 import re
+import subprocess
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -86,11 +87,43 @@ def _extract_macro_rows(tex_text: str, macro_name: str) -> list[list[str]]:
     return rows
 
 
-def parse_reference_tables(tables_path: Path) -> list[ReferenceEntry]:
-    """Extract published reference validation accuracies from synthesis tables.tex."""
+def _read_reference_tables_text(tables_path: Path, *, prefer_git_head: bool = False) -> str:
+    """Read reference tables.tex, falling back to git HEAD if already overwritten locally."""
+    if prefer_git_head:
+        repo_root = ROOT.parent
+        try:
+            rel = tables_path.resolve().relative_to(repo_root.resolve()).as_posix()
+            st = subprocess.run(
+                ["git", "status", "--porcelain", "--", rel],
+                cwd=str(repo_root),
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            if st.returncode == 0 and st.stdout.strip():
+                show = subprocess.run(
+                    ["git", "show", f"HEAD:{rel}"],
+                    cwd=str(repo_root),
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                if show.returncode == 0 and show.stdout.strip():
+                    return show.stdout
+        except (OSError, ValueError):
+            pass
     if not tables_path.is_file():
+        return ""
+    return tables_path.read_text(encoding="utf-8")
+
+
+def parse_reference_tables(
+    tables_path: Path, *, prefer_git_head: bool = False
+) -> list[ReferenceEntry]:
+    """Extract published reference validation accuracies from synthesis tables.tex."""
+    text = _read_reference_tables_text(tables_path, prefer_git_head=prefer_git_head)
+    if not text:
         return []
-    text = tables_path.read_text(encoding="utf-8")
     entries: list[ReferenceEntry] = []
 
     def add(section: str, label: str, run_id: str, val: float | None) -> None:
@@ -331,7 +364,8 @@ def finalize_suite(
     _atomic_write_csv(grid_dir / "grid_summary.csv", merged_rows)
     _merge_error_logs(grid_dir)
 
-    ref_entries = parse_reference_tables(reference_tables)
+    prefer_head = reference_tables.resolve() == DEFAULT_REF_TABLES.resolve()
+    ref_entries = parse_reference_tables(reference_tables, prefer_git_head=prefer_head)
     comp_items: list[dict] = []
     md_lines = [
         "# H512 Thesis Suite Reproduction Comparison",

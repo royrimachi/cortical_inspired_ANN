@@ -386,3 +386,29 @@ def test_multigpu_pool_gpu_detection_ordering_and_dispatch(
     assert all(cvd in ("0", "1") for _, cvd, _ in recorded)
     assert all(omp == "4" for _, _, omp in recorded)
     assert len(list(log_dir.glob("run_*.log"))) == 4
+
+
+def test_render_h512_progress_report_handles_all_45_art_runs(tmp_path: Path) -> None:
+    rep = _load_script("render_h512_progress_report")
+    rep._MANIFEST_BY_ID = None
+    rep._SOURCE_BY_ID = None
+    rep._load_lookups()
+
+    # Fashion & trainaug art runs (not in legacy master_manifest.json) must resolve cleanly
+    assert rep.trainable_for_run("art_gru_H512_p28_fashion_B11951", None) > 0
+    assert rep.trainable_for_run("art_rnn_H512_p28_trainaug_noise020_B10927", None) > 0
+
+    # Custom run with config.json baseline_trainable must be honored directly
+    run_dir = tmp_path / "art_custom_test"
+    run_dir.mkdir()
+    (run_dir / "config.json").write_text(
+        json.dumps(
+            {"baseline_trainable": 12345, "hidden_size": 41, "model_type": "artificial_gru"}
+        ),
+        encoding="utf-8",
+    )
+    assert rep.trainable_for_run("art_custom_test", run_dir) == 12345
+
+    # _match_groups_table must remain scoped to the 4 clean-MNIST p=28 art controls
+    mg = rep._match_groups_table()
+    assert len(mg) == 4

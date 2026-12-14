@@ -48,6 +48,7 @@ def _load_lookups() -> None:
         ROOT / "grids" / "old_grids" / "p14_baseline_split" / "pc1_manifest.json",
         ROOT / "grids" / "old_grids" / "p14_baseline_split" / "pc2_manifest.json",
         ROOT / "grids" / "old_grids" / "sources" / "final_h512_art_pc1_p14_manifest.json",
+        ROOT / "grids" / "thesis_suite" / "thesis_manifest.json",
     ):
         if not extra.is_file():
             continue
@@ -182,21 +183,37 @@ def trainable_for_run(run_id: str, run_dir: Path | None = None) -> int:
         raise ValueError(f"cannot resolve bio trainable for {run_id}")
 
     # artificial
+    if raw.get("baseline_trainable") and int(raw["baseline_trainable"]) > 0:
+        return int(raw["baseline_trainable"])
     mrow = _MANIFEST_BY_ID.get(run_id, {})
     if "solved_trainable" in mrow and int(mrow["solved_trainable"]) > 0:
         return int(mrow["solved_trainable"])
     src = _SOURCE_BY_ID.get(run_id, mrow)
-    if "solved_trainable" in src:
+    if "solved_trainable" in src and int(src["solved_trainable"]) > 0:
         return int(src["solved_trainable"])
-    if run_dir and run_dir.is_dir():
+    raw_model_type = str(raw.get("model_type", "")).removeprefix("artificial_")
+    model_type = str(src.get("model_type") or mrow.get("model_type") or raw_model_type or "gru")
+    p = int(
+        src.get("pixels_per_step")
+        or mrow.get("p")
+        or raw.get("pixels_per_step")
+        or raw.get("input_dim")
+        or 28
+    )
+    h = int(src.get("hidden_size") or mrow.get("hidden_size") or raw.get("hidden_size") or 0)
+    if run_dir and run_dir.is_dir() and h > 0:
         paths = tc.init_paths(ROOT)
-        model_type = str(src.get("model_type", mrow.get("model_type", "gru")))
-        p = int(src.get("pixels_per_step", mrow.get("p", 28)))
-        h = int(src.get("hidden_size", mrow.get("hidden_size", 0)))
-        if h > 0:
-            v = tc.verify_art_params(model_type, h, input_dim=p, paths=paths)
-            return int(v["gradient_active"])
-    return _art_trainable_from_formula(run_id, {**mrow, **src})
+        v = tc.verify_art_params(model_type, h, input_dim=p, paths=paths)
+        return int(v["gradient_active"])
+    merged = {
+        **raw,
+        **mrow,
+        **src,
+        "model_type": model_type,
+        "pixels_per_step": p,
+        **({"hidden_size": h} if h > 0 else {}),
+    }
+    return _art_trainable_from_formula(run_id, merged)
 
 
 def _variation_label(run_id: str, row: dict) -> str:
@@ -397,7 +414,7 @@ def _rename_delta_pp(df: pd.DataFrame) -> pd.DataFrame:
 def _plot_p28_axes(ctx: tc.StudyContext, family: str, out_path: Path) -> None:
     plot_rows = []
     for rid, d in ctx.bio_dirs.items():
-        if tc.pixels_from_run_id(rid) != 28:
+        if rid not in FINAL_RUN_IDS or tc.pixels_from_run_id(rid) != 28:
             continue
         a = tc.audit_metrics(d, "biological")
         plot_rows.append(
@@ -408,7 +425,7 @@ def _plot_p28_axes(ctx: tc.StudyContext, family: str, out_path: Path) -> None:
             }
         )
     for rid, d in ctx.art_dirs.items():
-        if tc.pixels_from_run_id(rid) != 28:
+        if rid not in FINAL_RUN_IDS or tc.pixels_from_run_id(rid) != 28:
             continue
         ta = trainable_for_run(rid, d)
         a = tc.audit_metrics(d, "artificial")
@@ -631,8 +648,16 @@ def main() -> int:
 
     for family in ("gru", "rnn"):
         ctx = tc.build_study(family, paths)
-        bio_p28 = {k: v for k, v in ctx.bio_dirs.items() if tc.pixels_from_run_id(k) == 28}
-        art_p28 = {k: v for k, v in ctx.art_dirs.items() if tc.pixels_from_run_id(k) == 28}
+        bio_p28 = {
+            k: v
+            for k, v in ctx.bio_dirs.items()
+            if k in FINAL_RUN_IDS and tc.pixels_from_run_id(k) == 28
+        }
+        art_p28 = {
+            k: v
+            for k, v in ctx.art_dirs.items()
+            if k in FINAL_RUN_IDS and tc.pixels_from_run_id(k) == 28
+        }
 
         if len(bio_p28) != 7:
             warnings.append(f"{family}: expected 7 bio p28, got {len(bio_p28)}.")
