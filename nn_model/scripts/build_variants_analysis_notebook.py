@@ -50,7 +50,7 @@ This notebook reports training outcomes, **two parameter interpretations** (belo
 We report both counts explicitly. The thesis does **not** use legacy shorthand labels “A” and “B”."""
     ),
     code(
-        '''from __future__ import annotations
+        """from __future__ import annotations
 
 import json
 import sys
@@ -91,10 +91,10 @@ RUNS = {
 }
 FIG_DIR = (ROOT.parent.parent / "memoria" / "figures").resolve()
 FIG_DIR.mkdir(parents=True, exist_ok=True)
-'''
+"""
     ),
     code(
-        '''def run_dir(label: str) -> Path:
+        """def run_dir(label: str) -> Path:
     rid = RUNS[label]
     d = resolve_run_dir(rid, root=ROOT)
     if d is None:
@@ -130,10 +130,10 @@ for label, rid in RUNS.items():
         }
     )
 summary_df = pd.DataFrame(summary_rows)
-display(summary_df)'''
+display(summary_df)"""
     ),
     code(
-        '''%matplotlib inline
+        """%matplotlib inline
 
 fig, axes = plt.subplots(1, 2, figsize=(11, 4))
 for label in RUNS:
@@ -150,11 +150,11 @@ fig.suptitle("GRU-bio p28 variants vs baseline", fontsize=12)
 fig.tight_layout()
 fig.savefig(FIG_DIR / "gru_variants_p28_val_curves.png", dpi=150, bbox_inches="tight")
 plt.show()
-print("saved", FIG_DIR / "gru_variants_p28_val_curves.png")'''
+print("saved", FIG_DIR / "gru_variants_p28_val_curves.png")"""
     ),
     md("## Parameter counts"),
     code(
-        '''@torch.no_grad()
+        """@torch.no_grad()
 def count_trainable_deduped(model: nn.Module) -> int:
     seen: set[int] = set()
     n = 0
@@ -204,10 +204,10 @@ for label in RUNS:
         }
     )
 param_df = pd.DataFrame(param_rows)
-display(param_df)'''
+display(param_df)"""
     ),
     code(
-        '''print("Trainable parameters by module (baseline):")
+        """print("Trainable parameters by module (baseline):")
 display(summarize_trainable_by_module(models["baseline"]))
 
 print("Trainable tensors in shared variant (single physical delta_theta):")
@@ -215,7 +215,7 @@ display(
     trainable_parameter_dataframe(models["shared_weff"]).query(
         "name.str.contains('delta_theta|gates_', regex=True)"
     )
-)'''
+)"""
     ),
     md(
         """### Gradient mask sanity check
@@ -223,7 +223,7 @@ display(
 After one backward step, gradients on `delta_theta` must be **zero** on mask-dead entries and non-zero on allowed plastic edges."""
     ),
     code(
-        '''from nn_model_biological.common.data import load_pmnist_cache, make_loaders
+        """from nn_model_biological.common.data import load_pmnist_cache, make_loaders
 
 _, cfg, _, _ = load_best_model("baseline")
 cache = load_pmnist_cache(cfg.cache_path, map_location="cpu")
@@ -247,11 +247,11 @@ for gate in ("r", "z", "h"):
             "grad_on_live": float(g[m_pos].abs().sum().item()) if g is not None else float("nan"),
         }
     )
-display(pd.DataFrame(rows))'''
+display(pd.DataFrame(rows))"""
     ),
     md("## Weight decomposition vs frozen $W_{\\mathrm{bio}}$"),
     code(
-        '''@torch.no_grad()
+        """@torch.no_grad()
 def plastic_increment(stack: DenseGateStack) -> torch.Tensor:
     plastic = stack.lambda_ * F.softplus(stack.delta_theta)
     if stack.enforce_plastic_dale:
@@ -301,10 +301,10 @@ def reconfig_table(model, label: str) -> pd.DataFrame:
 reconfig_parts = [reconfig_table(models[l], l) for l in RUNS]
 reconfig_df = pd.concat(reconfig_parts, ignore_index=True)
 display(reconfig_df.pivot(index="label", columns="gate", values="reconfig_pct").round(2))
-display(reconfig_df.groupby("label")[["norm_incW", "reconfig_pct"]].mean().round(4))'''
+display(reconfig_df.groupby("label")[["norm_incW", "reconfig_pct"]].mean().round(4))"""
     ),
     code(
-        '''for label in RUNS:
+        """for label in RUNS:
     cell = models[label].cell
     d = gate_decomposition(cell, "r")
     fig = plot_weight_panels(
@@ -313,7 +313,7 @@ display(reconfig_df.groupby("label")[["norm_incW", "reconfig_pct"]].mean().round
     out = FIG_DIR / f"gru_variant_{label}_gate_r_panels.png"
     fig.savefig(out, dpi=150, bbox_inches="tight")
     plt.close(fig)
-    print("saved", out)'''
+    print("saved", out)"""
     ),
     md(
         """## Matrix comparison vs trained baseline and Dale compliance
@@ -406,7 +406,7 @@ dale_agg_df = pd.concat(dale_agg_parts, ignore_index=True)
 display(matrix_df)'''
     ),
     code(
-        '''def print_matrix_and_dale_report(
+        """def print_matrix_and_dale_report(
     matrix_df: pd.DataFrame,
     dale_agg_df: pd.DataFrame,
 ) -> None:
@@ -475,10 +475,10 @@ display(
     .pivot(index="label", columns="gate", values="pct_change_vs_baseline")
     .round(6)
 )
-display(dale_agg_df)'''
+display(dale_agg_df)"""
     ),
     code(
-        '''# Optional: gate-level heatmap of |W_eff_run - W_eff_baseline| for non-baseline runs
+        """# Optional: gate-level heatmap of |W_eff_run - W_eff_baseline| for non-baseline runs
 for label in ("no_dale_plastic", "shared_weff"):
     cell = models[label].cell
     ref = models["baseline"].cell
@@ -511,7 +511,7 @@ for gate in ("r", "z", "h"):
         }
     )
 print("\\ndelta_theta vs baseline (no_dale variant only):")
-display(pd.DataFrame(rows))'''
+display(pd.DataFrame(rows))"""
     ),
     md(
         """### Reading the matrix / Dale tables

@@ -12,11 +12,11 @@ import torch
 import torch.nn.functional as F
 from matplotlib.figure import Figure
 
+from nn_model_biological.common.dense_gates import DenseGateStack
 from nn_model_biological.common.leak import build_leak_alpha_per_unit
+from nn_model_biological.common.task_model import PMNISTBioModel
 from nn_model_biological.config import BioCellConfig
 from nn_model_biological.gru_bio.cell import CorticallyGatedResidualGRUCell
-from nn_model_biological.common.dense_gates import DenseGateStack
-from nn_model_biological.common.task_model import PMNISTBioModel
 
 GateName = Literal["r", "z", "h"]
 
@@ -198,7 +198,11 @@ def audit_dale_per_source_column(
             )
             continue
 
-        def _count_viol(w_block: torch.Tensor) -> int:
+        def _count_viol(
+            w_block: torch.Tensor,
+            active: torch.Tensor = active,
+            expected: float = expected,
+        ) -> int:
             vals = w_block[active]
             wrong_sign = (vals * expected) < -tol
             significant = vals.abs() > tol
@@ -267,7 +271,7 @@ def plot_weight_panels(
     reconfig_pct = 100.0 * norms["|incW|"] / max(norms["W_bio"], 1e-12)
 
     fig, axes = plt.subplots(1, 3, figsize=(14, 4.5))
-    for ax, (name, arr) in zip(axes, panels):
+    for ax, (name, arr) in zip(axes, panels, strict=False):
         ds = downsample_matrix(arr, size=downsample)
         vmax = np.percentile(np.abs(ds), 99.5) if np.any(ds) else 1.0
         if name == "|incW|":
@@ -438,7 +442,9 @@ def plot_parameter_summary(model: PMNISTBioModel | torch.nn.Module) -> tuple[Fig
         if row["module"] == "TOTAL":
             continue
         lines.append(f"  {row['module']}: {int(row['trainable_numel']):,}")
-    lines.append(f"  (module rows sum to {int(by_mod.loc[by_mod['module']=='TOTAL', 'trainable_numel'].iloc[0]):,})")
+    lines.append(
+        f"  (module rows sum to {int(by_mod.loc[by_mod['module'] == 'TOTAL', 'trainable_numel'].iloc[0]):,})"
+    )
 
     fig, ax = plt.subplots(figsize=(6, 1.2 + 0.22 * max(len(by_mod) - 1, 1)))
     ax.axis("off")
@@ -465,7 +471,6 @@ def plot_alpha_histogram(
         bin_idx[s0:s1] = b
 
     fig, ax = plt.subplots(figsize=(10, 4))
-    bins = np.arange(len(src_labels) + 1) - 0.5
     colors = plt.cm.tab10(np.linspace(0, 1, len(src_labels)))
     for b, lab in enumerate(src_labels):
         mask = bin_idx == b

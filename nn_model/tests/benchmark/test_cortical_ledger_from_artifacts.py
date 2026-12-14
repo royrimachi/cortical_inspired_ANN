@@ -5,7 +5,6 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from nn_model.benchmark.param_ledger import cortical_ledger_from_artifacts
 from nn_model_biological.config import BioCellConfig
 

@@ -4,6 +4,7 @@
 Supports ``--pixels-per-step 16`` or ``28``. Run ids use prefix ``P16_`` / ``P28_``.
 Builtin runs use literature τ (20/10/15/15 ms); ``*_TauExt`` uses ``membrane_tau_ms.json``.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -12,7 +13,7 @@ import gc
 import sys
 import traceback
 from dataclasses import replace
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -59,7 +60,7 @@ def _lr_tag(lr: float) -> str:
 
 
 def _make_run_name(spec_id: str, p: int, lr: float, lam: float, pool: str) -> str:
-    ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
+    ts = datetime.now(UTC).strftime("%Y%m%d_%H%M%S")
     pool_s = "poollast" if pool == "last" else "poolmean_tail"
     return f"EXP_{ts}_{spec_id}_p{p}_{_lr_tag(lr)}_{_lam_tag(lam)}_{pool_s}"
 
@@ -80,15 +81,19 @@ def _print_tau_preflight(tau_json: Path | None, tau_json_ok: bool) -> None:
         resolve_tau_ms,
     )
 
-    print("  builtin τ (ms): "
-          f"PC={DEFAULT_TAU_PC_MS} PV={DEFAULT_TAU_PV_MS} "
-          f"SST={DEFAULT_TAU_SST_MS} VIP={DEFAULT_TAU_VIP_MS}")
+    print(
+        "  builtin τ (ms): "
+        f"PC={DEFAULT_TAU_PC_MS} PV={DEFAULT_TAU_PV_MS} "
+        f"SST={DEFAULT_TAU_SST_MS} VIP={DEFAULT_TAU_VIP_MS}"
+    )
     if tau_json_ok and tau_json is not None:
         extracted = _read_tau_json(tau_json.resolve())
         print(f"  extracted τ from {tau_json}:")
         for k, v in extracted.items():
             print(f"    {k} = {v:.6g} ms")
-        lit = resolve_tau_ms(tau_config=None, tau_pc_ms=None, tau_pv_ms=None, tau_sst_ms=None, tau_vip_ms=None)
+        lit = resolve_tau_ms(
+            tau_config=None, tau_pc_ms=None, tau_pv_ms=None, tau_sst_ms=None, tau_vip_ms=None
+        )
         print(f"  (resolve with tau_config=None → same as builtin: PC={lit[0]} …)")
     else:
         print("  extracted τ: SKIPPED (tau JSON missing or invalid)")
@@ -186,7 +191,7 @@ def _configure_stdio_line_buffering() -> None:
 def main() -> int:
     _configure_stdio_line_buffering()
     _ensure_src_on_path()
-    from nn_model_biological.common.experiment import RunSpec, run_experiment
+    from nn_model_biological.common.experiment import run_experiment
 
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--artifacts-dir", type=Path, required=True)
@@ -285,8 +290,10 @@ def main() -> int:
 
     prefix = _grid_prefix(int(args.pixels_per_step))
     print("\n" + "=" * 72)
-    print(f"  THESIS GRID PREFLIGHT  p={args.pixels_per_step}  epochs={args.epochs}  "
-          f"batch={args.batch_size}")
+    print(
+        f"  THESIS GRID PREFLIGHT  p={args.pixels_per_step}  epochs={args.epochs}  "
+        f"batch={args.batch_size}"
+    )
     if thal_tgt:
         print(f"  thalamic_targets: {list(thal_tgt)}")
     if ro_bins:
@@ -295,8 +302,11 @@ def main() -> int:
     _print_tau_preflight(tau_json if tau_json_ok else None, tau_json_ok)
     print(f"  runs_root: {runs_root}")
     print(f"  cache: {cache_path}")
-    print(f"  planned runs: {prefix}Base, {prefix}C, {prefix}Elman, {prefix}ElmanFull, "
-          f"{prefix}Mem, {prefix}Stiff, {prefix}Tail, {prefix}LRmid", end="")
+    print(
+        f"  planned runs: {prefix}Base, {prefix}C, {prefix}Elman, {prefix}ElmanFull, "
+        f"{prefix}Mem, {prefix}Stiff, {prefix}Tail, {prefix}LRmid",
+        end="",
+    )
     if tau_json_ok:
         print(f", {prefix}TauExt")
     else:
@@ -374,7 +384,7 @@ def main() -> int:
         print(f"  THESIS GRID RUN {spec.run_id}")
         print("#" * 72)
 
-        t0 = datetime.now(timezone.utc)
+        t0 = datetime.now(UTC)
         row: dict[str, Any] = {
             "run_id": spec.run_id,
             "status": "failed",

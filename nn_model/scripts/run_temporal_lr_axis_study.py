@@ -22,7 +22,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from nn_model_biological.common.checkpoint import extract_model_state_dict, load_checkpoint_file
 from nn_model_biological.common.data import load_pmnist_cache, make_loaders
-from nn_model_biological.common.eval import load_perm_from_cache, load_run_config
+from nn_model_biological.common.eval import load_run_config
 from nn_model_biological.common.task_model import PMNISTBioModel
 
 LR_AXIS_ROOTS = [
@@ -76,7 +76,9 @@ def discover_lr_axis_runs() -> list[dict]:
                 {
                     "run_id": run_id,
                     "run_dir": str(run_dir.resolve()),
-                    "cell_type": cfg.get("cell_type", cfg.get("cell", {}).get("cell_type", "unknown")),
+                    "cell_type": cfg.get(
+                        "cell_type", cfg.get("cell", {}).get("cell_type", "unknown")
+                    ),
                     "pixels_per_step": int(cfg.get("pixels_per_step", 0)),
                     "lr": float(cfg.get("lr", 0.0)),
                     "lr_variant": _lr_variant(run_id),
@@ -113,7 +115,6 @@ def load_model_for_lr_axis_run(
 
     dev = torch.device(device if torch.cuda.is_available() or device == "cpu" else "cpu")
     cache = load_pmnist_cache(cache_path, map_location="cpu")
-    perm = load_perm_from_cache(cache_path)
 
     model = PMNISTBioModel.from_artifacts(artifacts_dir, cfg, device=dev)
     ckpt_path = run_dir / "best_model.pt"
@@ -230,7 +231,9 @@ def main() -> None:
         try:
             res = eval_temporal_for_run(rr, split="val", batch_size=128, device=device)
             curve_results.append(res)
-            print(f"ok: {rr['run_id']} T={len(res.timesteps)} prefix_final={res.prefix_acc[-1]:.4f}")
+            print(
+                f"ok: {rr['run_id']} T={len(res.timesteps)} prefix_final={res.prefix_acc[-1]:.4f}"
+            )
         except Exception as e:
             failed.append((rr["run_id"], type(e).__name__, str(e)))
             print(f"fail: {rr['run_id']} -> {type(e).__name__}: {e}")
@@ -245,7 +248,7 @@ def main() -> None:
 
     for cr in curve_results:
         meta = run_by_id[cr.run_id]
-        for t, a in zip(cr.timesteps, cr.prefix_acc):
+        for t, a in zip(cr.timesteps, cr.prefix_acc, strict=False):
             prefix_rows.append(
                 {
                     "run_id": cr.run_id,
@@ -259,7 +262,7 @@ def main() -> None:
                     "accuracy": float(a),
                 }
             )
-        for t, a in zip(cr.timesteps, cr.step_acc):
+        for t, a in zip(cr.timesteps, cr.step_acc, strict=False):
             step_rows.append(
                 {
                     "run_id": cr.run_id,

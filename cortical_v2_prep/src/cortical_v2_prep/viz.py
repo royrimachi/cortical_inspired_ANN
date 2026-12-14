@@ -240,10 +240,7 @@ def plot_bin_mask_matrix(
     n_active = int(np.count_nonzero(m_bin))
     display = _bin_display_grid(m_bin)
     if title is None:
-        title = (
-            f"Bin-level mask $M_{{s,t}}$ ($\\tau_{{mask}}$): "
-            f"{n_active} active directed pairs"
-        )
+        title = f"Bin-level mask $M_{{s,t}}$ ($\\tau_{{mask}}$): {n_active} active directed pairs"
     fig, ax = plt.subplots(figsize=(max(8, b * 0.55), max(7, b * 0.5)))
     ax.matshow(display, cmap="Greys", vmin=0, vmax=1)
     ax.set_xticks(np.arange(-0.5, b, 1), minor=True)
@@ -516,13 +513,13 @@ def save_prep_review_plots(cfg: PrepConfig) -> None:
         art / "cortical_bin_mask_matrix.png", dpi=200, bbox_inches="tight"
     )
     plt.close()
-    plot_bin_sign_matrix(
-        data["blocks"], data["src_labels"], data["M_bin"]
-    ).savefig(art / "cortical_sign_matrix.png", dpi=200, bbox_inches="tight")
+    plot_bin_sign_matrix(data["blocks"], data["src_labels"], data["M_bin"]).savefig(
+        art / "cortical_sign_matrix.png", dpi=200, bbox_inches="tight"
+    )
     plt.close()
-    plot_bin_strength_matrix(
-        data["blocks"], data["src_labels"], data["M_bin"]
-    ).savefig(art / "cortical_strength_matrix.png", dpi=200, bbox_inches="tight")
+    plot_bin_strength_matrix(data["blocks"], data["src_labels"], data["M_bin"]).savefig(
+        art / "cortical_strength_matrix.png", dpi=200, bbox_inches="tight"
+    )
     plt.close()
     w = stitch_w_bio_dense(data["blocks"], data["offsets"], data["M_bin"])
     plot_w_bio_dense_preview(w, log_scale=True).savefig(

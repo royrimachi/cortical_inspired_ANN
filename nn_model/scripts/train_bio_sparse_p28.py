@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import csv
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from nn_model_biological.common.experiment import RunSpec, run_experiment
@@ -32,7 +32,15 @@ JOBS = [
     ("rnn", "H1024", ART / "H1024_within_fixedk_pure", "rnn_bio", "exttau_pc", 5e-3, 10.0),
     ("rnnfull", "H512", ART / "H512_within_fixedk_pure", "rnn_bio_full", "defaulttau", 5e-3, 10.0),
     ("rnnfull", "H512", ART / "H512_within_fixedk_pure", "rnn_bio_full", "exttau", 5e-3, 10.0),
-    ("rnnfull", "H1024", ART / "H1024_within_fixedk_pure", "rnn_bio_full", "defaulttau", 5e-3, 10.0),
+    (
+        "rnnfull",
+        "H1024",
+        ART / "H1024_within_fixedk_pure",
+        "rnn_bio_full",
+        "defaulttau",
+        5e-3,
+        10.0,
+    ),
     ("rnnfull", "H1024", ART / "H1024_within_fixedk_pure", "rnn_bio_full", "exttau", 5e-3, 10.0),
 ]
 
@@ -97,7 +105,7 @@ def main() -> int:
         w.writeheader()
         w.writerows(rows)
     summary_json.write_text(
-        json.dumps({"generated_at": datetime.now(timezone.utc).isoformat(), "rows": rows}, indent=2),
+        json.dumps({"generated_at": datetime.now(UTC).isoformat(), "rows": rows}, indent=2),
         encoding="utf-8",
     )
     print(f"wrote {summary_csv}")

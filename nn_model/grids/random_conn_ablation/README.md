@@ -12,7 +12,7 @@ PYTHONPATH=src python -m cortical_v2_prep build_random_matched \
   --output artifacts/H512_within_fixedk_random_matched
 ```
 
-`w_bio_blocks.pt`: global shuffle of reference nonzero values onto random masks (same per-block nnz).  
+`w_bio_blocks.pt`: global shuffle of reference nonzero values onto random masks (same per-block nnz).
 `verify_b_match.json`: exact `gradient_active` B match (delta 0).
 
 ## Train (2 bio baselines, heterogeneous builtin tau)

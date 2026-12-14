@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from nn_model.benchmark.param_ledger import cortical_ledger_from_artifacts
@@ -42,7 +42,7 @@ def main() -> int:
         )
     OUT.parent.mkdir(parents=True, exist_ok=True)
     payload = {
-        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "generated_at": datetime.now(UTC).isoformat(),
         "definition": "C_trainable_nnz := structural trainable nonzero count; equals gradient_active_B in current ledger.",
         "rows": rows,
     }

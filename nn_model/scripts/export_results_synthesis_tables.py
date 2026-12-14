@@ -345,9 +345,7 @@ def _trainability_rows() -> list[str]:
     ):
         e0 = _epoch0_val(rid)
         snap = _load_meta(rid)
-        lines.append(
-            f"    {fam} & {_fmt_acc(e0)} & {_fmt_acc(snap.val_acc)} \\\\"
-        )
+        lines.append(f"    {fam} & {_fmt_acc(e0)} & {_fmt_acc(snap.val_acc)} \\\\")
     return lines
 
 
@@ -443,7 +441,8 @@ def _pending_fashion_banner() -> str:
         )
     if pending:
         extras.append(
-            "Pending/incomplete runs at snapshot time: " + ", ".join(pending[:6])
+            "Pending/incomplete runs at snapshot time: "
+            + ", ".join(pending[:6])
             + ("; \\ldots" if len(pending) > 6 else "")
             + "."
         )

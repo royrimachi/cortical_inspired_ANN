@@ -1,0 +1,307 @@
+________________________________________________________ test_gru_ledger_golden_p16 ________________________________________________________
+
+    def test_gru_ledger_golden_p16() -> None:
+>       m = _gru_model()
+            ^^^^^^^^^^^^
+
+tests/benchmark/test_ledger_derivation.py:22:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests/benchmark/test_ledger_derivation.py:18: in _gru_model
+    return PMNISTBioModel.from_artifacts(cfg.cell.artifacts_dir, cfg, device="cpu")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/nn_model_biological/common/task_model.py:62: in from_artifacts
+    topo = load_v2_artifacts(cell_cfg.artifacts_dir)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/nn_model_biological/common/artifacts.py:31: in load_v2_artifacts
+    topo = torch.load(art / "topology.pt", map_location="cpu", weights_only=True)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../.venv/lib/python3.11/site-packages/torch/serialization.py:1565: in load
+    with _open_file_like(f, "rb") as opened_file:
+         ^^^^^^^^^^^^^^^^^^^^^^^^
+../.venv/lib/python3.11/site-packages/torch/serialization.py:795: in _open_file_like
+    return _open_file(name_or_buffer, mode)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <torch.serialization._open_file object at 0x715f7b76b350>
+name = PosixPath('/home/alumnes/roy.joseph.rimachi/tfm/cortical_inspired_ANN/cortical_v2_prep/artifacts/H512/topology.pt'), mode = 'rb'
+
+    def __init__(self, name: str | os.PathLike[str], mode: str) -> None:
+>       super().__init__(open(name, mode))  # noqa: SIM115
+                         ^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/home/alumnes/roy.joseph.rimachi/tfm/cortical_inspired_ANN/cortical_v2_prep/artifacts/H512/topology.pt'
+
+../.venv/lib/python3.11/site-packages/torch/serialization.py:776: FileNotFoundError
+____________________________________________________ test_gru_ledger_component_sums_p16 ____________________________________________________
+
+    def test_gru_ledger_component_sums_p16() -> None:
+>       m = _gru_model()
+            ^^^^^^^^^^^^
+
+tests/benchmark/test_ledger_derivation.py:30:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests/benchmark/test_ledger_derivation.py:18: in _gru_model
+    return PMNISTBioModel.from_artifacts(cfg.cell.artifacts_dir, cfg, device="cpu")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/nn_model_biological/common/task_model.py:62: in from_artifacts
+    topo = load_v2_artifacts(cell_cfg.artifacts_dir)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/nn_model_biological/common/artifacts.py:31: in load_v2_artifacts
+    topo = torch.load(art / "topology.pt", map_location="cpu", weights_only=True)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../.venv/lib/python3.11/site-packages/torch/serialization.py:1565: in load
+    with _open_file_like(f, "rb") as opened_file:
+         ^^^^^^^^^^^^^^^^^^^^^^^^
+../.venv/lib/python3.11/site-packages/torch/serialization.py:795: in _open_file_like
+    return _open_file(name_or_buffer, mode)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <torch.serialization._open_file object at 0x715f7b7f04d0>
+name = PosixPath('/home/alumnes/roy.joseph.rimachi/tfm/cortical_inspired_ANN/cortical_v2_prep/artifacts/H512/topology.pt'), mode = 'rb'
+
+    def __init__(self, name: str | os.PathLike[str], mode: str) -> None:
+>       super().__init__(open(name, mode))  # noqa: SIM115
+                         ^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/home/alumnes/roy.joseph.rimachi/tfm/cortical_inspired_ANN/cortical_v2_prep/artifacts/H512/topology.pt'
+
+../.venv/lib/python3.11/site-packages/torch/serialization.py:776: FileNotFoundError
+___________________________________________________ test_gru_per_gate_mask_nnz_partition ___________________________________________________
+
+    def test_gru_per_gate_mask_nnz_partition() -> None:
+>       m = _gru_model()
+            ^^^^^^^^^^^^
+
+tests/benchmark/test_ledger_derivation.py:59:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests/benchmark/test_ledger_derivation.py:18: in _gru_model
+    return PMNISTBioModel.from_artifacts(cfg.cell.artifacts_dir, cfg, device="cpu")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/nn_model_biological/common/task_model.py:62: in from_artifacts
+    topo = load_v2_artifacts(cell_cfg.artifacts_dir)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/nn_model_biological/common/artifacts.py:31: in load_v2_artifacts
+    topo = torch.load(art / "topology.pt", map_location="cpu", weights_only=True)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../.venv/lib/python3.11/site-packages/torch/serialization.py:1565: in load
+    with _open_file_like(f, "rb") as opened_file:
+         ^^^^^^^^^^^^^^^^^^^^^^^^
+../.venv/lib/python3.11/site-packages/torch/serialization.py:795: in _open_file_like
+    return _open_file(name_or_buffer, mode)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <torch.serialization._open_file object at 0x715f79ed4590>
+name = PosixPath('/home/alumnes/roy.joseph.rimachi/tfm/cortical_inspired_ANN/cortical_v2_prep/artifacts/H512/topology.pt'), mode = 'rb'
+
+    def __init__(self, name: str | os.PathLike[str], mode: str) -> None:
+>       super().__init__(open(name, mode))  # noqa: SIM115
+                         ^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/home/alumnes/roy.joseph.rimachi/tfm/cortical_inspired_ANN/cortical_v2_prep/artifacts/H512/topology.pt'
+
+../.venv/lib/python3.11/site-packages/torch/serialization.py:776: FileNotFoundError
+_____________________________________________________ test_elman_pc_ledger_golden_p16 ______________________________________________________
+
+    def test_elman_pc_ledger_golden_p16() -> None:
+        cfg = BioModelConfig(cell=BioCellConfig(cell_type="rnn_bio"))
+>       m = PMNISTBioModel.from_artifacts(cfg.cell.artifacts_dir, cfg, device="cpu")
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/benchmark/test_ledger_derivation.py:75:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src/nn_model_biological/common/task_model.py:62: in from_artifacts
+    topo = load_v2_artifacts(cell_cfg.artifacts_dir)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/nn_model_biological/common/artifacts.py:31: in load_v2_artifacts
+    topo = torch.load(art / "topology.pt", map_location="cpu", weights_only=True)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../.venv/lib/python3.11/site-packages/torch/serialization.py:1565: in load
+    with _open_file_like(f, "rb") as opened_file:
+         ^^^^^^^^^^^^^^^^^^^^^^^^
+../.venv/lib/python3.11/site-packages/torch/serialization.py:795: in _open_file_like
+    return _open_file(name_or_buffer, mode)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <torch.serialization._open_file object at 0x715f7b7ef310>
+name = PosixPath('/home/alumnes/roy.joseph.rimachi/tfm/cortical_inspired_ANN/cortical_v2_prep/artifacts/H512/topology.pt'), mode = 'rb'
+
+    def __init__(self, name: str | os.PathLike[str], mode: str) -> None:
+>       super().__init__(open(name, mode))  # noqa: SIM115
+                         ^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/home/alumnes/roy.joseph.rimachi/tfm/cortical_inspired_ANN/cortical_v2_prep/artifacts/H512/topology.pt'
+
+../.venv/lib/python3.11/site-packages/torch/serialization.py:776: FileNotFoundError
+____________________________________________________ test_elman_full_ledger_golden_p16 _____________________________________________________
+
+    def test_elman_full_ledger_golden_p16() -> None:
+        cfg = BioModelConfig(cell=BioCellConfig(cell_type="rnn_bio_full"))
+>       m = PMNISTBioModel.from_artifacts(cfg.cell.artifacts_dir, cfg, device="cpu")
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/benchmark/test_ledger_derivation.py:89:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src/nn_model_biological/common/task_model.py:62: in from_artifacts
+    topo = load_v2_artifacts(cell_cfg.artifacts_dir)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/nn_model_biological/common/artifacts.py:31: in load_v2_artifacts
+    topo = torch.load(art / "topology.pt", map_location="cpu", weights_only=True)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../.venv/lib/python3.11/site-packages/torch/serialization.py:1565: in load
+    with _open_file_like(f, "rb") as opened_file:
+         ^^^^^^^^^^^^^^^^^^^^^^^^
+../.venv/lib/python3.11/site-packages/torch/serialization.py:795: in _open_file_like
+    return _open_file(name_or_buffer, mode)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <torch.serialization._open_file object at 0x715f7b7a9f50>
+name = PosixPath('/home/alumnes/roy.joseph.rimachi/tfm/cortical_inspired_ANN/cortical_v2_prep/artifacts/H512/topology.pt'), mode = 'rb'
+
+    def __init__(self, name: str | os.PathLike[str], mode: str) -> None:
+>       super().__init__(open(name, mode))  # noqa: SIM115
+                         ^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/home/alumnes/roy.joseph.rimachi/tfm/cortical_inspired_ANN/cortical_v2_prep/artifacts/H512/topology.pt'
+
+../.venv/lib/python3.11/site-packages/torch/serialization.py:776: FileNotFoundError
+_________________________________________________________ test_elman_forward_shape _________________________________________________________
+
+    def test_elman_forward_shape() -> None:
+        cfg = BioCellConfig(cell_type="rnn_bio")
+>       cell = CorticalElmanCell.from_artifacts(cfg.artifacts_dir, cfg, device="cpu")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/biological/test_cortical_elman_cell.py:16:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src/nn_model_biological/rnn_bio/cell.py:133: in from_artifacts
+    topo = load_v2_artifacts(Path(art))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/nn_model_biological/common/artifacts.py:31: in load_v2_artifacts
+    topo = torch.load(art / "topology.pt", map_location="cpu", weights_only=True)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../.venv/lib/python3.11/site-packages/torch/serialization.py:1565: in load
+    with _open_file_like(f, "rb") as opened_file:
+         ^^^^^^^^^^^^^^^^^^^^^^^^
+../.venv/lib/python3.11/site-packages/torch/serialization.py:795: in _open_file_like
+    return _open_file(name_or_buffer, mode)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <torch.serialization._open_file object at 0x715f7b7d3f50>
+name = PosixPath('/home/alumnes/roy.joseph.rimachi/tfm/cortical_inspired_ANN/cortical_v2_prep/artifacts/H512/topology.pt'), mode = 'rb'
+
+    def __init__(self, name: str | os.PathLike[str], mode: str) -> None:
+>       super().__init__(open(name, mode))  # noqa: SIM115
+                         ^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/home/alumnes/roy.joseph.rimachi/tfm/cortical_inspired_ANN/cortical_v2_prep/artifacts/H512/topology.pt'
+
+../.venv/lib/python3.11/site-packages/torch/serialization.py:776: FileNotFoundError
+_____________________________________________________ test_elman_model_from_artifacts ______________________________________________________
+
+    def test_elman_model_from_artifacts() -> None:
+        cfg = BioModelConfig(cell=BioCellConfig(cell_type="rnn_bio"))
+>       model = PMNISTBioModel.from_artifacts(cfg.cell.artifacts_dir, cfg, device="cpu")
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/biological/test_cortical_elman_cell.py:25:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src/nn_model_biological/common/task_model.py:62: in from_artifacts
+    topo = load_v2_artifacts(cell_cfg.artifacts_dir)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/nn_model_biological/common/artifacts.py:31: in load_v2_artifacts
+    topo = torch.load(art / "topology.pt", map_location="cpu", weights_only=True)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../.venv/lib/python3.11/site-packages/torch/serialization.py:1565: in load
+    with _open_file_like(f, "rb") as opened_file:
+         ^^^^^^^^^^^^^^^^^^^^^^^^
+../.venv/lib/python3.11/site-packages/torch/serialization.py:795: in _open_file_like
+    return _open_file(name_or_buffer, mode)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <torch.serialization._open_file object at 0x715f7b7a9d50>
+name = PosixPath('/home/alumnes/roy.joseph.rimachi/tfm/cortical_inspired_ANN/cortical_v2_prep/artifacts/H512/topology.pt'), mode = 'rb'
+
+    def __init__(self, name: str | os.PathLike[str], mode: str) -> None:
+>       super().__init__(open(name, mode))  # noqa: SIM115
+                         ^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/home/alumnes/roy.joseph.rimachi/tfm/cortical_inspired_ANN/cortical_v2_prep/artifacts/H512/topology.pt'
+
+../.venv/lib/python3.11/site-packages/torch/serialization.py:776: FileNotFoundError
+______________________________________________________ test_elman_full_forward_shape _______________________________________________________
+
+    def test_elman_full_forward_shape() -> None:
+        cfg = BioCellConfig(cell_type="rnn_bio_full")
+>       cell = CorticalElmanCell.from_artifacts(
+            cfg.artifacts_dir, cfg, recurrence_mode="full", device="cpu"
+        )
+
+tests/biological/test_cortical_elman_cell.py:55:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src/nn_model_biological/rnn_bio/cell.py:133: in from_artifacts
+    topo = load_v2_artifacts(Path(art))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/nn_model_biological/common/artifacts.py:31: in load_v2_artifacts
+    topo = torch.load(art / "topology.pt", map_location="cpu", weights_only=True)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../.venv/lib/python3.11/site-packages/torch/serialization.py:1565: in load
+    with _open_file_like(f, "rb") as opened_file:
+         ^^^^^^^^^^^^^^^^^^^^^^^^
+../.venv/lib/python3.11/site-packages/torch/serialization.py:795: in _open_file_like
+    return _open_file(name_or_buffer, mode)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <torch.serialization._open_file object at 0x715f7b812e50>
+name = PosixPath('/home/alumnes/roy.joseph.rimachi/tfm/cortical_inspired_ANN/cortical_v2_prep/artifacts/H512/topology.pt'), mode = 'rb'
+
+    def __init__(self, name: str | os.PathLike[str], mode: str) -> None:
+>       super().__init__(open(name, mode))  # noqa: SIM115
+                         ^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/home/alumnes/roy.joseph.rimachi/tfm/cortical_inspired_ANN/cortical_v2_prep/artifacts/H512/topology.pt'
+
+../.venv/lib/python3.11/site-packages/torch/serialization.py:776: FileNotFoundError
+____________________________________________________ test_elman_full_col_mask_all_ones _____________________________________________________
+
+    def test_elman_full_col_mask_all_ones() -> None:
+        cfg = BioCellConfig(cell_type="rnn_bio_full")
+>       cell = CorticalElmanCell.from_artifacts(
+            cfg.artifacts_dir, cfg, recurrence_mode="full", device="cpu"
+        )
+
+tests/biological/test_cortical_elman_cell.py:67:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src/nn_model_biological/rnn_bio/cell.py:133: in from_artifacts
+    topo = load_v2_artifacts(Path(art))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/nn_model_biological/common/artifacts.py:31: in load_v2_artifacts
+    topo = torch.load(art / "topology.pt", map_location="cpu", weights_only=True)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../.venv/lib/python3.11/site-packages/torch/serialization.py:1565: in load
+    with _open_file_like(f, "rb") as opened_file:
+         ^^^^^^^^^^^^^^^^^^^^^^^^
+../.venv/lib/python3.11/site-packages/torch/serialization.py:795: in _open_file_like
+    return _open_file(name_or_buffer, mode)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <torch.serialization._open_file object at 0x715f7b80ee90>
+name = PosixPath('/home/alumnes/roy.joseph.rimachi/tfm/cortical_inspired_ANN/cortical_v2_prep/artifacts/H512/topology.pt'), mode = 'rb'
+
+    def __init__(self, name: str | os.PathLike[str], mode: str) -> None:
+>       super().__init__(open(name, mode))  # noqa: SIM115
+                         ^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/home/alumnes/roy.joseph.rimachi/tfm/cortical_inspired_ANN/cortical_v2_prep/artifacts/H512/topology.pt'
+
+../.venv/lib/python3.11/site-packages/torch/serialization.py:776: FileNotFoundError
+========================================================= short test summary info ==========================================================
+FAILED tests/benchmark/test_ledger_derivation.py::test_gru_ledger_golden_p16 - FileNotFoundError: [Errno 2] No such file or directory: '/home/alumnes/roy.joseph.rimachi/tfm/cortical_inspired_ANN/cortical_v2_prep/ar...
+FAILED tests/benchmark/test_ledger_derivation.py::test_gru_ledger_component_sums_p16 - FileNotFoundError: [Errno 2] No such file or directory: '/home/alumnes/roy.joseph.rimachi/tfm/cortical_inspired_ANN/cortical_v2_prep/ar...
+FAILED tests/benchmark/test_ledger_derivation.py::test_gru_per_gate_mask_nnz_partition - FileNotFoundError: [Errno 2] No such file or directory: '/home/alumnes/roy.joseph.rimachi/tfm/cortical_inspired_ANN/cortical_v2_prep/ar...
+FAILED tests/benchmark/test_ledger_derivation.py::test_elman_pc_ledger_golden_p16 - FileNotFoundError: [Errno 2] No such file or directory: '/home/alumnes/roy.joseph.rimachi/tfm/cortical_inspired_ANN/cortical_v2_prep/ar...
+FAILED tests/benchmark/test_ledger_derivation.py::test_elman_full_ledger_golden_p16 - FileNotFoundError: [Errno 2] No such file or directory: '/home/alumnes/roy.joseph.rimachi/tfm/cortical_inspired_ANN/cortical_v2_prep/ar...
+FAILED tests/biological/test_cortical_elman_cell.py::test_elman_forward_shape - FileNotFoundError: [Errno 2] No such file or directory: '/home/alumnes/roy.joseph.rimachi/tfm/cortical_inspired_ANN/cortical_v2_prep/ar...
+FAILED tests/biological/test_cortical_elman_cell.py::test_elman_model_from_artifacts - FileNotFoundError: [Errno 2] No such file or directory: '/home/alumnes/roy.joseph.rimachi/tfm/cortical_inspired_ANN/cortical_v2_prep/ar...
+FAILED tests/biological/test_cortical_elman_cell.py::test_elman_full_forward_shape - FileNotFoundError: [Errno 2] No such file or directory: '/home/alumnes/roy.joseph.rimachi/tfm/cortical_inspired_ANN/cortical_v2_prep/ar...
+FAILED tests/biological/test_cortical_elman_cell.py::test_elman_full_col_mask_all_ones - FileNotFoundError: [Errno 2] No such file or directory: '/home/alumnes/roy.joseph.rimachi/tfm/cortical_inspired_ANN/cortical_v2_prep/ar...
+9 failed, 102 passed, 25 skipped, 3 deselected in 21.60s

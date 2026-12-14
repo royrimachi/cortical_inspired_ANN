@@ -6,6 +6,7 @@ Outputs are written as *.tmp then renamed atomically per file; extraction_covera
 updated last with run_status=complete when the full publish succeeds.
 Use --max-edges for smoke tests; full scan is the default and can take hours.
 """
+
 from __future__ import annotations
 
 import argparse

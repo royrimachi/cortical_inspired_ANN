@@ -7,9 +7,9 @@ import logging
 from dataclasses import replace
 from pathlib import Path
 
-from nn_model_biological.config import BioCellConfig, BioModelConfig, normalize_cell_type
 from nn_model_biological.common.device import resolve_device
 from nn_model_biological.common.experiment import RunSpec, make_run_dir, run_experiment
+from nn_model_biological.config import BioCellConfig, BioModelConfig, normalize_cell_type
 
 
 def main(argv: list[str] | None = None) -> None:

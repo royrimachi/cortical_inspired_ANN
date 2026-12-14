@@ -8,7 +8,5 @@ def test_z_zero_preserves_decay(toy_cell):
         toy_cell.b_z.fill_(-20.0)
     out, aux = toy_cell(h, return_aux=True)
     assert aux["z"].mean() < 0.05
-    expected = h + toy_cell.alpha.view(1, -1) * (
-        aux["z"] * aux["h_tilde"] - (1 - aux["r"]) * h
-    )
+    expected = h + toy_cell.alpha.view(1, -1) * (aux["z"] * aux["h_tilde"] - (1 - aux["r"]) * h)
     assert torch.allclose(out, expected, atol=1e-5)

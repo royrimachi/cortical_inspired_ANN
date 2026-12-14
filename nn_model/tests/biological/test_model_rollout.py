@@ -3,20 +3,19 @@
 from __future__ import annotations
 
 import torch
-
-from nn_model_biological.config import BioModelConfig
 from nn_model_biological.common.task_model import PMNISTBioModel
+from nn_model_biological.config import BioModelConfig
 
 
 def _build_toy_model(m2_toy_topo) -> PMNISTBioModel:
-    from nn_model_biological.gru_bio.cell import CorticallyGatedResidualGRUCell
-    from nn_model_biological.config import BioCellConfig
     from nn_model_biological.common.bin_roles import (
         readout_slices_from_labels,
         row_mask_from_bins,
         thalamic_target_bin_indices,
     )
     from nn_model_biological.common.routing import LaminarReadout, ThalamicInputProjection
+    from nn_model_biological.config import BioCellConfig
+    from nn_model_biological.gru_bio.cell import CorticallyGatedResidualGRUCell
 
     cfg = BioCellConfig(fan_in_normalize=False)
     cell = CorticallyGatedResidualGRUCell(m2_toy_topo, cfg, device="cpu")

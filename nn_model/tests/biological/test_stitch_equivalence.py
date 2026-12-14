@@ -1,6 +1,8 @@
 import torch
-
-from nn_model_biological.common.stitch import block_dict_reference_matmul, stitch_block_dict_to_dense
+from nn_model_biological.common.stitch import (
+    block_dict_reference_matmul,
+    stitch_block_dict_to_dense,
+)
 
 
 def test_stitched_matches_block_loop(toy_topo):

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Compare cortical vs artificial baselines (2-way legacy or 3-way benchmark suite)."""
+
 from __future__ import annotations
 
 import argparse
@@ -46,9 +47,7 @@ def _print_suite_table(suite_dir: Path) -> None:
     report_md = suite_dir / "comparison_report.md"
     manifest_path = suite_dir / "manifest.json"
     manifest = (
-        json.loads(manifest_path.read_text(encoding="utf-8"))
-        if manifest_path.is_file()
-        else {}
+        json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.is_file() else {}
     )
     if report_md.is_file():
         print(report_md.read_text(encoding="utf-8"))
@@ -58,7 +57,9 @@ def _print_suite_table(suite_dir: Path) -> None:
     eval_clean = json.loads((suite_dir / "eval_clean.json").read_text(encoding="utf-8"))
     print("\n=== Benchmark suite ===\n")
     print(f"Suite: {suite_dir.name}")
-    print(f"Match target: {manifest.get('param_match_target', '?')} ({manifest.get('match_target_count', '?')})")
+    print(
+        f"Match target: {manifest.get('param_match_target', '?')} ({manifest.get('match_target_count', '?')})"
+    )
     print(f"Reference ledger A: {manifest.get('target_trainable_A', '?')}")
     print(f"Reference ledger B: {manifest.get('target_gradient_active_B', '?')}")
     _print_ab_ledger(manifest)
@@ -75,7 +76,9 @@ def main() -> int:
     _ensure_src_on_path()
 
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--suite-dir", type=Path, default=None, help="Benchmark suite with manifest.json")
+    p.add_argument(
+        "--suite-dir", type=Path, default=None, help="Benchmark suite with manifest.json"
+    )
     p.add_argument("--v2-run-dir", type=Path, default=None)
     p.add_argument("--artificial-run-dir", type=Path, default=None)
     p.add_argument("--device", type=str, default=None)
@@ -90,9 +93,15 @@ def main() -> int:
         print("Provide --suite-dir OR both --v2-run-dir and --artificial-run-dir", file=sys.stderr)
         return 1
 
-    from nn_model_artificial.eval import evaluate_test_split, load_model_from_run as load_art
     from nn_model.benchmark.param_ledger import ledger_cortical
-    from nn_model_biological.common.eval import evaluate_test_split as eval_v2, load_model_from_run as load_v2
+    from nn_model_artificial.eval import evaluate_test_split
+    from nn_model_artificial.eval import load_model_from_run as load_art
+    from nn_model_biological.common.eval import (
+        evaluate_test_split as eval_v2,
+    )
+    from nn_model_biological.common.eval import (
+        load_model_from_run as load_v2,
+    )
     from nn_model_biological.common.eval import load_run_config as load_v2_config
     from nn_model_biological.common.task_model import PMNISTBioModel
 
@@ -113,7 +122,11 @@ def main() -> int:
     art_cfg_json = artm["cfg"]
     rows = [
         ("Model", "Cortical", "Artificial GRU"),
-        ("Ledger A (trainable)", f"{led.trainable:,}", f"{int(art_cfg_json.get('baseline_trainable', 0)):,}"),
+        (
+            "Ledger A (trainable)",
+            f"{led.trainable:,}",
+            f"{int(art_cfg_json.get('baseline_trainable', 0)):,}",
+        ),
         ("Ledger B (gradient-active)", f"{led.gradient_active:,}", "≈ A"),
         ("Ledger C (total storage)", f"{led.total_storage:,}", "—"),
         ("Best val acc", f"{v2m['best_val_acc']:.4f}", f"{artm['best_val_acc']:.4f}"),

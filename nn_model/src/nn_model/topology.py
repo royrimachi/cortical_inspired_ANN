@@ -1,4 +1,5 @@
 """Population mask and Dale-type signs from blueprint ``src_label`` strings."""
+
 from __future__ import annotations
 
 import numpy as np

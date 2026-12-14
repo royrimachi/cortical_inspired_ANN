@@ -15,8 +15,8 @@ from nn_model_biological.common.bin_roles import (
     thalamic_target_bin_indices,
 )
 from nn_model_biological.common.cell_factory import CorticalCell, build_cell
-from nn_model_biological.config import ReadoutPool, BioCellConfig, BioModelConfig
 from nn_model_biological.common.routing import LaminarReadout, ThalamicInputProjection
+from nn_model_biological.config import BioModelConfig, ReadoutPool
 
 
 class PMNISTBioModel(nn.Module):
@@ -65,7 +65,8 @@ class PMNISTBioModel(nn.Module):
 
         cell = build_cell(topo, cell_cfg, device=dev)
         thal_bins = thalamic_target_bin_indices(
-            topo.src_labels, targets=model_cfg.thalamic_targets,
+            topo.src_labels,
+            targets=model_cfg.thalamic_targets,
         )
         row_mask = row_mask_from_bins(
             cell.offsets,
@@ -81,7 +82,9 @@ class PMNISTBioModel(nn.Module):
             dtype=dtype,
         ).to(dev)
         ro_slices = readout_slices_from_labels(
-            topo.offsets, topo.src_labels, bins=model_cfg.readout_bins,
+            topo.offsets,
+            topo.src_labels,
+            bins=model_cfg.readout_bins,
         )
         readout = LaminarReadout(ro_slices, model_cfg.num_classes, dtype=dtype).to(dev)
         model = cls(
@@ -116,9 +119,7 @@ class PMNISTBioModel(nn.Module):
             raise ValueError(f"input_dim {d} != model {self.input_dim}")
 
         drives = self.thalamus(x_seq)
-        h = h0 if h0 is not None else self.initial_state(
-            b, device=x_seq.device, dtype=x_seq.dtype
-        )
+        h = h0 if h0 is not None else self.initial_state(b, device=x_seq.device, dtype=x_seq.dtype)
         T = int(drives.shape[1])
 
         if self.readout_pool == "last":

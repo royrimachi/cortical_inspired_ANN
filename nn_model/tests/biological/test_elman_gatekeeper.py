@@ -5,7 +5,6 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from nn_model_biological.common.experiment import (
     GATE_TARGET_ACC_GRID,
     gatekeeper_target_for_cell,

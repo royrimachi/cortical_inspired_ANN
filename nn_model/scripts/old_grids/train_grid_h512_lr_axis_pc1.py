@@ -97,7 +97,9 @@ def main(argv: list[str] | None = None) -> int:
         runs_root.mkdir(parents=True, exist_ok=True)
 
         if out_dir.is_dir() and not (out_dir / "best_model.pt").is_file():
-            print(f"warning: {out_dir} exists without best_model.pt — training fresh", file=sys.stderr)
+            print(
+                f"warning: {out_dir} exists without best_model.pt — training fresh", file=sys.stderr
+            )
 
         spec = RunSpec(
             run_id=run_id,

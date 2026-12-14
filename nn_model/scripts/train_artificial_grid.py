@@ -7,7 +7,7 @@ import argparse
 import json
 import sys
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal
 
@@ -136,11 +136,11 @@ def _train_one(
     device: str | None,
 ) -> dict[str, Any]:
     from nn_model.benchmark.gpu_cleanup import release_gpu_memory
+    from nn_model.benchmark.param_ledger import ledger_artificial
     from nn_model_artificial.config import RunSpec
     from nn_model_artificial.device import resolve_device
     from nn_model_artificial.experiment import run_experiment
     from nn_model_artificial.model import BaselineGRUModel, BaselineRNNModel
-    from nn_model.benchmark.param_ledger import ledger_artificial
 
     p = job.pixels_per_step
     h = job.hidden_size
@@ -222,8 +222,9 @@ def main() -> int:
     ap.add_argument("--lr", type=float, default=1e-3)
     ap.add_argument("--batch-size", type=int, default=64)
     ap.add_argument("--weight-decay", type=float, default=0.01)
-    ap.add_argument("--grad-clip-max", type=float, default=0.0,
-                     help="GRU default; RNN auto-set to 10.0 if 0")
+    ap.add_argument(
+        "--grad-clip-max", type=float, default=0.0, help="GRU default; RNN auto-set to 10.0 if 0"
+    )
     ap.add_argument("--early-stop-patience", type=int, default=20)
     ap.add_argument("--early-stop-min-epochs", type=int, default=25)
     ap.add_argument("--seed", type=int, default=0)
@@ -232,7 +233,7 @@ def main() -> int:
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
 
-    run_date = args.run_date or datetime.now(timezone.utc).strftime("%Y%m%d")
+    run_date = args.run_date or datetime.now(UTC).strftime("%Y%m%d")
     artifacts_dir = _resolve_artifacts(args.artifacts_dir)
     pixels_steps = [int(x) for x in _parse_csv(args.pixels_per_step)]
     matches = [x.upper() for x in _parse_csv(args.match)]  # type: ignore[assignment]
@@ -328,7 +329,7 @@ def main() -> int:
     manifest: dict[str, Any] = {
         "schema": "artificial_grid_v1",
         "run_date": run_date,
-        "finished_at": datetime.now(timezone.utc).isoformat(),
+        "finished_at": datetime.now(UTC).isoformat(),
         "artifacts_dir": _rel(artifacts_dir, root=_NN_MODEL_ROOT),
         "ledger_by_p": ledger_by_p,
         "training": {

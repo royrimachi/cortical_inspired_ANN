@@ -47,8 +47,10 @@ def main(argv: list[str] | None = None) -> int:
     n_pending = sum(1 for r in results if r.status == "pending")
     n_untrusted = sum(1 for r in results if r.status == "untrusted")
 
-    print(f"\nThesis suite audit: {n_complete}/{len(results)} complete, "
-          f"{n_pending} pending, {n_untrusted} untrusted\n")
+    print(
+        f"\nThesis suite audit: {n_complete}/{len(results)} complete, "
+        f"{n_pending} pending, {n_untrusted} untrusted\n"
+    )
     print(f"{'status':10}  {'val_acc':>8}  {'group':12}  run_id")
     print("-" * 90)
     for r in results:

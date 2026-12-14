@@ -47,9 +47,7 @@ class DenseGateStack(nn.Module):
         else:
             self.fan_in_row_scale = None
 
-        self.delta_theta = nn.Parameter(
-            torch.zeros(H, H, dtype=W_bio.dtype, device=W_bio.device)
-        )
+        self.delta_theta = nn.Parameter(torch.zeros(H, H, dtype=W_bio.dtype, device=W_bio.device))
 
     def effective_W(self) -> torch.Tensor:
         """``M_dense * (W_bio + lambda * softplus(delta) * Sigma)`` — shape [H, H]."""

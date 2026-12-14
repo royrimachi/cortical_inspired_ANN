@@ -5,7 +5,6 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from nn_model.tau_config import (
     effective_tau_config_path,
     resolve_tau_ms,

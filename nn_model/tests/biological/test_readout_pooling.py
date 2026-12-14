@@ -6,7 +6,6 @@ import ast
 import inspect
 
 import torch
-
 from nn_model_biological.common.bin_roles import readout_slices_from_labels
 from nn_model_biological.common.routing import LaminarReadout
 

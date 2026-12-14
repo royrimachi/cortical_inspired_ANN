@@ -3,11 +3,12 @@
 Used by ``extract_membrane_tau.py`` and unit tests. Parses BBP-style HOC
 ``biophys()`` blocks for somatic ``cm`` and global ``g_pas`` (``forsec CellRef.all``).
 """
+
 from __future__ import annotations
 
 import json
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal
 
@@ -121,7 +122,7 @@ def write_tau_json(
     doc: dict[str, Any] = {
         "schema_version": SCHEMA_VERSION,
         "source": source,
-        "created_utc": datetime.now(timezone.utc).isoformat(),
+        "created_utc": datetime.now(UTC).isoformat(),
         "circuit_config": str(circuit_config.resolve()),
         "tau_ms": {k: float(tau_ms[k]) for k in CELL_CLASSES},
         "formula_hoc_proxy": "tau_ms = cm_somatic_uF_per_cm2 / g_pas_S_per_cm2 * 1e-3",

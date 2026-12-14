@@ -13,9 +13,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from nn_model.run_layout import (  # noqa: E402
     FASHION_RUN_IDS,
     art_fashion_run_dir,
-    art_family_from_run_id,
     artifacts_dir,
-    bio_family_from_run_id,
     bio_fashion_run_dir,
     fashion_cache_path,
 )

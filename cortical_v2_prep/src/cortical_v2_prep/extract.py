@@ -91,14 +91,18 @@ def _apply_within_block_sparsity(
     rng = np.random.default_rng(int(seed))
     within_masks: dict[str, torch.Tensor] = {}
     if mode == "none":
-        return blocks, within_masks, {
-            "within_block_mode": "none",
-            "within_block_seed": int(seed),
-            "within_expected_nnz": None,
-            "within_realized_nnz": None,
-            "within_safety_added": 0,
-            "within_safety_blocks_touched": 0,
-        }
+        return (
+            blocks,
+            within_masks,
+            {
+                "within_block_mode": "none",
+                "within_block_seed": int(seed),
+                "within_expected_nnz": None,
+                "within_realized_nnz": None,
+                "within_safety_added": 0,
+                "within_safety_blocks_touched": 0,
+            },
+        )
 
     expected_nnz = 0.0
     pre_guard_nnz = 0
@@ -234,7 +238,9 @@ def run_extract(cfg: PrepConfig) -> dict[str, Any]:
         **within_stats,
         **weight_audit,
     }
-    (cfg.artifacts_dir / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    (cfg.artifacts_dir / "manifest.json").write_text(
+        json.dumps(manifest, indent=2), encoding="utf-8"
+    )
 
     lines = _format_summary(cfg, manifest, matrices, mask, n_per_bin, N_raw, blocks)
     sign_lines = sign_audit_report(blocks, dale_sign)[:6]
@@ -275,7 +281,9 @@ def _format_summary(
         o0 = int(np.cumsum(np.concatenate([[0], n_per_bin]))[b])
         o1 = o0 + int(n_per_bin[b])
         pct = 100.0 * int(n_per_bin[b]) / H
-        lines.append(f"{lab:<10} {int(N_raw[b]):>12} {int(n_per_bin[b]):>6} {pct:>7.2f}% [{o0}:{o1})")
+        lines.append(
+            f"{lab:<10} {int(N_raw[b]):>12} {int(n_per_bin[b]):>6} {pct:>7.2f}% [{o0}:{o1})"
+        )
     lines.append("-" * 50)
     lines.append(f"{'TOTAL':<10} {int(N_raw.sum()):>12} {H:>6} {100.0:>7.2f}%")
     if manifest["within_realized_nnz"] is not None:
@@ -290,7 +298,9 @@ def _format_summary(
     return lines
 
 
-def _plot_bin_widths(cfg: PrepConfig, labels: list[str], N_raw: np.ndarray, n_per_bin: np.ndarray) -> None:
+def _plot_bin_widths(
+    cfg: PrepConfig, labels: list[str], N_raw: np.ndarray, n_per_bin: np.ndarray
+) -> None:
     fig, axes = plt.subplots(1, 2, figsize=(12, 4))
     x = np.arange(len(labels))
     axes[0].bar(x, N_raw, color="steelblue")

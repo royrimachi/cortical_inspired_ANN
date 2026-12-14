@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Callable, Literal
+from typing import Any, Literal
 
 import torch
 
@@ -34,10 +35,9 @@ def _eval_artificial(
     transform: Callable[[torch.Tensor], torch.Tensor] | None = None,
     max_batches: int | None = None,
 ) -> dict[str, float]:
+    import torch.nn as nn
     from nn_model_artificial.data import make_loaders
     from nn_model_artificial.eval import load_model_from_run
-    from nn_model_artificial.experiment import evaluate_loader
-    import torch.nn as nn
 
     model, _cfg, dev, cache2, _meta = load_model_from_run(run_dir, device=device)
     _train, _val, test_loader = make_loaders(cache2, batch_size=batch_size, device=dev)
@@ -74,9 +74,9 @@ def _eval_cortical(
     transform: Callable[[torch.Tensor], torch.Tensor] | None = None,
     max_batches: int | None = None,
 ) -> dict[str, float]:
+    import torch.nn as nn
     from nn_model_biological.common.data import batch_to_device, make_loaders
     from nn_model_biological.common.eval import load_model_from_run
-    import torch.nn as nn
 
     model, _cfg, dev, cache2, _perm, _meta = load_model_from_run(run_dir, device=device)
     _train, _val, test_loader = make_loaders(cache2, batch_size=batch_size, device=dev)
@@ -170,14 +170,27 @@ def run_eval_suite(
             rpath = Path(rdir)
             if not (rpath / "best_model.pt").is_file():
                 continue
-            tr = lambda u, s=sigma: _apply_gaussian_noise(u, s)
+
+            def tr(u, s=sigma):
+                return _apply_gaussian_noise(u, s)
+
             if fam == "cortical":
                 cond["families"][fam] = _eval_cortical(
-                    rpath, cache, device=dev_arg, batch_size=batch_size, transform=tr, max_batches=max_batches
+                    rpath,
+                    cache,
+                    device=dev_arg,
+                    batch_size=batch_size,
+                    transform=tr,
+                    max_batches=max_batches,
                 )
             else:
                 cond["families"][fam] = _eval_artificial(
-                    rpath, cache, device=dev_arg, batch_size=batch_size, transform=tr, max_batches=max_batches
+                    rpath,
+                    cache,
+                    device=dev_arg,
+                    batch_size=batch_size,
+                    transform=tr,
+                    max_batches=max_batches,
                 )
         eval_stress["conditions"].append(cond)
 
@@ -189,14 +202,27 @@ def run_eval_suite(
             rpath = Path(rdir)
             if not (rpath / "best_model.pt").is_file():
                 continue
-            tr = lambda u, f=frac, ps=p: _apply_chunk_dropout(u, f, pixels_per_step=ps)
+
+            def tr(u, f=frac, ps=p):
+                return _apply_chunk_dropout(u, f, pixels_per_step=ps)
+
             if fam == "cortical":
                 cond["families"][fam] = _eval_cortical(
-                    rpath, cache, device=dev_arg, batch_size=batch_size, transform=tr, max_batches=max_batches
+                    rpath,
+                    cache,
+                    device=dev_arg,
+                    batch_size=batch_size,
+                    transform=tr,
+                    max_batches=max_batches,
                 )
             else:
                 cond["families"][fam] = _eval_artificial(
-                    rpath, cache, device=dev_arg, batch_size=batch_size, transform=tr, max_batches=max_batches
+                    rpath,
+                    cache,
+                    device=dev_arg,
+                    batch_size=batch_size,
+                    transform=tr,
+                    max_batches=max_batches,
                 )
         eval_stress["conditions"].append(cond)
 
@@ -208,14 +234,27 @@ def run_eval_suite(
             rpath = Path(rdir)
             if not (rpath / "best_model.pt").is_file():
                 continue
-            tr = lambda u, f=frac: _truncate_sequence(u, f)
+
+            def tr(u, f=frac):
+                return _truncate_sequence(u, f)
+
             if fam == "cortical":
                 cond["families"][fam] = _eval_cortical(
-                    rpath, cache, device=dev_arg, batch_size=batch_size, transform=tr, max_batches=max_batches
+                    rpath,
+                    cache,
+                    device=dev_arg,
+                    batch_size=batch_size,
+                    transform=tr,
+                    max_batches=max_batches,
                 )
             else:
                 cond["families"][fam] = _eval_artificial(
-                    rpath, cache, device=dev_arg, batch_size=batch_size, transform=tr, max_batches=max_batches
+                    rpath,
+                    cache,
+                    device=dev_arg,
+                    batch_size=batch_size,
+                    transform=tr,
+                    max_batches=max_batches,
                 )
         eval_stress["conditions"].append(cond)
 
@@ -230,11 +269,19 @@ def run_eval_suite(
                     continue
                 if fam == "cortical":
                     cond["families"][fam] = _eval_cortical(
-                        rpath, ood_cache, device=dev_arg, batch_size=batch_size, max_batches=max_batches
+                        rpath,
+                        ood_cache,
+                        device=dev_arg,
+                        batch_size=batch_size,
+                        max_batches=max_batches,
                     )
                 else:
                     cond["families"][fam] = _eval_artificial(
-                        rpath, ood_cache, device=dev_arg, batch_size=batch_size, max_batches=max_batches
+                        rpath,
+                        ood_cache,
+                        device=dev_arg,
+                        batch_size=batch_size,
+                        max_batches=max_batches,
                     )
             eval_stress["conditions"].append(cond)
 

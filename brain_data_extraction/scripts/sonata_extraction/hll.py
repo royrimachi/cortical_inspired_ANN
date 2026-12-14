@@ -3,6 +3,7 @@
 Precision ``p`` controls accuracy vs memory: ``m = 2**p`` registers (uint8 each).
 Default ``p=12`` => 4096 bytes per sketch (~1 MB for 256 pathways).
 """
+
 from __future__ import annotations
 
 import math
@@ -52,7 +53,6 @@ class HyperLogLog:
     def add_hash(self, h: int) -> None:
         h &= (1 << 64) - 1
         p = self.p
-        m = self.m
         j = h >> (64 - p)
         tail = h & ((1 << (64 - p)) - 1)
         wbits = 64 - p
@@ -71,7 +71,6 @@ class HyperLogLog:
     def cardinality(self) -> float:
         """Cardinality estimate (standard HLL small-range correction when many empty registers)."""
         m = self.m
-        p = self.p
         M = self.M
         alpha = self._alpha()
         z = 0.0

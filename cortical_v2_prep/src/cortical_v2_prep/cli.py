@@ -5,15 +5,13 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
+from cortical_v2_prep.build_random_matched import run_build_random_matched
 from cortical_v2_prep.config import load_config
 from cortical_v2_prep.extract import run_extract
 from cortical_v2_prep.mnist_cache import (
-    run_build_mnist_cache,
-    run_build_mnist_caches,
     run_build_sequence_cache,
     run_build_sequence_caches,
 )
-from cortical_v2_prep.build_random_matched import run_build_random_matched
 from cortical_v2_prep.verify import run_verify
 from cortical_v2_prep.visualize_random_matched import run_visualize_random_matched
 
@@ -103,9 +101,7 @@ def main(argv: list[str] | None = None) -> None:
             if not Path(reuse_perm).expanduser().is_file():
                 parser.error(f"--reuse-perm file not found: {reuse_perm}")
         if args.all_chunks:
-            run_build_sequence_caches(
-                cfg, [16, 28], dataset=dataset, reuse_perm=reuse_perm
-            )
+            run_build_sequence_caches(cfg, [16, 28], dataset=dataset, reuse_perm=reuse_perm)
         elif args.pixels_per_step:
             ps = args.pixels_per_step
             if len(ps) == 1:
@@ -116,9 +112,7 @@ def main(argv: list[str] | None = None) -> None:
                     reuse_perm=reuse_perm,
                 )
             else:
-                run_build_sequence_caches(
-                    cfg, ps, dataset=dataset, reuse_perm=reuse_perm
-                )
+                run_build_sequence_caches(cfg, ps, dataset=dataset, reuse_perm=reuse_perm)
         else:
             run_build_sequence_cache(
                 cfg, dataset=dataset, pixels_per_step=None, reuse_perm=reuse_perm

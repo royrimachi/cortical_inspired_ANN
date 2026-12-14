@@ -64,6 +64,10 @@ ignore = ["E501"]
 "brain_data_extraction/scripts/**/*.py" = ["E402"]
 "nn_model/scripts/**/*.py" = ["E402"]
 "**/notebooks/**/*.py" = ["E402"]
+"**/*.ipynb" = ["E402"]
+"cortical_v2_prep/plot_bin_mask_matrix.py" = ["E402"]
+"cortical_v2_prep/plot_sign_matrix.py" = ["E402"]
+"cortical_v2_prep/plot_strenght_matrix.py" = ["E402"]
 
 [tool.mypy]
 python_version = "3.11"

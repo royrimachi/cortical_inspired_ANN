@@ -6,7 +6,6 @@ from pathlib import Path
 
 import pytest
 import torch
-
 from nn_model_biological.common.eval import (
     clamp_eval_batch_size,
     load_perm_from_cache,
@@ -94,7 +93,11 @@ def test_load_model_from_run_weights_only(
         output_dir=tmp_path / "run",
     )
     result = run_experiment(spec, artifacts_dir=art, device="cpu")
-    from nn_model_biological.common.eval import evaluate_test_split, load_model_from_run, load_run_config
+    from nn_model_biological.common.eval import (
+        evaluate_test_split,
+        load_model_from_run,
+        load_run_config,
+    )
     from nn_model_biological.common.task_model import PMNISTBioModel
 
     cfg_pre, _ = load_run_config(result.output_dir)
@@ -104,9 +107,7 @@ def test_load_model_from_run_weights_only(
     if not ckpt.is_file():
         torch.save(stub.state_dict(), ckpt)
 
-    model, cfg, dev, cache, perm, _meta = load_model_from_run(
-        result.output_dir, weights_only=True
-    )
+    model, cfg, dev, cache, perm, _meta = load_model_from_run(result.output_dir, weights_only=True)
     assert perm.numel() == 784
     metrics = evaluate_test_split(model, cache, device=dev, batch_size=4, max_batches=1)
     assert 0.0 <= metrics["test_acc"] <= 1.0

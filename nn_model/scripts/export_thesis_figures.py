@@ -23,7 +23,6 @@ from nn_model.run_layout import resolve_run_dir  # noqa: E402
 from nn_model_biological.common.eval import load_model_from_run  # noqa: E402
 from nn_model_biological.common.viz import (  # noqa: E402
     _offsets_numpy,
-    downsample_matrix,
     downsample_routed_columns,
     gate_weight_decomposition,
     plastic_increment,
@@ -31,7 +30,6 @@ from nn_model_biological.common.viz import (  # noqa: E402
     plot_weight_panels,
 )
 from nn_model_biological.gru_bio.cell import CorticallyGatedResidualGRUCell  # noqa: E402
-
 from thesis_suite_figures import MEMORIA_FIGURES  # noqa: E402
 
 DEFAULT_WEIGHT_RUN = "gru_bio_H512_p28_fixedk_pure_builtin_baseline"
@@ -110,7 +108,9 @@ def print_mask_reconfig_stats(cell: CorticallyGatedResidualGRUCell) -> None:
 
 
 @torch.no_grad()
-def _masked_abs_incw(cell: CorticallyGatedResidualGRUCell, gate: str, col_mask_name: str) -> np.ndarray:
+def _masked_abs_incw(
+    cell: CorticallyGatedResidualGRUCell, gate: str, col_mask_name: str
+) -> np.ndarray:
     stack = getattr(cell, f"gates_{gate}")
     col_mask = getattr(cell, col_mask_name)
     inc = plastic_increment(stack).detach().float().cpu().abs().numpy()

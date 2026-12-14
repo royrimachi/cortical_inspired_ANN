@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Mock matrix C: conductance statistics on L4-PC → L23-PC pathway (same sample as B)."""
+
 from __future__ import annotations
 
 import sys
@@ -8,8 +9,6 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import numpy as np
-from bluepysnap.sonata_constants import Edge
-
 from _common import INTRA_POP, RNG_SEED, load_circuit, sample_bin_nodes
 
 

@@ -134,9 +134,7 @@ def main() -> int:
         sweep_to_old_runs(apply=args.apply)
 
     if args.apply:
-        complete = sum(
-            1 for rid in FINAL_RUN_IDS if is_complete(canonical_run_dir(rid, root=ROOT))
-        )
+        complete = sum(1 for rid in FINAL_RUN_IDS if is_complete(canonical_run_dir(rid, root=ROOT)))
         print(f"complete runs: {complete}/{len(FINAL_RUN_IDS)}")
     return 0
 

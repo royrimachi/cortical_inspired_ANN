@@ -12,13 +12,13 @@ import matplotlib.pyplot as plt
 import numpy as np
 import torch
 import torch.nn as nn
+from nn_model.run_layout import resolve_eval_cache_path
 
 from nn_model_artificial.config import ArtificialModelConfig
 from nn_model_artificial.data import PMNISTCache, batch_to_device, load_pmnist_cache, make_loaders
 from nn_model_artificial.device import resolve_device
 from nn_model_artificial.experiment import evaluate_loader
 from nn_model_artificial.model import BaselineGRUModel, BaselineRNNModel
-from nn_model.run_layout import resolve_eval_cache_path
 
 DEFAULT_EVAL_BATCH_SIZE = 128
 MAX_EVAL_BATCH_SIZE = 256
@@ -131,9 +131,7 @@ def evaluate_sequences(
     split: str = "test",
 ) -> dict[str, float]:
     bs = clamp_eval_batch_size(batch_size)
-    train_loader, val_loader, test_loader = make_loaders(
-        cache, batch_size=bs, device=device
-    )
+    train_loader, val_loader, test_loader = make_loaders(cache, batch_size=bs, device=device)
     if split == "test":
         loader = test_loader
     elif split == "val":
@@ -177,9 +175,7 @@ def collect_predictions(
     split: str = "test",
 ) -> tuple[torch.Tensor, torch.Tensor]:
     bs = clamp_eval_batch_size(batch_size)
-    train_loader, val_loader, test_loader = make_loaders(
-        cache, batch_size=bs, device=device
-    )
+    train_loader, val_loader, test_loader = make_loaders(cache, batch_size=bs, device=device)
     loader = {"test": test_loader, "val": val_loader, "train": train_loader}[split]
 
     all_y: list[torch.Tensor] = []

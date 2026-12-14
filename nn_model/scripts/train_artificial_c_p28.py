@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import csv
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from nn_model.benchmark.param_ledger import ledger_artificial
@@ -105,7 +105,7 @@ def main() -> int:
         w.writeheader()
         w.writerows(rows_out)
     summary_json.write_text(
-        json.dumps({"generated_at": datetime.now(timezone.utc).isoformat(), "rows": rows_out}, indent=2),
+        json.dumps({"generated_at": datetime.now(UTC).isoformat(), "rows": rows_out}, indent=2),
         encoding="utf-8",
     )
     print(f"wrote {summary_csv}")

@@ -13,13 +13,11 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from nn_model.benchmark.param_ledger import ledger_artificial, ledger_cortical
 from nn_model_artificial.model import BaselineGRUModel, BaselineRNNModel
-from nn_model_artificial.param_match import count_baseline_params, solve_hidden_size
-from nn_model_biological.config import BioCellConfig, BioModelConfig
+from nn_model_artificial.param_match import solve_hidden_size
 from nn_model_biological.common.task_model import PMNISTBioModel
+from nn_model_biological.config import BioCellConfig, BioModelConfig
 
-ARTIFACTS = (
-    ROOT.parent / "cortical_v2_prep" / "artifacts" / "H512_within_fixedk_pure"
-).resolve()
+ARTIFACTS = (ROOT.parent / "cortical_v2_prep" / "artifacts" / "H512_within_fixedk_pure").resolve()
 MANIFEST = ROOT / "grids" / "old_grids" / "sources" / "final_h512_run_manifest.json"
 P = 28
 
@@ -54,7 +52,9 @@ def _bio_ledger(cell_type: str, readout_bins: tuple[str, ...]) -> None:
             ("thalamic_active", b.get("thalamic_active", 0)),
             ("readout", b.get("readout", 0)),
         ]
-        print("    B = plastic_r_pv + plastic_z_sst + plastic_z_vip + plastic_h_pc + 3H + thal + readout")
+        print(
+            "    B = plastic_r_pv + plastic_z_sst + plastic_z_vip + plastic_h_pc + 3H + thal + readout"
+        )
     else:
         parts = [
             ("plasticity_gradient_active", b.get("plasticity_gradient_active", 0)),
@@ -111,7 +111,9 @@ def _art_section(target_b: int, manifest_row: dict | None) -> None:
         exp_b = int(manifest_row.get("reference_target_B", 0))
         exp_actual = int(manifest_row.get("solved_trainable", 0))
         ok = exp_h == h and exp_b == target_b and exp_actual == actual
-        print(f"  manifest: H={exp_h} target_B={exp_b} solved={exp_actual}  {'OK' if ok else 'MISMATCH'}")
+        print(
+            f"  manifest: H={exp_h} target_B={exp_b} solved={exp_actual}  {'OK' if ok else 'MISMATCH'}"
+        )
 
 
 def _art_gru_section(target_b: int, manifest_row: dict | None) -> None:
@@ -137,7 +139,9 @@ def _art_gru_section(target_b: int, manifest_row: dict | None) -> None:
         exp_b = int(manifest_row.get("reference_target_B", 0))
         exp_actual = int(manifest_row.get("solved_trainable", 0))
         ok = exp_h == h and exp_b == target_b and exp_actual == actual
-        print(f"  manifest: H={exp_h} target_B={exp_b} solved={exp_actual}  {'OK' if ok else 'MISMATCH'}")
+        print(
+            f"  manifest: H={exp_h} target_B={exp_b} solved={exp_actual}  {'OK' if ok else 'MISMATCH'}"
+        )
 
 
 def _all_manifest_rows(data: dict) -> list[dict]:
@@ -220,7 +224,9 @@ def main(argv: list[str] | None = None) -> int:
         gru_art = {
             r["run_id"]: r
             for r in all_rows
-            if r.get("phase") == "ART" and r.get("model_type") == "gru" and r.get("pixels_per_step") == 28
+            if r.get("phase") == "ART"
+            and r.get("model_type") == "gru"
+            and r.get("pixels_per_step") == 28
         }
         _art_gru_section(11951, gru_art.get("art_gru_H512_p28_B11951"))
         _art_gru_section(13141, gru_art.get("art_gru_H512_p28_B13141"))
@@ -231,7 +237,9 @@ def main(argv: list[str] | None = None) -> int:
         rnn_art = {
             r["run_id"]: r
             for r in all_rows
-            if r.get("phase") == "ART" and r.get("model_type") == "rnn" and r.get("pixels_per_step") == 28
+            if r.get("phase") == "ART"
+            and r.get("model_type") == "rnn"
+            and r.get("pixels_per_step") == 28
         }
         _art_section(10927, rnn_art.get("art_rnn_H512_p28_B10927"))
         _art_section(12117, rnn_art.get("art_rnn_H512_p28_B12117"))

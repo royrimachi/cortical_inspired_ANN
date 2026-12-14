@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Read-only SONATA audit for O1_data circuit_config.json."""
+
 from __future__ import annotations
 
 import json
-import os
 import sys
 from pathlib import Path
 
@@ -71,11 +71,13 @@ def main() -> int:
         all_ok = all_ok and r["ok"]
 
     print("\n=== libsonata / bluepysnap circuit load ===")
-    import libsonata
     import bluepysnap
+    import libsonata
 
     cc = libsonata.CircuitConfig.from_file(str(CFG_PATH))
-    print(f"  libsonata CircuitConfig: OK  node_pops={cc.node_populations} edge_pops={cc.edge_populations}")
+    print(
+        f"  libsonata CircuitConfig: OK  node_pops={cc.node_populations} edge_pops={cc.edge_populations}"
+    )
 
     circuit = bluepysnap.Circuit(str(CFG_PATH))
     print("\n=== Node population sizes ===")
@@ -101,7 +103,7 @@ def main() -> int:
     if 200_000 <= cortical <= 230_000:
         print("  Within typical ~211k band.")
     else:
-        print(f"  WARNING: count outside 200k–230k band.")
+        print("  WARNING: count outside 200k–230k band.")
 
     print("\n=== Node property names (S1nonbarrel_neurons) ===")
     pop = circuit.nodes["S1nonbarrel_neurons"]
@@ -120,13 +122,14 @@ def main() -> int:
         print(f"  count={len(mem_props)}")
         print("  " + ", ".join(mem_props))
 
-    _model_cols = [p for p in props if p in ("model_template", "model_type", "parsed_model_template")]
+    _model_cols = [
+        p for p in props if p in ("model_template", "model_type", "parsed_model_template")
+    ]
     if _model_cols:
         col = _model_cols[0]
         print(f"\n=== Sample unique {col} (up to 12, cortical layers 2–6) ===")
         try:
             import numpy as np
-
             from mock_extraction._common import sample_node_ids  # noqa: E402
 
             rng = np.random.default_rng(0)

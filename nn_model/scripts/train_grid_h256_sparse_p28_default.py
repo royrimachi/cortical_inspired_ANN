@@ -7,7 +7,7 @@ import csv
 import json
 import traceback
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -61,7 +61,7 @@ BIO_JOBS = [
 
 
 def _utc_now() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def _read_json(path: Path) -> dict[str, Any]:
@@ -133,7 +133,9 @@ def _compute_c_targets() -> dict[str, int]:
     rows: list[dict[str, Any]] = []
     out: dict[str, int] = {}
     for job in BIO_JOBS:
-        led = cortical_ledger_from_artifacts(H256_SPARSE, pixels_per_step=28, cell_type=job.cell_type)
+        led = cortical_ledger_from_artifacts(
+            H256_SPARSE, pixels_per_step=28, cell_type=job.cell_type
+        )
         cval = int(led.gradient_active)
         key = job.family_dir
         out[key] = cval
@@ -360,7 +362,11 @@ def main() -> int:
     state_rows = _bio_state_rows()
     _write_json(
         MANIFEST_PATH,
-        {"generated_at": _utc_now(), "policy": "skip_completed_resume_partial_from_periodic", "rows": state_rows},
+        {
+            "generated_at": _utc_now(),
+            "policy": "skip_completed_resume_partial_from_periodic",
+            "rows": state_rows,
+        },
     )
 
     all_rows: list[dict[str, Any]] = []

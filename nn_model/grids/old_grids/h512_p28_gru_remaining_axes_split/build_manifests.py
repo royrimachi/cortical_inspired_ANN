@@ -96,7 +96,9 @@ def _filter_gru_runs(bio_runs: list[dict]) -> list[dict]:
     return out
 
 
-def _build_manifest(axes: frozenset[str], *, machine: str, grid_name: str, runs: list[dict]) -> dict:
+def _build_manifest(
+    axes: frozenset[str], *, machine: str, grid_name: str, runs: list[dict]
+) -> dict:
     selected = [r for r in runs if str(r["axis_change"]) in axes]
     selected.sort(key=lambda r: str(r["run_id"]))
     expected = axes - {str(r["axis_change"]) for r in selected}

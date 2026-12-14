@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Backward-compatible wrapper: train matched GRU via train_artificial_baseline.py."""
+
 from __future__ import annotations
 
 import subprocess

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Run bio vs artificial benchmark suite from YAML protocol."""
+
 from __future__ import annotations
 
 import argparse
@@ -72,7 +73,7 @@ def main() -> int:
     elif suite_dir is None:
         suite_dir = _latest_suite_with_manifest(protocol.suite_id)
         if suite_dir is None:
-            from nn_model.benchmark.refs import resolve_cortical_ref, load_refs
+            from nn_model.benchmark.refs import load_refs, resolve_cortical_ref
 
             refs = load_refs()
             cortical = resolve_cortical_ref(protocol.cortical_ref_key, refs)

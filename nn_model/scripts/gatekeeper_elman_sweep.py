@@ -4,6 +4,7 @@
 Each run writes under ``runs/elman_gatekeeper_sweep/<tag>/`` so sweeps do not
 overwrite prior results. Use ``--grid p16`` for the extended p=16 LR/step search.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -11,7 +12,7 @@ import csv
 import json
 import subprocess
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -49,7 +50,7 @@ def _ensure_src() -> None:
 def resolve_tag(tag: str | None) -> str:
     if tag and str(tag).strip():
         return str(tag).strip()
-    return datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
+    return datetime.now(UTC).strftime("%Y%m%d_%H%M%S")
 
 
 def resolve_run_dir(out_dir: Path, tag: str) -> Path:
@@ -92,7 +93,7 @@ def write_run_meta(
 ) -> None:
     meta = {
         "tag": tag,
-        "created_at": datetime.now(timezone.utc).isoformat(),
+        "created_at": datetime.now(UTC).isoformat(),
         "artifacts_dir": str(artifacts_dir),
         "device": device,
         "target_acc": target_acc,
@@ -100,9 +101,7 @@ def write_run_meta(
         "grid": grid,
         "git_revision": _git_revision(),
     }
-    (run_dir / "run_meta.json").write_text(
-        json.dumps(meta, indent=2), encoding="utf-8"
-    )
+    (run_dir / "run_meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
 
 
 def main() -> int:
@@ -205,9 +204,7 @@ def main() -> int:
                 "result": {k: v for k, v in r.items() if k != "acc_trace_tail"},
                 "acc_trace_tail": r.get("acc_trace_tail", []),
             }
-            trace_path.write_text(
-                json.dumps(trace_payload, indent=2), encoding="utf-8"
-            )
+            trace_path.write_text(json.dumps(trace_payload, indent=2), encoding="utf-8")
 
             row = {
                 "trial": label,

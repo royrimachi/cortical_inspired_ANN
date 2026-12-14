@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from typing import Any
-
 import numpy as np
 import torch
 
@@ -39,9 +37,7 @@ def stitch_block_dict_to_dense(
         block = w_bio_blocks[key].float()
         t0, t1 = int(offsets[t]), int(offsets[t + 1])
         if block.shape != (t1 - t0, s1 - s0):
-            raise ValueError(
-                f"{key} shape {tuple(block.shape)} != ({t1 - t0}, {s1 - s0})"
-            )
+            raise ValueError(f"{key} shape {tuple(block.shape)} != ({t1 - t0}, {s1 - s0})")
         W[t0:t1, s0:s1] = block
         if within_masks is not None and key in within_masks:
             within = within_masks[key].float()
@@ -88,9 +84,7 @@ def build_fan_in_row_scale(
             s0, s1 = int(offsets[s]), int(offsets[s + 1])
             if M_dense[t0:t1, s0:s1].any():
                 M_bin[t, s] = 1.0
-    fan_in_bin = (M_bin * torch.tensor(n_per_bin, dtype=torch.float32).view(1, -1)).sum(
-        dim=1
-    )
+    fan_in_bin = (M_bin * torch.tensor(n_per_bin, dtype=torch.float32).view(1, -1)).sum(dim=1)
     scale = torch.ones(H, dtype=torch.float32)
     for t in range(B):
         t0, t1 = int(offsets[t]), int(offsets[t + 1])

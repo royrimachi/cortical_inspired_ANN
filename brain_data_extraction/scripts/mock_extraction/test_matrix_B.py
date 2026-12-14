@@ -4,6 +4,7 @@
 P is defined as the fraction of directed source–target pairs (100×100) that
 have at least one synapse, so 0 <= P <= 1 even when multiple synapses per pair.
 """
+
 from __future__ import annotations
 
 import sys
@@ -12,9 +13,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import numpy as np
-from bluepysnap.sonata_constants import Edge
-
 from _common import INTRA_POP, RNG_SEED, load_circuit, sample_bin_nodes
+from bluepysnap.sonata_constants import Edge
 
 
 def main() -> int:
@@ -34,7 +34,13 @@ def main() -> int:
     if len(df) == 0:
         pairs: set[tuple[int, int]] = set()
     else:
-        pairs = set(zip(df[Edge.SOURCE_NODE_ID].astype(int), df[Edge.TARGET_NODE_ID].astype(int)))
+        pairs = set(
+            zip(
+                df[Edge.SOURCE_NODE_ID].astype(int),
+                df[Edge.TARGET_NODE_ID].astype(int),
+                strict=False,
+            )
+        )
 
     denom = 100 * 100
     p = len(pairs) / denom

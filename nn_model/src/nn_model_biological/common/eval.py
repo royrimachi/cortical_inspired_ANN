@@ -17,22 +17,25 @@ import matplotlib.pyplot as plt
 import numpy as np
 import torch
 import torch.nn as nn
-from torch.utils.data import DataLoader
+from nn_model.run_layout import resolve_eval_cache_path
 
-from nn_model_biological.config import (
-    CellType,
-    ReadoutPool,
-    BioCellConfig,
-    BioModelConfig,
-    _DEFAULT_READOUT_BINS,
-    _DEFAULT_THALAMIC_TARGETS,
-    normalize_cell_type,
+from nn_model_biological.common.data import (
+    PMNISTCache,
+    batch_to_device,
+    load_pmnist_cache,
+    make_loaders,
 )
-from nn_model_biological.common.data import PMNISTCache, batch_to_device, load_pmnist_cache, make_loaders
 from nn_model_biological.common.device import resolve_device
 from nn_model_biological.common.experiment import evaluate_loader
 from nn_model_biological.common.task_model import PMNISTBioModel
-from nn_model.run_layout import resolve_eval_cache_path
+from nn_model_biological.config import (
+    _DEFAULT_READOUT_BINS,
+    _DEFAULT_THALAMIC_TARGETS,
+    BioCellConfig,
+    BioModelConfig,
+    CellType,
+    normalize_cell_type,
+)
 
 __all__ = [
     "DEFAULT_EVAL_BATCH_SIZE",
@@ -327,9 +330,7 @@ def collect_predictions(
 ) -> tuple[torch.Tensor, torch.Tensor]:
     """Collect all labels and predictions for a split."""
     bs = clamp_eval_batch_size(batch_size)
-    train_loader, val_loader, test_loader = make_loaders(
-        cache, batch_size=bs, device=device
-    )
+    train_loader, val_loader, test_loader = make_loaders(cache, batch_size=bs, device=device)
     if split == "test":
         loader = test_loader
     elif split == "val":
@@ -474,7 +475,7 @@ def make_spot_check_widget(
             "ipywidgets is required for interactive spot-check; "
             "install with: conda install -c conda-forge ipywidgets"
         ) from e
-    from IPython.display import clear_output, display
+    from IPython.display import clear_output
 
     state = {"click": 0}
     out = widgets.Output()
@@ -502,10 +503,10 @@ def make_spot_check_widget(
             plt.close(fig)
             n_ok = int((logits.argmax(1) == y.to(device)).sum().item())
             print(
-                f"test indices: {idx}  |  correct {n_ok}/{len(idx)} "
-                f"(click again for another batch)"
+                f"test indices: {idx}  |  correct {n_ok}/{len(idx)} (click again for another batch)"
             )
         plt.ion()
+
     btn = widgets.Button(description=button_label, button_style="info")
     btn.on_click(_draw)
     hint = widgets.HTML(
@@ -531,9 +532,7 @@ def misclassified_indices(
 ) -> list[int]:
     """Return global dataset indices of misclassified examples (test split order)."""
     bs = clamp_eval_batch_size(batch_size)
-    train_loader, val_loader, test_loader = make_loaders(
-        cache, batch_size=bs, device=device
-    )
+    train_loader, val_loader, test_loader = make_loaders(cache, batch_size=bs, device=device)
     if split != "test":
         raise NotImplementedError("only test split indexing implemented")
     loader = test_loader

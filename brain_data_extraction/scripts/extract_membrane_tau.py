@@ -11,6 +11,7 @@ Run from ``PartI`` (or anywhere) with ``brain_extract`` / ``bbp_env``::
     conda activate brain_extract
     python brain_data_extraction/scripts/extract_membrane_tau.py --help
 """
+
 from __future__ import annotations
 
 import argparse
@@ -107,7 +108,9 @@ def main() -> int:
         default=_EXTRACTION_ROOT / "data" / "generated" / "membrane_tau_ms.json",
         help="Output JSON path",
     )
-    p.add_argument("--sample-per-class", type=int, default=800, help="Max nodes sampled per cell class")
+    p.add_argument(
+        "--sample-per-class", type=int, default=800, help="Max nodes sampled per cell class"
+    )
     p.add_argument("--seed", type=int, default=42, help="RNG seed for subsampling")
     args = p.parse_args()
 
@@ -164,10 +167,7 @@ def main() -> int:
             print(f"WARNING: SONATA tau column read failed ({e!r})", file=sys.stderr)
             sonata_lists = None
 
-    sonata_ok = (
-        sonata_lists is not None
-        and all(len(sonata_lists[c]) > 0 for c in CELL_CLASSES)
-    )
+    sonata_ok = sonata_lists is not None and all(len(sonata_lists[c]) > 0 for c in CELL_CLASSES)
 
     if sonata_ok:
         assert sonata_lists is not None

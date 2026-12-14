@@ -8,7 +8,6 @@ from pathlib import Path
 
 import torch
 import torch.nn as nn
-
 from nn_model_biological.common.data import load_pmnist_cache, make_loaders
 from nn_model_biological.common.device import batch_to_device, resolve_device
 from nn_model_biological.common.task_model import PMNISTBioModel

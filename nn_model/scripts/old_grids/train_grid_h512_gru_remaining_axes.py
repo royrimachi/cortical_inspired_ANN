@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """DEPRECATED: use scripts/train_grid_manifest.py with grids/final_h512/master_manifest.json."""
+
 from __future__ import annotations
 
 import argparse

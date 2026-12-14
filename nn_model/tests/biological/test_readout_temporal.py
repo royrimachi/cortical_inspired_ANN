@@ -3,9 +3,6 @@
 from __future__ import annotations
 
 import torch
-
-from nn_model_biological.config import BioCellConfig
-from nn_model_biological.gru_bio.cell import CorticallyGatedResidualGRUCell
 from nn_model_biological.common.bin_roles import (
     readout_slices_from_labels,
     row_mask_from_bins,
@@ -13,6 +10,8 @@ from nn_model_biological.common.bin_roles import (
 )
 from nn_model_biological.common.routing import LaminarReadout, ThalamicInputProjection
 from nn_model_biological.common.task_model import PMNISTBioModel
+from nn_model_biological.config import BioCellConfig
+from nn_model_biological.gru_bio.cell import CorticallyGatedResidualGRUCell
 
 
 def _build_model(m2_toy_topo, *, readout_pool: str = "last", tail: int = 5) -> PMNISTBioModel:

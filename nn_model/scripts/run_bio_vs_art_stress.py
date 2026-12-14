@@ -19,9 +19,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import temporal_compare_helpers as tch  # noqa: E402
 
-CACHE_PATH = (
-    ROOT.parent / "cortical_v2_prep/artifacts/H512_within_fixedk_pure/pmnist_cache_p28.pt"
-)
+CACHE_PATH = ROOT.parent / "cortical_v2_prep/artifacts/H512_within_fixedk_pure/pmnist_cache_p28.pt"
 OUT_DIR = ROOT / "runs/bio_vs_art_temporal"
 STRESS_DIR = OUT_DIR / "stress"
 PIXELS_PER_STEP = 28  # H512 p28: 16*16/28 per step — verify from cache
@@ -82,10 +80,16 @@ def run_prefix_stress(
     for level in levels:
         for row in rows:
             if condition == "noise":
-                transform = lambda u, s=level: tch.apply_gaussian_noise(u, s)
+
+                def transform(u, s=level):
+                    return tch.apply_gaussian_noise(u, s)
+
                 cond_key = f"sigma={level}"
             else:
-                transform = lambda u, f=level, ps=pixels_per_step: tch.apply_chunk_dropout(u, f, pixels_per_step=ps)
+
+                def transform(u, f=level, ps=pixels_per_step):
+                    return tch.apply_chunk_dropout(u, f, pixels_per_step=ps)
+
                 cond_key = f"dropout_frac={level}"
             res = tch.eval_prefix_at_timesteps(
                 row,
@@ -95,7 +99,7 @@ def run_prefix_stress(
                 device=device,
                 transform=transform if level > 0 else None,
             )
-            for t, acc in zip(res["timesteps"], res["prefix_acc"]):
+            for t, acc in zip(res["timesteps"], res["prefix_acc"], strict=False):
                 records.append(
                     {
                         "condition": condition,
@@ -110,7 +114,9 @@ def run_prefix_stress(
                         "n_val": res["n_val"],
                     }
                 )
-            print(f"  {condition} {cond_key} {row['run_id']} t14={res['prefix_acc'][0]:.4f} t28={res['prefix_acc'][1]:.4f}")
+            print(
+                f"  {condition} {cond_key} {row['run_id']} t14={res['prefix_acc'][0]:.4f} t28={res['prefix_acc'][1]:.4f}"
+            )
     return pd.DataFrame(records)
 
 
@@ -131,7 +137,9 @@ def run_geometry_sparsity(
             device=device,
         )
         for pr in res["pca"]:
-            pca_rows.append({**{k: res[k] for k in ("run_id", "label", "family", "paradigm")}, **pr})
+            pca_rows.append(
+                {**{k: res[k] for k in ("run_id", "label", "family", "paradigm")}, **pr}
+            )
         for t, sp in res["sparsity"].items():
             sp_rows.append(
                 {
@@ -147,14 +155,22 @@ def run_geometry_sparsity(
     return pd.DataFrame(pca_rows), pd.DataFrame(sp_rows)
 
 
-def _plot_stress_curves(noise_df: pd.DataFrame, drop_df: pd.DataFrame, pca_df: pd.DataFrame) -> None:
+def _plot_stress_curves(
+    noise_df: pd.DataFrame, drop_df: pd.DataFrame, pca_df: pd.DataFrame
+) -> None:
     for cond_name, df in ("noise", noise_df), ("dropout", drop_df):
         if df.empty:
             continue
         fig, axes = plt.subplots(2, 2, figsize=(11, 8))
         for ax, (family, paradigm) in zip(
             axes.ravel(),
-            [("gru", "biological"), ("gru", "artificial"), ("rnn", "biological"), ("rnn", "artificial")],
+            [
+                ("gru", "biological"),
+                ("gru", "artificial"),
+                ("rnn", "biological"),
+                ("rnn", "artificial"),
+            ],
+            strict=False,
         ):
             sub = df[(df["family"] == family) & (df["paradigm"] == paradigm)]
             if sub.empty:
@@ -175,7 +191,7 @@ def _plot_stress_curves(noise_df: pd.DataFrame, drop_df: pd.DataFrame, pca_df: p
 
     if not pca_df.empty:
         fig, axes = plt.subplots(1, 2, figsize=(11, 4))
-        for ax, family in zip(axes, ("gru", "rnn")):
+        for ax, family in zip(axes, ("gru", "rnn"), strict=False):
             sub = pca_df[pca_df["family"] == family]
             for label, g in sub.groupby("label"):
                 ax.plot(g["timestep"], g["silhouette_pca2"], marker="o", label=label)
@@ -241,7 +257,9 @@ def main() -> None:
         device=device,
         store_per_sample=True,
     )
-    sample_idx = tch.select_stratified_indices(ref_diag.per_sample_labels, n_samples=args.pca_samples, seed=42)
+    sample_idx = tch.select_stratified_indices(
+        ref_diag.per_sample_labels, n_samples=args.pca_samples, seed=42
+    )
     pca_df, sp_df = run_geometry_sparsity(rows, sample_indices=sample_idx, device=device)
     pca_df.to_csv(STRESS_DIR / "pca_silhouette.csv", index=False)
     sp_df.to_csv(STRESS_DIR / "sparsity.csv", index=False)

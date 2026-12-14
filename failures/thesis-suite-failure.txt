@@ -1,0 +1,19 @@
+./slurm/submit_thesis_suite.sh --skip-prep
+Selected mode:        all
+Array spec:           0-44%6
+Partition / GRES:     merit / gpu:1
+CPUs / Mem / Time:    2 / 16G / 06:00:00
+Skip prep / post:     1 / 0
+Force retrain:        0
+Allow partial post:   0
+
+sbatch: error: QOSMaxSubmitJobPerUserLimit
+sbatch: error: Batch job submission failed: Job violates accounting/QOS policy (job submit limit, user's size and/or time limits)
+Submitted TRAIN job:
+sbatch: error: Batch job submission failed: Job dependency problem
+Submitted POST job:
+
+Summary:
+  Train:  (slurm/logs/train__<idx>.out)
+
+Monitor with: squeue -u $USER

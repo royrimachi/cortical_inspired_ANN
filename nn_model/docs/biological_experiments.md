@@ -188,6 +188,7 @@ Load metrics in pandas:
 
 ```python
 import pandas as pd
+
 df = pd.read_csv("metrics.csv", na_values=["", "nan"])
 ```
 

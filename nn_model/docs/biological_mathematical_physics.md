@@ -217,15 +217,14 @@ V2 is biologically constrained in topology/sign/routing priors and in leak-struc
 
 ### 6.2 Known approximations (explicit)
 
-1. **Synaptic population collapse**  
+1. **Synaptic population collapse**
    The model does not simulate \(N\times p\) individual spiking neurons with Hodgkin-Huxley dynamics. It uses dense continuous-valued state evolution where \(h_t\) represents a population-level latent activity vector under structural cortical constraints.
 
-2. **Circuit channel reduction in \(z_t\)**  
+2. **Circuit channel reduction in \(z_t\)**
    The SST-VIP interaction is represented as a reduced antagonistic algebra \(g_{\mathrm{sst}}-g_{\mathrm{vip}}\), not as an explicit multi-neuron microcircuit simulator.
 
-3. **Spatial/output pooling abstraction**  
+3. **Spatial/output pooling abstraction**
    Task output is produced by a standard linear readout (`LaminarReadout`) over selected laminar slices (L23_PC + L5_PC), replacing full downstream motor/perceptual biological output circuitry with a supervised classifier head.
 
-4. **Sequence-task abstraction**  
+4. **Sequence-task abstraction**
    p-MNIST input is a machine-learning benchmark drive, not a direct sensory biophysical acquisition process.
-

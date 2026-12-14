@@ -12,7 +12,6 @@ sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "notebooks" / "lib"))
 
 import pandas as pd
-
 import tfg_compare as tc  # noqa: E402
 
 UNDERPERFORM_VAL = 0.85

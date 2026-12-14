@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Train parameter-matched engineering GRU or RNN baseline (nn_model_artificial only)."""
+
 from __future__ import annotations
 
 import argparse
@@ -61,9 +62,7 @@ def main() -> int:
     ref_ledger = ledger_cortical(v2_model)
 
     target = (
-        int(args.target_params)
-        if args.target_params is not None
-        else int(ref_ledger.trainable)
+        int(args.target_params) if args.target_params is not None else int(ref_ledger.trainable)
     )
     p_step = int(args.pixels_per_step or ref_cfg.get("pixels_per_step", 16))
     cache_path = Path(ref_cfg.get("cache_path", "")).resolve()
@@ -113,8 +112,8 @@ def main() -> int:
         target_trainable=target,
     )
 
-    from nn_model_artificial.model import BaselineGRUModel, BaselineRNNModel
     from nn_model.benchmark.param_ledger import ledger_artificial
+    from nn_model_artificial.model import BaselineGRUModel, BaselineRNNModel
 
     if model_type == "gru":
         art_m = BaselineGRUModel(input_dim, h, num_classes=num_classes)

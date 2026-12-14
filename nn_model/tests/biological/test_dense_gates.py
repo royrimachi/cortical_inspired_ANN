@@ -1,6 +1,4 @@
 import torch
-import torch.nn.functional as F
-
 from nn_model_biological.common.dense_gates import DenseGateStack
 from nn_model_biological.common.stitch import build_sigma_dense, stitch_block_dict_to_dense
 

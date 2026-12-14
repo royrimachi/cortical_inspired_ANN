@@ -3,6 +3,7 @@
 For low wall-clock time, prefer ``envs/bbp_env/bin/python script.py`` over
 ``conda run -n bbp_env python script.py`` (conda adds startup overhead).
 """
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -12,7 +13,9 @@ import numpy as np
 
 # brain_data_extraction/scripts/mock_extraction -> extraction root parents[2], repo root parents[3]
 _EXTRACTION_ROOT = Path(__file__).resolve().parents[2]
-CIRCUIT_CONFIG = _EXTRACTION_ROOT / "data" / "external" / "11113043" / "O1_data" / "circuit_config.json"
+CIRCUIT_CONFIG = (
+    _EXTRACTION_ROOT / "data" / "external" / "11113043" / "O1_data" / "circuit_config.json"
+)
 NODE_POP = "S1nonbarrel_neurons"
 INTRA_POP = "S1nonbarrel_neurons__S1nonbarrel_neurons__chemical"
 
@@ -92,7 +95,9 @@ def ids_in_layers(pop, layers: tuple[str, ...] = ("2", "3", "4", "5", "6")) -> n
     return np.unique(np.concatenate(parts)) if parts else np.array([], dtype=np.int64)
 
 
-def sample_node_ids(pop, rng: np.random.Generator, n: int, layers: tuple[str, ...] = ("2", "3", "4", "5", "6")) -> np.ndarray:
+def sample_node_ids(
+    pop, rng: np.random.Generator, n: int, layers: tuple[str, ...] = ("2", "3", "4", "5", "6")
+) -> np.ndarray:
     """Sample n distinct node ids restricted to cortical layers 2–6."""
     pool = ids_in_layers(pop, layers)
     if len(pool) < n:
@@ -114,7 +119,9 @@ def ids_for_bin(pop, layer_g: LayerGroup, cell: CellClass) -> np.ndarray:
     df = pop.get(layer_ids, ["mtype", "synapse_class"])
     mts = df["mtype"].astype(str).to_numpy()
     scs = df["synapse_class"].astype(str).to_numpy()
-    cells = np.array([classify_mtype(m, s)[0] for m, s in zip(mts, scs)], dtype=object)
+    cells = np.array(
+        [classify_mtype(m, s)[0] for m, s in zip(mts, scs, strict=False)], dtype=object
+    )
     idx = df.index.to_numpy()
     return idx[cells == cell].astype(np.int64)
 

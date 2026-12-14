@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Mock matrix E: recurrent edge population (same source and target node population)."""
+
 from __future__ import annotations
 
 import sys

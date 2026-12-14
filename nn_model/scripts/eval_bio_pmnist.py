@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Evaluate a saved V2 p-MNIST run: test metrics and optional prediction plots."""
+
 from __future__ import annotations
 
 import argparse
@@ -30,16 +31,29 @@ def main() -> int:
     )
 
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--run-dir", type=Path, required=True, help="Run folder with config.json and best_model.pt")
+    p.add_argument(
+        "--run-dir", type=Path, required=True, help="Run folder with config.json and best_model.pt"
+    )
     p.add_argument("--checkpoint", type=Path, default=None)
     p.add_argument("--device", type=str, default=None)
     p.add_argument("--batch-size", type=int, default=DEFAULT_EVAL_BATCH_SIZE)
     p.add_argument("--max-batches", type=int, default=None)
-    p.add_argument("--unsafe-load", action="store_true", help="torch.load(weights_only=False) for legacy checkpoints")
-    p.add_argument("--indices", type=str, default=None, help="Comma-separated test indices to plot, e.g. 0,42,99")
+    p.add_argument(
+        "--unsafe-load",
+        action="store_true",
+        help="torch.load(weights_only=False) for legacy checkpoints",
+    )
+    p.add_argument(
+        "--indices",
+        type=str,
+        default=None,
+        help="Comma-separated test indices to plot, e.g. 0,42,99",
+    )
     p.add_argument("--plot-out", type=Path, default=None, help="Save prediction grid to PNG")
     p.add_argument("--confusion-out", type=Path, default=None, help="Save confusion matrix PNG")
-    p.add_argument("--misclass", type=int, default=0, help="Plot N misclassified test examples (0=skip)")
+    p.add_argument(
+        "--misclass", type=int, default=0, help="Plot N misclassified test examples (0=skip)"
+    )
     args = p.parse_args()
 
     model, cfg, dev, cache, perm, meta = load_model_from_run(

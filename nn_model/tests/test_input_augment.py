@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import torch
-
 from nn_model.input_augment import (
     TrainAugmentSpec,
     apply_gaussian_noise,
@@ -56,9 +55,7 @@ def test_apply_train_augment_drop_only() -> None:
 
 def test_build_train_augment_none_when_inactive() -> None:
     assert build_train_augment(None, pixels_per_step=28) is None
-    assert (
-        build_train_augment(TrainAugmentSpec(), pixels_per_step=28) is None
-    )
+    assert build_train_augment(TrainAugmentSpec(), pixels_per_step=28) is None
 
 
 def test_train_augment_from_dict() -> None:

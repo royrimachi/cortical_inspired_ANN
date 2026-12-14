@@ -1,4 +1,5 @@
 """Stream intra-cortical edges once; aggregate 16×16 pathways + HLL pair cardinality."""
+
 from __future__ import annotations
 
 import json
@@ -6,7 +7,7 @@ import math
 import os
 import sys
 from dataclasses import asdict, dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -98,7 +99,9 @@ class PathwayStats:
     sum_w2: np.ndarray = field(default_factory=lambda: np.zeros(256, dtype=np.float64))
     sum_d: np.ndarray = field(default_factory=lambda: np.zeros(256, dtype=np.float64))
     sum_d2: np.ndarray = field(default_factory=lambda: np.zeros(256, dtype=np.float64))
-    hll: list[HyperLogLog] = field(default_factory=lambda: [HyperLogLog(DEFAULT_PRECISION) for _ in range(256)])
+    hll: list[HyperLogLog] = field(
+        default_factory=lambda: [HyperLogLog(DEFAULT_PRECISION) for _ in range(256)]
+    )
 
     def total_synapses(self) -> int:
         return int(self.n_syn.sum())
@@ -129,7 +132,9 @@ def resolve_intra_edges_h5() -> Path:
     raise FileNotFoundError(f"No edges file for {INTRA_POP} in circuit config")
 
 
-def build_node_tables(pop) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+def build_node_tables(
+    pop,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Returns (node_bin int8, layer_digit int8, x,y,z float64 per node id, n_per_bin int64 length 16)."""
     n = int(pop.size)
     node_bin = np.full(n, -1, dtype=np.int8)
@@ -159,7 +164,9 @@ def build_node_tables(pop) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarr
     return node_bin, layer_digit, x, y, z, n_per_bin
 
 
-def _update_skip(cov: CoverageCounters, s: int, t: int, node_bin: np.ndarray, layer_digit: np.ndarray) -> None:
+def _update_skip(
+    cov: CoverageCounters, s: int, t: int, node_bin: np.ndarray, layer_digit: np.ndarray
+) -> None:
     bs, bt = int(node_bin[s]), int(node_bin[t])
     ls, lt = int(layer_digit[s]), int(layer_digit[t])
     if ls == 1:
@@ -250,7 +257,7 @@ def run_extraction(
     rows = _build_pathway_rows(st, n_per_bin, total_syn)
 
     meta: dict[str, Any] = {
-        "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+        "timestamp_utc": datetime.now(UTC).isoformat(),
         "circuit_config": str(CIRCUIT_CONFIG),
         "edges_h5": str(h5_path),
         "total_edge_rows_in_file": ntot,
@@ -266,7 +273,9 @@ def run_extraction(
     return meta
 
 
-def _publish_outputs_atomic(output_dir: Path, rows: list[dict[str, Any]], meta: dict[str, Any]) -> None:
+def _publish_outputs_atomic(
+    output_dir: Path, rows: list[dict[str, Any]], meta: dict[str, Any]
+) -> None:
     """Write all artifacts as *.tmp, then os.replace to final names; JSON last.
 
     ``os.replace`` is atomic per file on POSIX; the bundle of CSVs + JSON is not one
@@ -281,7 +290,16 @@ def _publish_outputs_atomic(output_dir: Path, rows: list[dict[str, Any]], meta: 
     matrix_specs: list[tuple[str, list[str]]] = [
         (
             "matrix_A_cardinality.csv",
-            ["src_bin", "tgt_bin", "src_label", "tgt_label", "n_src", "n_tgt", "n_synapses", "rho_synapses_per_pair"],
+            [
+                "src_bin",
+                "tgt_bin",
+                "src_label",
+                "tgt_label",
+                "n_src",
+                "n_tgt",
+                "n_synapses",
+                "rho_synapses_per_pair",
+            ],
         ),
         (
             "matrix_B_probability.csv",
@@ -302,7 +320,15 @@ def _publish_outputs_atomic(output_dir: Path, rows: list[dict[str, Any]], meta: 
         ),
         (
             "matrix_C_strength.csv",
-            ["src_bin", "tgt_bin", "src_label", "tgt_label", "n_synapses", "mu_weight", "sigma_weight"],
+            [
+                "src_bin",
+                "tgt_bin",
+                "src_label",
+                "tgt_label",
+                "n_synapses",
+                "mu_weight",
+                "sigma_weight",
+            ],
         ),
         (
             "matrix_D_spatial.csv",
@@ -310,7 +336,15 @@ def _publish_outputs_atomic(output_dir: Path, rows: list[dict[str, Any]], meta: 
         ),
         (
             "matrix_E_recurrence.csv",
-            ["src_bin", "tgt_bin", "src_label", "tgt_label", "n_synapses", "within_same_bin", "diag_fraction"],
+            [
+                "src_bin",
+                "tgt_bin",
+                "src_label",
+                "tgt_label",
+                "n_synapses",
+                "within_same_bin",
+                "diag_fraction",
+            ],
         ),
     ]
 

@@ -57,9 +57,7 @@ def match_target_count(ledger: ParamLedger, target: MatchTarget | str) -> int:
         return int(ledger.gradient_active)
     if key in ("trainable_A", "trainable"):
         return int(ledger.trainable)
-    raise ValueError(
-        f"param_match_target must be trainable_A or gradient_active_B, got {target!r}"
-    )
+    raise ValueError(f"param_match_target must be trainable_A or gradient_active_B, got {target!r}")
 
 
 def ledger_artificial(model: nn.Module, *, family: str) -> ParamLedger:
@@ -84,9 +82,9 @@ def _plastic_nnz_m_and_col(stack, col_mask: torch.Tensor) -> int:
 
 def ledger_cortical(model: nn.Module) -> ParamLedger:
     """Cortical column: frozen W_bio buffers; masked plasticity."""
-    from nn_model_biological.rnn_bio.cell import CorticalElmanCell
-    from nn_model_biological.gru_bio.cell import CorticallyGatedResidualGRUCell
     from nn_model_biological.common.task_model import PMNISTBioModel
+    from nn_model_biological.gru_bio.cell import CorticallyGatedResidualGRUCell
+    from nn_model_biological.rnn_bio.cell import CorticalElmanCell
 
     if not isinstance(model, PMNISTBioModel):
         raise TypeError(f"expected PMNISTBioModel, got {type(model)}")
@@ -108,7 +106,7 @@ def ledger_cortical(model: nn.Module) -> ParamLedger:
         m_nnz_per_gate.append(int((stack.M_dense > 0.5).sum().item()))
     if len(set(m_nnz_per_gate)) != 1:
         raise ValueError(
-            f"M_dense nnz differs across gates: {dict(zip(('r', 'z', 'h'), m_nnz_per_gate))}"
+            f"M_dense nnz differs across gates: {dict(zip(('r', 'z', 'h'), m_nnz_per_gate, strict=False))}"
         )
     m_nnz = m_nnz_per_gate[0]
     plastic_r_pv = _plastic_nnz_m_and_col(cell.gates_r, cell.col_mask_pv)
@@ -180,8 +178,8 @@ def _ledger_cortical_elman(model: nn.Module, cell: Any) -> ParamLedger:
     a = _trainable(model)
     c = _total_storage(model)
 
-    w_bio_storage = int(stack.W_bio.numel()) + int(stack.M_dense.numel()) + int(
-        stack.Sigma_dense.numel()
+    w_bio_storage = (
+        int(stack.W_bio.numel()) + int(stack.M_dense.numel()) + int(stack.Sigma_dense.numel())
     )
 
     breakdown = {
@@ -245,8 +243,8 @@ def cortical_ledger_from_artifacts(
     cell_type: str = "gru_bio",
 ) -> ParamLedger:
     """Ledger A/B from cortical topology only (no biological training run required)."""
-    from nn_model_biological.config import BioCellConfig, BioModelConfig
     from nn_model_biological.common.task_model import PMNISTBioModel
+    from nn_model_biological.config import BioCellConfig, BioModelConfig
 
     art = Path(artifacts_dir).expanduser().resolve()
     p = int(pixels_per_step)

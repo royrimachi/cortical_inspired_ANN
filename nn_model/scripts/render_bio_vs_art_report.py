@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pandas as pd
@@ -87,7 +87,9 @@ def _load_run_configs() -> list[dict]:
         if base.is_file():
             paths = [base.parent]
         else:
-            paths = [base] if base.name.startswith(("gru_", "rnn_", "art_")) else list(base.iterdir())
+            paths = (
+                [base] if base.name.startswith(("gru_", "rnn_", "art_")) else list(base.iterdir())
+            )
         for p in paths:
             cfg_path = p / "config.json"
             if not cfg_path.is_file():
@@ -96,7 +98,9 @@ def _load_run_configs() -> list[dict]:
             rows.append(
                 {
                     "run_id": raw.get("run_id", p.name),
-                    "paradigm": "artificial" if "art_" in str(raw.get("run_id", "")) else "biological",
+                    "paradigm": "artificial"
+                    if "art_" in str(raw.get("run_id", ""))
+                    else "biological",
                     "best_val_acc": raw.get("best_val_acc"),
                     "hidden_size": raw.get("hidden_size"),
                     "cell_type": raw.get("cell_type") or raw.get("model_type"),
@@ -105,7 +109,12 @@ def _load_run_configs() -> list[dict]:
     return rows
 
 
-def _section_stress(stress_noise: pd.DataFrame | None, stress_drop: pd.DataFrame | None, pca: pd.DataFrame | None, sp: pd.DataFrame | None) -> str:
+def _section_stress(
+    stress_noise: pd.DataFrame | None,
+    stress_drop: pd.DataFrame | None,
+    pca: pd.DataFrame | None,
+    sp: pd.DataFrame | None,
+) -> str:
     if stress_noise is None and stress_drop is None:
         return (
             "## 9. Stress tests\n\n"
@@ -177,8 +186,6 @@ def _section_stress(stress_noise: pd.DataFrame | None, stress_drop: pd.DataFrame
 def render() -> str:
     meta_path = OUT_DIR / "run_meta.json"
     meta = json.loads(meta_path.read_text()) if meta_path.is_file() else {}
-    stress_meta_path = STRESS_DIR / "stress_meta.json"
-    stress_meta = json.loads(stress_meta_path.read_text()) if stress_meta_path.is_file() else {}
 
     summary = _read_csv(OUT_DIR / "summary.csv")
     prefix = _read_csv(OUT_DIR / "prefix_accuracy.csv")
@@ -195,7 +202,7 @@ def render() -> str:
     sp = _read_csv(STRESS_DIR / "sparsity.csv")
 
     n_val = _n_val(earliest, meta)
-    now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    now = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
 
     lines: list[str] = [
         "# Bio vs ART temporal comparison — analysis report",
@@ -246,11 +253,15 @@ def render() -> str:
             ]
         )
         for _, r in lr_summary.iterrows():
-            t14 = summary_prefix_at_t(
-                pd.read_csv(LR_AXIS_DIR / "prefix_accuracy.csv"),
-                r["run_id"],
-                14,
-            ) if (LR_AXIS_DIR / "prefix_accuracy.csv").is_file() else float("nan")
+            t14 = (
+                summary_prefix_at_t(
+                    pd.read_csv(LR_AXIS_DIR / "prefix_accuracy.csv"),
+                    r["run_id"],
+                    14,
+                )
+                if (LR_AXIS_DIR / "prefix_accuracy.csv").is_file()
+                else float("nan")
+            )
             lines.append(
                 f"| `{r['run_id']}` | {r['prefix_t1']:.3f} | {t14:.3f} | {r['prefix_tfinal']:.3f} | {r.get('prefix_auc_mean', float('nan')):.3f} |"
             )
@@ -277,7 +288,9 @@ def render() -> str:
             lines.append("")
             lines.append(f"- prefix@t1: bio {b['prefix_t1']:.1%} vs art {a['prefix_t1']:.1%}")
             lines.append(f"- prefix@t14: bio {b['prefix_t14']:.1%} vs art {a['prefix_t14']:.1%}")
-            lines.append(f"- prefix@T: bio {b['prefix_tfinal']:.1%} vs art {a['prefix_tfinal']:.1%}")
+            lines.append(
+                f"- prefix@T: bio {b['prefix_tfinal']:.1%} vs art {a['prefix_tfinal']:.1%}"
+            )
             if ttt is not None:
                 tb = _ttt_row(ttt, bio_id)
                 ta = _ttt_row(ttt, art_id)

@@ -5,7 +5,6 @@ from __future__ import annotations
 import inspect
 
 import torch
-
 from nn_model_artificial.data import PMNISTCache, make_loaders
 from nn_model_artificial.device import seed_all
 

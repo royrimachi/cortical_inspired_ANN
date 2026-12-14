@@ -1,6 +1,5 @@
 import numpy as np
 import pytest
-
 from cortical_v2_prep.allocate_bins import allocate_n_per_bin
 
 

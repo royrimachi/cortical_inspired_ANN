@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Mock matrix A: cardinality — 16-bin histogram over 1000 sampled nodes."""
+
 from __future__ import annotations
 
 import sys
@@ -8,7 +9,6 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import numpy as np
-
 from _common import (
     RNG_SEED,
     bin_index,

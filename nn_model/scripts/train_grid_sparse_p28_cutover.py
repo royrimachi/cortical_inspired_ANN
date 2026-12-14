@@ -5,7 +5,7 @@ import csv
 import json
 import traceback
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -67,17 +67,33 @@ BIO_JOBS = [
     BioJob("gru", "H1024", ART / "H1024_within_fixedk_pure", "gru_bio", "exttau", 1e-3, 0.0),
     BioJob("rnn", "H512", ART / "H512_within_fixedk_pure", "rnn_bio", "defaulttau_pc", 5e-3, 10.0),
     BioJob("rnn", "H512", ART / "H512_within_fixedk_pure", "rnn_bio", "exttau_pc", 5e-3, 10.0),
-    BioJob("rnn", "H1024", ART / "H1024_within_fixedk_pure", "rnn_bio", "defaulttau_pc", 5e-3, 10.0),
+    BioJob(
+        "rnn", "H1024", ART / "H1024_within_fixedk_pure", "rnn_bio", "defaulttau_pc", 5e-3, 10.0
+    ),
     BioJob("rnn", "H1024", ART / "H1024_within_fixedk_pure", "rnn_bio", "exttau_pc", 5e-3, 10.0),
-    BioJob("rnnfull", "H512", ART / "H512_within_fixedk_pure", "rnn_bio_full", "defaulttau", 5e-3, 10.0),
-    BioJob("rnnfull", "H512", ART / "H512_within_fixedk_pure", "rnn_bio_full", "exttau", 5e-3, 10.0),
-    BioJob("rnnfull", "H1024", ART / "H1024_within_fixedk_pure", "rnn_bio_full", "defaulttau", 5e-3, 10.0),
-    BioJob("rnnfull", "H1024", ART / "H1024_within_fixedk_pure", "rnn_bio_full", "exttau", 5e-3, 10.0),
+    BioJob(
+        "rnnfull", "H512", ART / "H512_within_fixedk_pure", "rnn_bio_full", "defaulttau", 5e-3, 10.0
+    ),
+    BioJob(
+        "rnnfull", "H512", ART / "H512_within_fixedk_pure", "rnn_bio_full", "exttau", 5e-3, 10.0
+    ),
+    BioJob(
+        "rnnfull",
+        "H1024",
+        ART / "H1024_within_fixedk_pure",
+        "rnn_bio_full",
+        "defaulttau",
+        5e-3,
+        10.0,
+    ),
+    BioJob(
+        "rnnfull", "H1024", ART / "H1024_within_fixedk_pure", "rnn_bio_full", "exttau", 5e-3, 10.0
+    ),
 ]
 
 
 def _utc_now() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def _read_json(path: Path) -> dict[str, Any]:
@@ -274,10 +290,30 @@ def _compute_c_targets() -> dict[tuple[str, str], int]:
 
 def _run_art_jobs(c_targets: dict[tuple[str, str], int]) -> list[dict[str, Any]]:
     jobs = [
-        ("gru", "H512", c_targets[("gru", "H512")], ART / "H512_within_fixedk_pure" / "pmnist_cache_p28.pt"),
-        ("gru", "H1024", c_targets[("gru", "H1024")], ART / "H1024_within_fixedk_pure" / "pmnist_cache_p28.pt"),
-        ("rnn", "H512", c_targets[("rnnfull", "H512")], ART / "H512_within_fixedk_pure" / "pmnist_cache_p28.pt"),
-        ("rnn", "H1024", c_targets[("rnnfull", "H1024")], ART / "H1024_within_fixedk_pure" / "pmnist_cache_p28.pt"),
+        (
+            "gru",
+            "H512",
+            c_targets[("gru", "H512")],
+            ART / "H512_within_fixedk_pure" / "pmnist_cache_p28.pt",
+        ),
+        (
+            "gru",
+            "H1024",
+            c_targets[("gru", "H1024")],
+            ART / "H1024_within_fixedk_pure" / "pmnist_cache_p28.pt",
+        ),
+        (
+            "rnn",
+            "H512",
+            c_targets[("rnnfull", "H512")],
+            ART / "H512_within_fixedk_pure" / "pmnist_cache_p28.pt",
+        ),
+        (
+            "rnn",
+            "H1024",
+            c_targets[("rnnfull", "H1024")],
+            ART / "H1024_within_fixedk_pure" / "pmnist_cache_p28.pt",
+        ),
     ]
     summary: list[dict[str, Any]] = []
     for model_type, htag, target, cache_path in jobs:
@@ -342,7 +378,11 @@ def _run_art_jobs(c_targets: dict[tuple[str, str], int]) -> list[dict[str, Any]]
                 model_type=model_type,  # type: ignore[arg-type]
                 runs_root=run_group_dir,
                 device="cuda",
-                param_ledger={"match": "C_trainable_nnz", "target": target, "baseline": led.to_ab_dict(include_storage=True)},
+                param_ledger={
+                    "match": "C_trainable_nnz",
+                    "target": target,
+                    "baseline": led.to_ab_dict(include_storage=True),
+                },
             )
             row.update(
                 {
@@ -371,12 +411,16 @@ def _write_full_summaries(all_rows: list[dict[str, Any]]) -> None:
     _write_json(RUNS_BIO / "bio_sparse_p28_full_summary.json", bio_payload)
     _write_json(RUNS_ART / "artificial_C_p28_full_summary.json", art_payload)
     if bio_rows:
-        with (RUNS_BIO / "bio_sparse_p28_full_summary.csv").open("w", newline="", encoding="utf-8") as fp:
+        with (RUNS_BIO / "bio_sparse_p28_full_summary.csv").open(
+            "w", newline="", encoding="utf-8"
+        ) as fp:
             w = csv.DictWriter(fp, fieldnames=list(bio_rows[0].keys()))
             w.writeheader()
             w.writerows(bio_rows)
     if art_rows:
-        with (RUNS_ART / "artificial_C_p28_full_summary.csv").open("w", newline="", encoding="utf-8") as fp:
+        with (RUNS_ART / "artificial_C_p28_full_summary.csv").open(
+            "w", newline="", encoding="utf-8"
+        ) as fp:
             w = csv.DictWriter(fp, fieldnames=list(art_rows[0].keys()))
             w.writeheader()
             w.writerows(art_rows)
@@ -397,7 +441,11 @@ def main() -> int:
     state_rows = _bio_state_rows()
     _write_json(
         MANIFEST_PATH,
-        {"generated_at": _utc_now(), "policy": "skip_completed_resume_partial_from_periodic", "rows": state_rows},
+        {
+            "generated_at": _utc_now(),
+            "policy": "skip_completed_resume_partial_from_periodic",
+            "rows": state_rows,
+        },
     )
 
     all_rows: list[dict[str, Any]] = []

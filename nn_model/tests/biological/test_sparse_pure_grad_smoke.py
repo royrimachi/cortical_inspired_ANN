@@ -7,7 +7,6 @@ from pathlib import Path
 import pytest
 import torch
 import torch.nn as nn
-
 from nn_model_biological.common.data import load_pmnist_cache, make_loaders
 from nn_model_biological.common.task_model import PMNISTBioModel
 from nn_model_biological.config import BioCellConfig, BioModelConfig

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import torch
-
 from nn_model_biological.common.bin_roles import (
     bin_index_for_label,
     row_mask_from_bins,

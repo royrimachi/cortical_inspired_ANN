@@ -8,20 +8,25 @@ import logging
 import math
 import time
 from dataclasses import asdict, dataclass, replace
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal
 
 import torch
 import torch.nn as nn
+from nn_model.input_augment import TrainAugmentSpec, apply_train_augment
+from nn_model.tau_config import resolve_tau_ms
 from torch.utils.data import DataLoader
 
-from nn_model.tau_config import resolve_tau_ms
-from nn_model.input_augment import TrainAugmentSpec, apply_train_augment
-from nn_model_biological.config import ReadoutPool, TauSource, BioCellConfig, BioModelConfig
 from nn_model_biological.common.data import PMNISTCache, load_pmnist_cache, make_loaders
-from nn_model_biological.common.device import batch_to_device, resolve_device, seed_all, seed_gatekeeper
+from nn_model_biological.common.device import (
+    batch_to_device,
+    resolve_device,
+    seed_all,
+    seed_gatekeeper,
+)
 from nn_model_biological.common.task_model import PMNISTBioModel
+from nn_model_biological.config import BioCellConfig, BioModelConfig, ReadoutPool, TauSource
 
 log = logging.getLogger(__name__)
 
@@ -111,16 +116,16 @@ def make_run_dir(
     lr: float,
     pool: str,
 ) -> Path:
-    ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
-    name = spec.run_name or (
-        f"EXP_{ts}_p{spec.pixels_per_step}_lr{lr:g}_pool{pool}"
-    )
+    ts = datetime.now(UTC).strftime("%Y%m%d_%H%M%S")
+    name = spec.run_name or (f"EXP_{ts}_p{spec.pixels_per_step}_lr{lr:g}_pool{pool}")
     out = runs_root / name
     out.mkdir(parents=True, exist_ok=True)
     return out
 
 
-def _config_to_jsonable(cfg: BioModelConfig, spec: RunSpec, extra: dict[str, Any]) -> dict[str, Any]:
+def _config_to_jsonable(
+    cfg: BioModelConfig, spec: RunSpec, extra: dict[str, Any]
+) -> dict[str, Any]:
     d = asdict(cfg)
     d["cell"] = asdict(cfg.cell)
     for k, v in d.items():
@@ -229,9 +234,7 @@ def train_epoch(
             break
         u, y = batch_to_device(u, y, device)
         if train_augment is not None and train_augment.is_active():
-            u = apply_train_augment(
-                u, train_augment, pixels_per_step=cfg.pixels_per_step
-            )
+            u = apply_train_augment(u, train_augment, pixels_per_step=cfg.pixels_per_step)
         optimizer.zero_grad(set_to_none=True)
         logits = model(u)
         loss = criterion(logits, y)
@@ -345,9 +348,7 @@ def run_experiment(
         metrics_path.unlink()
 
     # Builtin runs must not pick up PARTI_TAU_M_JSON; only *_TauExt uses the JSON path.
-    tau_cfg_for_resolve = (
-        spec.tau_config if spec.tau_source == "extracted" else None
-    )
+    tau_cfg_for_resolve = spec.tau_config if spec.tau_source == "extracted" else None
     tau_pc, tau_pv, tau_sst, tau_vip = resolve_tau_ms(
         tau_config=tau_cfg_for_resolve,
         tau_pc_ms=None,
@@ -413,7 +414,7 @@ def run_experiment(
         **io_overrides,
     )
 
-    started = datetime.now(timezone.utc).isoformat()
+    started = datetime.now(UTC).isoformat()
     config_extra: dict[str, Any] = {
         "output_dir": str(output_dir),
         "seq_len": cache.seq_len,
@@ -470,9 +471,7 @@ def run_experiment(
                 cold_start=cold_start,
             )
 
-    last_completed = (
-        ckpt_mod.parse_metrics_last_epoch(metrics_path) if continuing else 0
-    )
+    last_completed = ckpt_mod.parse_metrics_last_epoch(metrics_path) if continuing else 0
     if continuing:
         start_epoch = last_completed + 1
         if ckpt_epoch is not None and ckpt_epoch > last_completed:
@@ -585,9 +584,7 @@ def run_experiment(
             epochs_without_improve = 0
             torch.save(model.state_dict(), output_dir / "best_model.pt")
             meta = {"epoch": epoch, "val_acc": val_acc, "val_loss": val_loss}
-            (output_dir / "best_meta.json").write_text(
-                json.dumps(meta, indent=2), encoding="utf-8"
-            )
+            (output_dir / "best_meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
             print(f"  >>> saved best_model.pt val_acc={val_acc:.4f}")
         else:
             epochs_without_improve += 1
@@ -622,10 +619,7 @@ def run_experiment(
 
         if epoch >= spec.safety_min_epochs:
             gap = tr_acc - val_acc
-            if (
-                tr_acc >= spec.safety_memorization_train_acc
-                and gap >= spec.safety_memorization_gap
-            ):
+            if tr_acc >= spec.safety_memorization_train_acc and gap >= spec.safety_memorization_gap:
                 stop_reason = "memorization_gap"
                 print(
                     f"  >>> stop: {stop_reason} train_acc={tr_acc:.4f} "
@@ -647,7 +641,7 @@ def run_experiment(
     if stop_reason is None:
         stop_reason = "completed"
 
-    finished = datetime.now(timezone.utc).isoformat()
+    finished = datetime.now(UTC).isoformat()
     early_stopped = stop_reason != "completed"
     if continuing and saved_raw is not None:
         config_payload = dict(saved_raw)
@@ -660,9 +654,7 @@ def run_experiment(
     config_payload["stop_reason"] = stop_reason
     config_payload["epochs_completed"] = last_epoch
     config_payload["early_stopped"] = early_stopped
-    (output_dir / "config.json").write_text(
-        json.dumps(config_payload, indent=2), encoding="utf-8"
-    )
+    (output_dir / "config.json").write_text(json.dumps(config_payload, indent=2), encoding="utf-8")
 
     return RunResult(
         run_id=spec.run_id,
@@ -720,7 +712,9 @@ def run_gatekeeper(
     pixels_per_step: int | None = None,
 ) -> dict[str, object]:
     """Single-batch overfit: fixed first 16 train samples, run until target or max_steps."""
-    step_cap = int(max_steps if max_steps is not None else (steps if steps is not None else GATE_STEPS))
+    step_cap = int(
+        max_steps if max_steps is not None else (steps if steps is not None else GATE_STEPS)
+    )
     lr_val = float(GATE_LR if lr is None else lr)
     log_n = max(1, int(log_every))
     p_gate = int(GATE_PIXELS_PER_STEP if pixels_per_step is None else pixels_per_step)
@@ -735,9 +729,7 @@ def run_gatekeeper(
     from nn_model_biological.config import CellType
 
     ct: CellType = cell_type  # type: ignore[assignment]
-    target = float(
-        gatekeeper_target_for_cell(ct) if target_acc is None else target_acc
-    )
+    target = float(gatekeeper_target_for_cell(ct) if target_acc is None else target_acc)
     clip = float(grad_clip_max)
     if ct.startswith("rnn_bio") and clip <= 0:
         clip = 0.0

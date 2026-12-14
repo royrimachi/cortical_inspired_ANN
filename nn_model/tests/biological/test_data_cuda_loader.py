@@ -6,7 +6,6 @@ from pathlib import Path
 
 import pytest
 import torch
-
 from nn_model_biological.common.data import load_pmnist_cache, make_loaders
 from nn_model_biological.common.device import batch_to_device
 

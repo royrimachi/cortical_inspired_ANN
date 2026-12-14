@@ -100,7 +100,6 @@ def _lr_axis_rows() -> list[str]:
         stop = repair.get(run_id, {}).get("stop_reason", "") or "---"
         if repair.get(run_id):
             stop = f"{stop} ({repair[run_id].get('epochs_completed', '?')} ep)"
-        short_id = _tex_escape(run_id.replace("H512_p28_fixedk_pure_builtin_", ""))
         lines.append(
             f"    {cell} & {axis} & {lr} & {_fmt_acc(val_acc)} & {epoch if epoch is not None else '---'} "
             f"& {_tex_escape(str(stop))} \\\\"
@@ -155,10 +154,34 @@ def _stress_rows() -> list[str]:
 
 def _remaining_gru_status() -> list[str]:
     specs = [
-        ("PC1", "lambda\\_half", "gru", "H512_p28_fixedk_pure_lambda_axis", "gru_bio_H512_p28_fixedk_pure_builtin_lambda_half"),
-        ("PC1", "pool\\_mean\\_tail", "gru", "H512_p28_fixedk_pure_pool_axis", "gru_bio_H512_p28_fixedk_pure_builtin_pool_mean_tail"),
-        ("PC2", "tau\\_extracted", "gru", "H512_p28_fixedk_pure_tau_axis", "gru_bio_H512_p28_fixedk_pure_extracted_tau_extracted"),
-        ("PC2", "output\\_pc\\_minus\\_l4", "gru", "H512_p28_fixedk_pure_output_axis", "gru_bio_H512_p28_fixedk_pure_builtin_output_pc_minus_l4"),
+        (
+            "PC1",
+            "lambda\\_half",
+            "gru",
+            "H512_p28_fixedk_pure_lambda_axis",
+            "gru_bio_H512_p28_fixedk_pure_builtin_lambda_half",
+        ),
+        (
+            "PC1",
+            "pool\\_mean\\_tail",
+            "gru",
+            "H512_p28_fixedk_pure_pool_axis",
+            "gru_bio_H512_p28_fixedk_pure_builtin_pool_mean_tail",
+        ),
+        (
+            "PC2",
+            "tau\\_extracted",
+            "gru",
+            "H512_p28_fixedk_pure_tau_axis",
+            "gru_bio_H512_p28_fixedk_pure_extracted_tau_extracted",
+        ),
+        (
+            "PC2",
+            "output\\_pc\\_minus\\_l4",
+            "gru",
+            "H512_p28_fixedk_pure_output_axis",
+            "gru_bio_H512_p28_fixedk_pure_builtin_output_pc_minus_l4",
+        ),
     ]
     lines: list[str] = []
     for machine, axis, family, group, run_id in specs:
@@ -178,6 +201,7 @@ def _remaining_gru_status() -> list[str]:
 
 def main() -> None:
     snapshot = date.today().isoformat()
+
     def _table_cmd(name: str, colspec: str, header: str, body: list[str]) -> list[str]:
         return [
             f"\\newcommand{{\\{name}}}{{%",

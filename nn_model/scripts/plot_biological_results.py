@@ -101,7 +101,7 @@ def plot_all_by_group(out_path: Path) -> None:
     groups = ["final", "fashion", "trainaug", "random_conn", "elman_pc"]
     fig, axes = plt.subplots(2, 3, figsize=(16, 9), sharey=True)
     axes_flat = list(axes.flat)
-    for ax, grp in zip(axes_flat, groups):
+    for ax, grp in zip(axes_flat, groups, strict=False):
         ax.set_title(grp.replace("_", " ").title(), fontsize=10, fontweight="bold")
         ax.set_xlabel("Epoch")
         ax.set_ylabel("Validation accuracy")
@@ -136,7 +136,7 @@ def plot_summary_bar(out_path: Path) -> None:
     ax.set_xlim(0, 100)
     ax.invert_yaxis()
     ax.grid(True, axis="x", alpha=0.3)
-    for i, (val, ep) in enumerate(zip(vals, [r.best_epoch for r in runs])):
+    for i, (val, ep) in enumerate(zip(vals, [r.best_epoch for r in runs], strict=False)):
         ax.text(val + 0.4, i, f"{val:.1f}% @ ep{ep}", va="center", fontsize=6)
     ax.set_title("Biological models: all thesis-suite runs", fontsize=12, fontweight="bold")
     fig.tight_layout()

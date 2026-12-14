@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Single-batch overfit sanity for PMNISTBioModel (V2)."""
+
 from __future__ import annotations
 
 import argparse
@@ -44,10 +45,10 @@ def _run_overfit(
     target_acc: float,
     device: torch.device,
 ) -> dict[str, object]:
-    from nn_model_biological.config import BioCellConfig, BioModelConfig
     from nn_model_biological.common.data import load_pmnist_cache
     from nn_model_biological.common.device import batch_to_device, seed_all
     from nn_model_biological.common.task_model import PMNISTBioModel
+    from nn_model_biological.config import BioCellConfig, BioModelConfig
 
     cache_path = artifacts_dir / f"pmnist_cache_p{pixels_per_step}.pt"
     if not cache_path.is_file():
@@ -89,7 +90,7 @@ def _run_overfit(
     final_loss = float("nan")
     max_h = 0.0
 
-    for step in range(steps):
+    for _step in range(steps):
         opt.zero_grad(set_to_none=True)
         logits = model(u)
         with torch.no_grad():
@@ -135,7 +136,8 @@ def run_gatekeeper(
     lr: float | None = None,
 ) -> dict[str, object]:
     _ensure_src_on_path()
-    from nn_model_biological.common.experiment import GATE_STEPS, run_gatekeeper as _gate
+    from nn_model_biological.common.experiment import GATE_STEPS
+    from nn_model_biological.common.experiment import run_gatekeeper as _gate
 
     return _gate(
         artifacts_dir=artifacts_dir,
@@ -184,9 +186,7 @@ def main() -> int:
             print(f"ERROR: {gate['error']}")
             return 1
         finite_s = "yes" if gate.get("loss_finite") else "no"
-        print(
-            f"{'p':>4} {'T':>4} {'D':>4} {'finite':>7} {'loss':>10} {'acc':>8} {'PASS':>5}"
-        )
+        print(f"{'p':>4} {'T':>4} {'D':>4} {'finite':>7} {'loss':>10} {'acc':>8} {'PASS':>5}")
         print("-" * 50)
         loss_s = f"{float(gate['final_loss']):.4f}" if gate.get("loss_finite") else "nan"
         print(

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """CLI: save bin-level structural mask PNG from artifacts."""
+
 from __future__ import annotations
 
 import sys

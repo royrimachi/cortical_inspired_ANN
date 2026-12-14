@@ -32,7 +32,9 @@ def _check_topology(cfg: PrepConfig, lines: list[str]) -> None:
     blocks2 = torch.load(art / "w_bio_blocks.pt", map_location="cpu", weights_only=True)
     within_path = art / "within_masks.pt"
     within = (
-        torch.load(within_path, map_location="cpu", weights_only=True) if within_path.is_file() else None
+        torch.load(within_path, map_location="cpu", weights_only=True)
+        if within_path.is_file()
+        else None
     )
 
     tensor_keys = ("n_per_bin", "offsets", "M", "dale_sign", "N_raw")
@@ -108,7 +110,7 @@ def _check_topology(cfg: PrepConfig, lines: list[str]) -> None:
     if within is not None:
         within_nnz = int(sum(int(v.sum().item()) for v in within.values()))
         lines.append(f"within masks OK: blocks={len(within)} nnz={within_nnz}")
-    lines.append(f"reload determinism OK; csv_sha256 match")
+    lines.append("reload determinism OK; csv_sha256 match")
 
 
 def _check_single_mnist_cache(path: Path, lines: list[str]) -> dict[str, Any]:
@@ -147,7 +149,6 @@ def _plot_mnist_visuals(cfg: PrepConfig, cache: dict[str, Any]) -> None:
     art = cfg.artifacts_dir
     train_u = cache["train_u"]
     train_y = cache["train_y"]
-    p = int(cache["pixels_per_step"])
     perm = cache["perm"]
 
     fig, axes = plt.subplots(8, 8, figsize=(6, 6))
@@ -206,7 +207,9 @@ def _check_g0(cfg: PrepConfig, lines: list[str]) -> None:
     clf = LogisticRegression(max_iter=200, solver="lbfgs")
     clf.fit(X_train, y_train)
     acc = float(accuracy_score(y_val, clf.predict(X_val)))
-    lines.append(f"G0 sklearn: train_n={n} val_n={nv} acc={acc:.4f} (threshold>{cfg.g0_acc_threshold})")
+    lines.append(
+        f"G0 sklearn: train_n={n} val_n={nv} acc={acc:.4f} (threshold>{cfg.g0_acc_threshold})"
+    )
     lines.append(
         "G0_INTERPRETATION: non-temporal ceiling on flattened permuted pixels; "
         "permutation-invariant linear readout."

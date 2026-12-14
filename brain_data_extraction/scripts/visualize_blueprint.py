@@ -19,6 +19,7 @@ Dependencies: numpy, pandas, matplotlib. Example isolated env::
 Using a separate lightweight env avoids pulling matplotlib into heavy HPC / BBP stacks;
 ``bbp_env`` is also fine if matplotlib is already installed there.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -50,7 +51,7 @@ _L4_PC_SRC = 4
 
 def _row_is_pc() -> np.ndarray:
     """Shape (16, 16): True where presynaptic bin (row) is PC (excitatory principal)."""
-    col = (np.arange(16, dtype=np.int64)[:, None] % 4 == 0)
+    col = np.arange(16, dtype=np.int64)[:, None] % 4 == 0
     return np.broadcast_to(col, (16, 16))
 
 
@@ -102,7 +103,9 @@ def print_summary(df: pd.DataFrame, p: np.ndarray, w: np.ndarray, ns: np.ndarray
     n_zero_syn = int((df["n_synapses"] == 0).sum())
     n_nan_w = int(df["mu_weight"].isna().sum())
     print("--- biological_blueprint sanity ---", file=sys.stderr)
-    print(f"rows: {len(df)}  n_synapses==0: {n_zero_syn}  NaN mu_weight: {n_nan_w}", file=sys.stderr)
+    print(
+        f"rows: {len(df)}  n_synapses==0: {n_zero_syn}  NaN mu_weight: {n_nan_w}", file=sys.stderr
+    )
     print(
         f"P_density min/median/max: {pdens.min():.6g} / {pdens.median():.6g} / {pdens.max():.6g}",
         file=sys.stderr,

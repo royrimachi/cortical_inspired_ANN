@@ -10,8 +10,8 @@ from nn_model.manifest_paths import bde_root, portable_manifest_row, to_manifest
 from nn_model.run_layout import (
     RANDOM_ABLATION_RUN_IDS,
     THESIS_SUITE_RUN_IDS,
-    art_fashion_run_dir,
     art_family_from_run_id,
+    art_fashion_run_dir,
     art_run_dir,
     art_target_b_from_run_id,
     artifacts_dir,
@@ -88,9 +88,7 @@ def _attach_paths(row: dict[str, Any], *, root: Path) -> dict[str, Any]:
         art = artifacts_dir(root)
         out["artifacts_dir"] = to_manifest_path(art, nn_root=root)
         out["cache_path"] = to_manifest_path(cache_path(p, root=root), nn_root=root)
-        out["output_dir"] = to_manifest_path(
-            art_run_dir(fam, p, tb, rid, root=root), nn_root=root
-        )
+        out["output_dir"] = to_manifest_path(art_run_dir(fam, p, tb, rid, root=root), nn_root=root)
     else:
         raise ValueError(f"unknown phase for {rid}: {phase}")
 
@@ -103,9 +101,7 @@ def _attach_paths(row: dict[str, Any], *, root: Path) -> dict[str, Any]:
     return out
 
 
-def row_from_hyperparams_run_id(
-    run_id: str, *, root: Path | None = None
-) -> dict[str, Any] | None:
+def row_from_hyperparams_run_id(run_id: str, *, root: Path | None = None) -> dict[str, Any] | None:
     """Manifest row from hyperparams.json, or None if run_id is not listed there."""
     from nn_model.run_layout import nn_model_root
 

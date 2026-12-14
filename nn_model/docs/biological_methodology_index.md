@@ -36,4 +36,3 @@ This documentation set explains **what Model V2 is**, **why key choices were mad
 - Readout pooling:
   - `last`: classify from final hidden state.
   - `mean_tail`: average pooled readout features over the last `K` steps, then classify.
-

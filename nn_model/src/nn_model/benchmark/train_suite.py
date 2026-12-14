@@ -3,8 +3,7 @@
 from __future__ import annotations
 
 import json
-import shutil
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -22,7 +21,7 @@ _NN_MODEL_ROOT = Path(__file__).resolve().parents[3]
 
 
 def suite_output_root(protocol: BenchmarkProtocol) -> Path:
-    ts = datetime.now(timezone.utc).strftime("%Y%m%d")
+    ts = datetime.now(UTC).strftime("%Y%m%d")
     return _NN_MODEL_ROOT / "runs" / "benchmark" / f"{protocol.suite_id}_{ts}"
 
 
@@ -38,9 +37,10 @@ def run_train_suite(
     from nn_model_artificial.experiment import run_experiment
     from nn_model_artificial.model import BaselineGRUModel, BaselineRNNModel
     from nn_model_artificial.param_match import ModelType, solve_hidden_size
-    from nn_model.benchmark.param_ledger import ledger_artificial
     from nn_model_biological.common.eval import load_run_config
     from nn_model_biological.common.task_model import PMNISTBioModel
+
+    from nn_model.benchmark.param_ledger import ledger_artificial
 
     out = Path(suite_dir or suite_output_root(protocol)).resolve()
     out.mkdir(parents=True, exist_ok=True)

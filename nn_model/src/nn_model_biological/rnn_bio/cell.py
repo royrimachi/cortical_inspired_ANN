@@ -13,18 +13,21 @@ from typing import Literal
 
 import torch
 import torch.nn as nn
-
-from nn_model_biological.common.leak import build_leak_alpha_per_unit
 from nn_model.tau_config import resolve_tau_ms
+
 from nn_model_biological.common.artifacts import V2Topology, load_v2_artifacts
-from nn_model_biological.common.bin_roles import BinRoles, bin_roles_from_labels, column_mask_from_bins
-from nn_model_biological.config import BioCellConfig
+from nn_model_biological.common.bin_roles import (
+    bin_roles_from_labels,
+    column_mask_from_bins,
+)
 from nn_model_biological.common.dense_gates import DenseGateStack
+from nn_model_biological.common.leak import build_leak_alpha_per_unit
 from nn_model_biological.common.stitch import (
     build_fan_in_row_scale,
     build_sigma_dense,
     stitch_block_dict_to_dense,
 )
+from nn_model_biological.config import BioCellConfig
 
 RecurrenceMode = Literal["pc", "full"]
 
@@ -76,9 +79,7 @@ class CorticalElmanCell(nn.Module):
             ).to(device=dev, dtype=dtype)
 
         lam = float(cfg.lambda_rec if cfg.lambda_rec is not None else cfg.lambda_h)
-        self.gates_rec = DenseGateStack(
-            W_bio, M_dense, Sigma, fan_in_scale, lambda_=lam
-        )
+        self.gates_rec = DenseGateStack(W_bio, M_dense, Sigma, fan_in_scale, lambda_=lam)
 
         self.register_buffer(
             "col_mask_pc",
@@ -90,12 +91,8 @@ class CorticalElmanCell(nn.Module):
             col_rec = self.col_mask_pc
         self.register_buffer("col_mask_rec", col_rec)
 
-        bias_init = float(
-            cfg.bias_rec_init if cfg.bias_rec_init is not None else cfg.bias_h_init
-        )
-        self.b_rec = nn.Parameter(
-            torch.full((topo.H,), bias_init, device=dev, dtype=dtype)
-        )
+        bias_init = float(cfg.bias_rec_init if cfg.bias_rec_init is not None else cfg.bias_h_init)
+        self.b_rec = nn.Parameter(torch.full((topo.H,), bias_init, device=dev, dtype=dtype))
 
         tau_pc, tau_pv, tau_sst, tau_vip = resolve_tau_ms(
             tau_config=cfg.tau_config,

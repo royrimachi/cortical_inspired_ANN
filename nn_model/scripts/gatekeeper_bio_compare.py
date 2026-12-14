@@ -4,6 +4,7 @@
 Writes under ``runs/elman_gatekeeper_sweep/<tag>/`` (or ``--out-dir``) with per-trial
 JSON named ``{cell_type}_p{p}_trial{i}.json`` and a combined ``sweep_results.csv``.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -16,6 +17,8 @@ from typing import Any
 _SCRIPTS = Path(__file__).resolve().parent
 if str(_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS))
+
+from datetime import UTC
 
 from gatekeeper_elman_sweep import (  # noqa: E402
     GRID_DEFAULT,
@@ -53,7 +56,7 @@ def _configure_stdio_line_buffering() -> None:
 def main() -> int:
     _configure_stdio_line_buffering()
     _ensure_src()
-    from datetime import datetime, timezone
+    from datetime import datetime
 
     from nn_model_biological.common.device import resolve_device
     from nn_model_biological.common.experiment import run_gatekeeper
@@ -90,16 +93,12 @@ def main() -> int:
     run_dir.mkdir(parents=True, exist_ok=True)
     csv_path = run_dir / "sweep_results.csv"
 
-    cell_types = [
-        normalize_cell_type(x.strip())
-        for x in args.cell_types.split(",")
-        if x.strip()
-    ]
+    cell_types = [normalize_cell_type(x.strip()) for x in args.cell_types.split(",") if x.strip()]
     p_values = [int(x.strip()) for x in args.pixels_per_step.split(",") if x.strip()]
 
     meta = {
         "tag": tag,
-        "created_at": datetime.now(timezone.utc).isoformat(),
+        "created_at": datetime.now(UTC).isoformat(),
         "artifacts_dir": str(art),
         "device": str(args.device),
         "target_acc": float(args.target_acc),
@@ -108,9 +107,7 @@ def main() -> int:
         "git_revision": _git_revision(),
         "script": "gatekeeper_bio_compare.py",
     }
-    (run_dir / "run_meta.json").write_text(
-        json.dumps(meta, indent=2), encoding="utf-8"
-    )
+    (run_dir / "run_meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
 
     trials: list[dict[str, Any]] = []
     for ct in cell_types:
@@ -137,9 +134,7 @@ def main() -> int:
                     "result": {k: v for k, v in r.items() if k != "acc_trace_tail"},
                     "acc_trace_tail": r.get("acc_trace_tail", []),
                 }
-                trace_path.write_text(
-                    json.dumps(trace_payload, indent=2), encoding="utf-8"
-                )
+                trace_path.write_text(json.dumps(trace_payload, indent=2), encoding="utf-8")
                 trials.append(
                     {
                         "cell_type": ct,
@@ -175,8 +170,7 @@ def main() -> int:
             print(f"  {ct}: no PASS at target {args.target_acc}")
 
     all_passed = all(
-        any(t["cell_type"] == ct and t.get("passed") for t in trials)
-        for ct in cell_types
+        any(t["cell_type"] == ct and t.get("passed") for t in trials) for ct in cell_types
     )
     return 0 if all_passed else 1
 

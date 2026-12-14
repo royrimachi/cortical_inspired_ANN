@@ -13,8 +13,8 @@ from typing import TYPE_CHECKING, Any, Literal
 import torch
 import torch.nn as nn
 
-from nn_model_biological.config import BioModelConfig
 from nn_model_biological.common.eval import load_run_config
+from nn_model_biological.config import BioModelConfig
 
 if TYPE_CHECKING:
     from nn_model_biological.common.experiment import RunSpec
@@ -60,7 +60,7 @@ def parity_snapshot_from_raw(raw: dict[str, Any], cfg: BioModelConfig) -> dict[s
     }
 
 
-def parity_snapshot_from_spec(spec: "RunSpec", cfg: BioModelConfig) -> dict[str, Any]:
+def parity_snapshot_from_spec(spec: RunSpec, cfg: BioModelConfig) -> dict[str, Any]:
     return {
         "cache_path": _norm_path(cfg.resolve_cache_path()),
         "pixels_per_step": int(spec.pixels_per_step),
@@ -113,7 +113,9 @@ def validate_resume_parity(
     if mode == "continue" or not allow_hparam_override:
         for key in keys_hparam:
             if source.get(key) != requested.get(key):
-                diffs.append(f"  {key}: source={source.get(key)!r} requested={requested.get(key)!r}")
+                diffs.append(
+                    f"  {key}: source={source.get(key)!r} requested={requested.get(key)!r}"
+                )
     if diffs:
         raise ResumeParityError(
             "Resume parity check failed — training conditions must match the source run:\n"
@@ -127,8 +129,9 @@ def run_spec_from_saved_config(
     *,
     target_epochs: int,
     output_dir: Path | None = None,
-) -> "RunSpec":
+) -> RunSpec:
     from nn_model_biological.common.experiment import RunSpec
+
     tau_cfg = raw.get("tau_config")
     return RunSpec(
         run_id=str(raw.get("run_id", "single")),
@@ -240,9 +243,7 @@ def extract_model_state_dict(ckpt: dict[str, Any]) -> dict[str, torch.Tensor]:
         return model
     if ckpt and all(isinstance(v, torch.Tensor) for v in ckpt.values()):
         return ckpt  # type: ignore[return-value]
-    raise TypeError(
-        "Unrecognized checkpoint format: expected full bundle or plain state_dict"
-    )
+    raise TypeError("Unrecognized checkpoint format: expected full bundle or plain state_dict")
 
 
 def capture_rng_state() -> dict[str, Any]:
@@ -345,21 +346,19 @@ def load_weights_and_optimizer(
             "Training dynamics may differ briefly from an uninterrupted run.",
             stacklevel=2,
         )
-        log.warning(
-            "Resume: no optimizer state in checkpoint; AdamW moments reset (cold-start)."
-        )
+        log.warning("Resume: no optimizer state in checkpoint; AdamW moments reset (cold-start).")
 
     return ckpt_epoch, best_val_acc, best_epoch, cold_start
 
 
 def prepare_resume_context(
-    spec: "RunSpec",
+    spec: RunSpec,
     *,
     init_from_run: Path | None = None,
     resume_run_dir: Path | None = None,
     resume_checkpoint: ResumeCheckpointKind | str | Path = "auto",
     allow_hparam_override: bool = False,
-) -> tuple["RunSpec", BioModelConfig, dict[str, Any], Path, Path, ResumeMode]:
+) -> tuple[RunSpec, BioModelConfig, dict[str, Any], Path, Path, ResumeMode]:
     """Resolve resume/warm-start: rehydrate spec+config, validate parity, pick checkpoint."""
     if resume_run_dir is not None and init_from_run is not None:
         raise ValueError("Specify only one of resume_run_dir or init_from_run")
@@ -437,6 +436,4 @@ def write_resume_meta(
         "global_epoch": int(global_epoch),
         "optimizer_cold_start": bool(cold_start),
     }
-    (Path(output_dir) / "resume_meta.json").write_text(
-        json.dumps(meta, indent=2), encoding="utf-8"
-    )
+    (Path(output_dir) / "resume_meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")

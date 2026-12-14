@@ -3,9 +3,8 @@
 from __future__ import annotations
 
 import torch
-
 from nn_model_artificial.model import BaselineRNNModel
-from nn_model_artificial.param_match import count_baseline_params, solve_hidden_size
+from nn_model_artificial.param_match import solve_hidden_size
 
 
 def test_rnn_forward() -> None:

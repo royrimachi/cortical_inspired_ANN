@@ -31,7 +31,6 @@ def load_v2_artifacts(artifacts_dir: Path) -> V2Topology:
     topo = torch.load(art / "topology.pt", map_location="cpu", weights_only=True)
     dense_path = art / "connectivity_dense.pt"
     if dense_path.is_file():
-        dense = torch.load(dense_path, map_location="cpu", weights_only=True)
         blocks = torch.load(art / "w_bio_blocks.pt", map_location="cpu", weights_only=True)
         within_path = art / "within_masks.pt"
         within_masks = (

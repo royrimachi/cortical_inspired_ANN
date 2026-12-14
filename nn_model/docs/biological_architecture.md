@@ -89,4 +89,3 @@ For each step:
 - `docs/v2_mathematical_physics.md`
 - `docs/v2_training_methodology.md`
 - `docs/v2_design_decisions.md`
-

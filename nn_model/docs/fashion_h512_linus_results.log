@@ -229,7 +229,7 @@ LaTeX Font Info:    ... okay on input line 14.
 * paper: a4paper
 * layout: <same size as paper>
 * layoutoffset:(h,v)=(0.0pt,0.0pt)
-* modes: 
+* modes:
 * h-part:(L,W,R)=(56.9055pt, 483.69687pt, 56.9055pt)
 * v-part:(T,H,B)=(56.9055pt, 731.23584pt, 56.9055pt)
 * \paperwidth=597.50787pt
@@ -299,7 +299,7 @@ LaTeX Warning: No \author given.
 
 ! Undefined control sequence.
 l.18 \FashionLinusParams
-                        
+
 The control sequence at the end of the top line
 of your error message was never \def'ed. If you have
 misspelled it (e.g., `\hobx'), type `I' and the correct
@@ -308,7 +308,7 @@ and I'll forget about whatever was undefined.
 
 ! Undefined control sequence.
 l.21 \FashionLinusResults
-                         
+
 The control sequence at the end of the top line
 of your error message was never \def'ed. If you have
 misspelled it (e.g., `\hobx'), type `I' and the correct
@@ -326,7 +326,7 @@ L3 programming layer <2026-01-19>
 Package rerunfilecheck Info: File `fashion_h512_linus_results.out' has not chan
 ged.
 (rerunfilecheck)             Checksum: D41D8CD98F00B204E9800998ECF8427E;0.
- ) 
+ )
 Here is how much of TeX's memory you used:
  8672 strings out of 468733
  133738 string characters out of 5447757
@@ -344,4 +344,3 @@ PDF statistics:
  20 compressed objects within 1 object stream
  4 named destinations out of 1000 (max. 500000)
  1 words of extra memory for PDF output out of 10000 (max. 10000000)
-

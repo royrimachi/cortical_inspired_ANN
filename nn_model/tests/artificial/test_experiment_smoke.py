@@ -6,7 +6,6 @@ from pathlib import Path
 
 import pytest
 import torch
-
 from nn_model_artificial.config import RunSpec
 from nn_model_artificial.experiment import run_experiment
 

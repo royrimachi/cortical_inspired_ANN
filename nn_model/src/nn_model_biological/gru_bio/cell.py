@@ -3,22 +3,24 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
 
 import torch
 import torch.nn as nn
-
-from nn_model_biological.common.leak import build_leak_alpha_per_unit
 from nn_model.tau_config import resolve_tau_ms
+
 from nn_model_biological.common.artifacts import V2Topology, load_v2_artifacts
-from nn_model_biological.common.bin_roles import BinRoles, bin_roles_from_labels, column_mask_from_bins
-from nn_model_biological.config import BioCellConfig
+from nn_model_biological.common.bin_roles import (
+    bin_roles_from_labels,
+    column_mask_from_bins,
+)
 from nn_model_biological.common.dense_gates import DenseGateStack
+from nn_model_biological.common.leak import build_leak_alpha_per_unit
 from nn_model_biological.common.stitch import (
     build_fan_in_row_scale,
     build_sigma_dense,
     stitch_block_dict_to_dense,
 )
+from nn_model_biological.config import BioCellConfig
 
 
 class CorticallyGatedResidualGRUCell(nn.Module):

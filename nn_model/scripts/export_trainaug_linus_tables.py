@@ -116,9 +116,7 @@ def _stress_summary_rows() -> list[str]:
             if sweep.empty:
                 continue
             acc = float(sweep.iloc[0]["test_acc"])
-            lines.append(
-                f"    {family} & {cond} & {kind} & {max_level} & {_fmt_acc(acc)} \\\\"
-            )
+            lines.append(f"    {family} & {cond} & {kind} & {max_level} & {_fmt_acc(acc)} \\\\")
     return lines
 
 

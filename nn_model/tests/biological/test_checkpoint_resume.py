@@ -5,10 +5,10 @@ from __future__ import annotations
 import json
 import warnings
 from pathlib import Path
+
 import pytest
 import torch
 import torch.nn as nn
-
 from nn_model_biological.common.checkpoint import (
     ResumeParityError,
     extract_model_state_dict,
@@ -53,12 +53,8 @@ def test_parse_metrics_last_epoch(tmp_path: Path) -> None:
     _append_metrics_row(
         path, epoch=0, train_loss=None, train_acc=None, val_loss=1.0, val_acc=0.1, write_header=True
     )
-    _append_metrics_row(
-        path, epoch=1, train_loss=0.5, train_acc=0.2, val_loss=0.4, val_acc=0.3
-    )
-    _append_metrics_row(
-        path, epoch=2, train_loss=0.4, train_acc=0.3, val_loss=0.3, val_acc=0.4
-    )
+    _append_metrics_row(path, epoch=1, train_loss=0.5, train_acc=0.2, val_loss=0.4, val_acc=0.3)
+    _append_metrics_row(path, epoch=2, train_loss=0.4, train_acc=0.3, val_loss=0.3, val_acc=0.4)
     assert parse_metrics_last_epoch(path) == 2
 
 
@@ -119,30 +115,30 @@ def test_extract_model_state_dict_roundtrip(tmp_path: Path) -> None:
 
 
 def test_dataloader_seed_reproducible(tmp_path: Path) -> None:
-  n, t, d = 64, 4, 4
-  path = tmp_path / "pmnist_cache_p4.pt"
-  torch.save(
-      {
-          "pixels_per_step": 4,
-          "train_u": torch.rand(n, t, d),
-          "train_y": torch.randint(0, 10, (n,)),
-          "val_u": torch.rand(8, t, d),
-          "val_y": torch.randint(0, 10, (8,)),
-          "test_u": torch.rand(8, t, d),
-          "test_y": torch.randint(0, 10, (8,)),
-          "perm": torch.arange(784),
-      },
-      path,
-  )
-  cache = load_pmnist_cache(path)
+    n, t, d = 64, 4, 4
+    path = tmp_path / "pmnist_cache_p4.pt"
+    torch.save(
+        {
+            "pixels_per_step": 4,
+            "train_u": torch.rand(n, t, d),
+            "train_y": torch.randint(0, 10, (n,)),
+            "val_u": torch.rand(8, t, d),
+            "val_y": torch.randint(0, 10, (8,)),
+            "test_u": torch.rand(8, t, d),
+            "test_y": torch.randint(0, 10, (8,)),
+            "perm": torch.arange(784),
+        },
+        path,
+    )
+    cache = load_pmnist_cache(path)
 
-  def first_batch_sums(seed: int) -> tuple[float, float]:
-      loader, _, _ = make_loaders(cache, batch_size=8, seed=seed)
-      u, y = next(iter(loader))
-      return float(u.sum()), float(y.sum())
+    def first_batch_sums(seed: int) -> tuple[float, float]:
+        loader, _, _ = make_loaders(cache, batch_size=8, seed=seed)
+        u, y = next(iter(loader))
+        return float(u.sum()), float(y.sum())
 
-  assert first_batch_sums(42) == first_batch_sums(42)
-  assert first_batch_sums(42) != first_batch_sums(43)
+    assert first_batch_sums(42) == first_batch_sums(42)
+    assert first_batch_sums(42) != first_batch_sums(43)
 
 
 @pytest.fixture

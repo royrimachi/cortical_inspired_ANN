@@ -8,13 +8,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 
-import numpy as np
-import pandas as pd
-import pytest
 import torch
-
-from nn_model_biological.config import BioCellConfig
-from nn_model_biological.gru_bio.cell import CorticallyGatedResidualGRUCell
 from nn_model_biological.common.viz import (
     downsample_matrix,
     gate_weight_decomposition,
@@ -22,6 +16,8 @@ from nn_model_biological.common.viz import (
     plastic_increment,
     plot_training_curves,
 )
+from nn_model_biological.config import BioCellConfig
+from nn_model_biological.gru_bio.cell import CorticallyGatedResidualGRUCell
 
 
 def test_plastic_increment_matches_diff_on_support(m2_toy_topo) -> None:
@@ -63,9 +59,7 @@ def test_downsample_matrix_area_preserves_scale() -> None:
 def test_plot_training_curves_epoch0_nan(tmp_path: Path) -> None:
     csv_path = tmp_path / "metrics.csv"
     csv_path.write_text(
-        "epoch,train_loss,train_acc,val_loss,val_acc\n"
-        "0,,,2.4,0.1\n"
-        "1,1.5,0.3,1.2,0.4\n",
+        "epoch,train_loss,train_acc,val_loss,val_acc\n0,,,2.4,0.1\n1,1.5,0.3,1.2,0.4\n",
         encoding="utf-8",
     )
     df = load_metrics_df(tmp_path)

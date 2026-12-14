@@ -22,7 +22,7 @@ python scripts/train_grid_manifest.py   # defaults to thesis_suite manifest
 
 ## Archived
 
-[`old_grids/`](old_grids/) — PC-split manifests and historical launch docs.  
+[`old_grids/`](old_grids/) — PC-split manifests and historical launch docs.
 [`../scripts/old_grids/`](../scripts/old_grids/) — deprecated `train_grid_*` scripts.
 
 Do **not** use archived grids for new training.

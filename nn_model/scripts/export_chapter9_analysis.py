@@ -11,7 +11,6 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -80,7 +79,9 @@ def _plot_metrics_curves(
         )
         meta = _best_meta(run_id)
         ep, acc = int(meta["epoch"]), float(meta["val_acc"])
-        ax.plot(ep, acc, marker="*", markersize=14, color=st["color"], markeredgecolor="k", zorder=5)
+        ax.plot(
+            ep, acc, marker="*", markersize=14, color=st["color"], markeredgecolor="k", zorder=5
+        )
         ax.annotate(
             f"{acc:.4f} @ {ep}",
             (ep, acc),
@@ -125,7 +126,7 @@ def _plot_prefix_grid(df: pd.DataFrame, out_path: Path) -> None:
         ("Bio RNN", 14, "rnn"),
     ]
     fig, axes = plt.subplots(2, 2, figsize=(11, 8), sharey=True)
-    for ax, (fam, p, family_key) in zip(axes.flat, panels):
+    for ax, (fam, p, family_key) in zip(axes.flat, panels, strict=False):
         sub = df[(df["p"] == p) & (df["family"] == family_key)]
         for label, grp in sub.groupby("label"):
             paradigm = grp["paradigm"].iloc[0]
@@ -178,7 +179,7 @@ def export_prefix_analysis(*, device: str = "cpu", max_batches: int = 40) -> pd.
             max_batches=max_batches,
             device=device,
         )
-        for t, acc in zip(cr.timesteps, cr.prefix_acc):
+        for t, acc in zip(cr.timesteps, cr.prefix_acc, strict=False):
             records.append(
                 {
                     "run_id": run_id,

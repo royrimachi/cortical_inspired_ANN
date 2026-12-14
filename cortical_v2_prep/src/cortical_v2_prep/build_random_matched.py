@@ -95,7 +95,9 @@ def _gru_col_masks(src_labels: list[str], offsets: np.ndarray) -> dict[str, np.n
     }
 
 
-def _brain_positions_by_gate(m0: np.ndarray, col_masks: dict[str, np.ndarray]) -> dict[str, np.ndarray]:
+def _brain_positions_by_gate(
+    m0: np.ndarray, col_masks: dict[str, np.ndarray]
+) -> dict[str, np.ndarray]:
     """Return per-gate (N,2) int array of [row,col] brain active sites."""
     active = np.argwhere(m0)
     out: dict[str, list[list[int]]] = {k: [] for k in col_masks}
@@ -105,7 +107,10 @@ def _brain_positions_by_gate(m0: np.ndarray, col_masks: dict[str, np.ndarray]) -
             if col[j]:
                 out[gate].append([i, j])
                 break
-    return {g: np.array(v, dtype=np.int64) if v else np.zeros((0, 2), dtype=np.int64) for g, v in out.items()}
+    return {
+        g: np.array(v, dtype=np.int64) if v else np.zeros((0, 2), dtype=np.int64)
+        for g, v in out.items()
+    }
 
 
 def _sample_stratified_positions(
@@ -229,8 +234,8 @@ def _ledger_b(artifacts_dir: Path, cell_type: str) -> int:
     if str(nn_root / "src") not in sys.path:
         sys.path.insert(0, str(nn_root / "src"))
     from nn_model.benchmark.param_ledger import ledger_cortical
-    from nn_model_biological.config import BioCellConfig, BioModelConfig
     from nn_model_biological.common.task_model import PMNISTBioModel
+    from nn_model_biological.config import BioCellConfig, BioModelConfig
 
     cfg = BioModelConfig(
         cell=BioCellConfig(cell_type=cell_type, artifacts_dir=artifacts_dir),
@@ -320,9 +325,7 @@ def run_build_random_matched(
         "within_realized_nnz": int(m_new.sum()),
         "scatter_meta": scatter_meta,
     }
-    (output_dir / "manifest.json").write_text(
-        json.dumps(pre_manifest, indent=2), encoding="utf-8"
-    )
+    (output_dir / "manifest.json").write_text(json.dumps(pre_manifest, indent=2), encoding="utf-8")
 
     b_ref_gru = _ledger_b(reference_dir, "gru_bio")
     b_new_gru = _ledger_b(output_dir, "gru_bio")
@@ -351,9 +354,7 @@ def run_build_random_matched(
         "n_block_keys": len(new_blocks),
         "scatter_remap_file": "scatter_remap.pt",
     }
-    (output_dir / "verify_b_match.json").write_text(
-        json.dumps(verify, indent=2), encoding="utf-8"
-    )
+    (output_dir / "verify_b_match.json").write_text(json.dumps(verify, indent=2), encoding="utf-8")
     torch.save(
         {
             "brain_bins": scatter_meta["remap_brain_bins"],
@@ -363,15 +364,13 @@ def run_build_random_matched(
     )
 
     pre_manifest["verify_b_match"] = verify["gradient_active_B"]
-    (output_dir / "manifest.json").write_text(
-        json.dumps(pre_manifest, indent=2), encoding="utf-8"
-    )
+    (output_dir / "manifest.json").write_text(json.dumps(pre_manifest, indent=2), encoding="utf-8")
 
     summary = [
         f"reference: {reference_dir}",
         f"output: {output_dir}",
-        f"topology: copied unchanged",
-        f"randomization: global 512×512 stratified scatter (GRU gate column strata)",
+        "topology: copied unchanged",
+        "randomization: global 512×512 stratified scatter (GRU gate column strata)",
         f"total_nnz: {verify['total_nnz']}",
         f"bin_nnz max |diff|: {verify['bin_nnz_max_abs_diff']:.1f}",
         f"B gru_bio: {b_ref_gru} (exact)",

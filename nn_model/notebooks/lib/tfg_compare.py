@@ -17,8 +17,14 @@ if str(_nn_src) not in sys.path:
 from nn_model.run_layout import (  # noqa: E402
     FINAL_RUN_IDS,
     INPUT_AUGMENT_RUN_IDS,
+)
+from nn_model.run_layout import (
     axis_from_run_id as _axis_from_run_id,
+)
+from nn_model.run_layout import (
     pixels_from_run_id as _pixels_from_run_id,
+)
+from nn_model.run_layout import (
     resolve_run_dir as _layout_resolve_run_dir,
 )
 
@@ -114,8 +120,7 @@ def init_paths(notebook_dir: Path | None = None) -> StudyPaths:
         root=root,
         parti_root=parti,
         artifacts_dir=artifacts,
-        tau_json=parti
-        / "brain_data_extraction/data/generated/prod-run/membrane_tau_ms.json",
+        tau_json=parti / "brain_data_extraction/data/generated/prod-run/membrane_tau_ms.json",
         grids_dir=root / "grids",
         bio_root=root / "runs/biological",
         art_root=root / "runs/artificial",
@@ -470,7 +475,11 @@ def audit_metrics(run_dir: Path, paradigm: str) -> dict:
     max_minus_meta = (recomputed_acc - float(meta_acc)) if meta_acc is not None else None
     if meta_acc is not None and abs(recomputed_acc - float(meta_acc)) <= TELEMETRY_TOL:
         status = "ok"
-    elif meta_acc is None and cfg_acc is not None and abs(recomputed_acc - float(cfg_acc)) <= TELEMETRY_TOL:
+    elif (
+        meta_acc is None
+        and cfg_acc is not None
+        and abs(recomputed_acc - float(cfg_acc)) <= TELEMETRY_TOL
+    ):
         status = "ok"
     else:
         status = "check"
@@ -530,7 +539,6 @@ def pairing_table(ctx: StudyContext) -> pd.DataFrame:
     for r in ctx.art_rows.values():
         art_id = r["run_id"]
         p = int(r.get("pixels_per_step", pixels_from_run_id(art_id)))
-        input_dim = int(r.get("input_dim", p))
         rows.append(
             {
                 "p": p,
@@ -677,7 +685,12 @@ def evaluate_test_if_possible(
     sys.path.insert(0, str(paths.root / "src"))
     ckpt = run_dir / "best_model.pt"
     if not ckpt.is_file():
-        return {"run_id": run_dir.name, "paradigm": paradigm, "test_acc": None, "error": "no checkpoint"}
+        return {
+            "run_id": run_dir.name,
+            "paradigm": paradigm,
+            "test_acc": None,
+            "error": "no checkpoint",
+        }
 
     try:
         if paradigm == "biological":
@@ -686,9 +699,7 @@ def evaluate_test_if_possible(
                 load_model_from_run,
             )
 
-            model, _cfg, dev, cache, _perm, _meta = load_model_from_run(
-                run_dir, device="cpu"
-            )
+            model, _cfg, dev, cache, _perm, _meta = load_model_from_run(run_dir, device="cpu")
             out = evaluate_test_split(model, cache, device=dev, batch_size=128)
         else:
             from nn_model_artificial.eval import evaluate_test_split, load_model_from_run
@@ -771,7 +782,10 @@ def build_trainaug_context(
         d = resolve_run_dir(rid, paths)
         if d is not None:
             run_dirs[rid] = d
-            manifest_rows[rid] = {"run_id": rid, "phase": "BIO" if rid.startswith(bio_prefix) else "ART"}
+            manifest_rows[rid] = {
+                "run_id": rid,
+                "phase": "BIO" if rid.startswith(bio_prefix) else "ART",
+            }
 
     for r in manifest.get("runs", []):
         rid = str(r["run_id"])
@@ -817,7 +831,9 @@ def _trainaug_row_metrics(
     device: str,
 ) -> dict[str, Any]:
     raw = load_json(run_dir / "config.json")
-    paradigm = "biological" if run_id.startswith(FAMILY_CONFIG[family]["bio_prefix"]) else "artificial"
+    paradigm = (
+        "biological" if run_id.startswith(FAMILY_CONFIG[family]["bio_prefix"]) else "artificial"
+    )
     audit = audit_metrics(run_dir, paradigm)
     val_acc = best_val_from_audit(audit)
     gap = _trainaug_train_val_gap(run_dir)
@@ -976,10 +992,10 @@ def eval_test_acc_with_transform(
 
     paths = paths or init_paths()
     sys.path.insert(0, str(paths.root / "src"))
-    from nn_model_biological.common.data import make_loaders as make_bio_loaders
-    from nn_model_biological.common.device import batch_to_device as bio_btd
     from nn_model_artificial.data import make_loaders as make_art_loaders
     from nn_model_artificial.device import batch_to_device as art_btd
+    from nn_model_biological.common.data import make_loaders as make_bio_loaders
+    from nn_model_biological.common.device import batch_to_device as bio_btd
 
     if paradigm == "biological":
         from nn_model_biological.common.eval import load_model_from_run
@@ -1029,11 +1045,7 @@ def trainaug_stress_sweep(
     records: list[dict] = []
     for level in levels:
         if stress_kind == "noise":
-            tr = (
-                None
-                if level <= 0
-                else (lambda u, s=level: apply_gaussian_noise(u, s))
-            )
+            tr = None if level <= 0 else (lambda u, s=level: apply_gaussian_noise(u, s))
             label = f"sigma={level}"
         else:
             tr = (
@@ -1133,7 +1145,11 @@ def eval_prefix_curves_df(
                     "timestep": int(t),
                     "prefix_acc": float(cr.prefix_acc[i]),
                     "step_acc": float(cr.step_acc[i]),
-                    **{k: v for k, v in row.items() if k in ("condition", "train_condition", "dataset")},
+                    **{
+                        k: v
+                        for k, v in row.items()
+                        if k in ("condition", "train_condition", "dataset")
+                    },
                 }
             )
     return pd.DataFrame(records)
@@ -1148,7 +1164,7 @@ def fashion_prefix_curve_rows(paths: StudyPaths | None = None) -> list[dict[str,
     rows: list[dict[str, Any]] = []
     for family in ("gru", "rnn"):
         ctx = build_fashion_context(family, paths)  # type: ignore[arg-type]
-        for rid, run_dir in ctx.bio_dirs.items():
+        for _rid, run_dir in ctx.bio_dirs.items():
             rows.append(
                 temporal_row_from_run(
                     run_dir,
@@ -1158,7 +1174,7 @@ def fashion_prefix_curve_rows(paths: StudyPaths | None = None) -> list[dict[str,
                     extra={"condition": "fashion", "dataset": "fashion_mnist"},
                 )
             )
-        for rid, run_dir in ctx.art_dirs.items():
+        for _rid, run_dir in ctx.art_dirs.items():
             rows.append(
                 temporal_row_from_run(
                     run_dir,
@@ -1230,7 +1246,7 @@ def plot_prefix_accuracy_curves(
             fig, axes = plt.subplots(1, len(facets), figsize=(6 * len(facets), 4), sharey=True)
             if len(facets) == 1:
                 axes = [axes]
-            for ax_i, facet in zip(axes, facets):
+            for ax_i, facet in zip(axes, facets, strict=False):
                 sub = curve_df[curve_df[col] == facet]
                 plot_prefix_accuracy_curves(
                     sub, title=f"{title} — {facet}", hue=hue, col=None, y_col=y_col, ax=ax_i

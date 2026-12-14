@@ -43,9 +43,7 @@ def _default_artifacts_dir() -> Path:
     env = os.environ.get("CORTICAL_V2_PREP_ROOT", "").strip()
     if env:
         return Path(env).expanduser().resolve()
-    return (
-        Path(__file__).resolve().parents[3] / "cortical_v2_prep" / "artifacts" / "H512"
-    )
+    return Path(__file__).resolve().parents[3] / "cortical_v2_prep" / "artifacts" / "H512"
 
 
 TauSource = Literal["builtin", "extracted"]

@@ -15,13 +15,13 @@ import numpy as np
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-
+from nn_model.input_augment import apply_packet_silence
 from nn_model_artificial.data import make_loaders as make_art_loaders
 from nn_model_artificial.eval import load_model_from_run as load_art_model
 from nn_model_biological.common.checkpoint import extract_model_state_dict, load_checkpoint_file
-from nn_model_biological.common.data import load_pmnist_cache, make_loaders as make_bio_loaders
+from nn_model_biological.common.data import load_pmnist_cache
+from nn_model_biological.common.data import make_loaders as make_bio_loaders
 from nn_model_biological.common.eval import load_run_config as load_bio_run_config
-from nn_model.input_augment import apply_gaussian_noise, apply_packet_silence
 from nn_model_biological.common.task_model import PMNISTBioModel
 
 DEFAULT_CACHE = (
@@ -153,7 +153,9 @@ def _remap_bio_paths(raw: dict[str, Any], cache_path: Path) -> tuple:
     )
 
 
-def load_bio_model(run_dir: Path, *, cache_path: Path, device: str) -> tuple[PMNISTBioModel, torch.device]:
+def load_bio_model(
+    run_dir: Path, *, cache_path: Path, device: str
+) -> tuple[PMNISTBioModel, torch.device]:
     cfg, raw = load_bio_run_config(run_dir)
     readout_bins, thalamic_targets, artifacts_dir = _remap_bio_paths(raw, cache_path)
     cfg = dc_replace(
@@ -206,7 +208,9 @@ def _art_prefix_logits(model: nn.Module, x: torch.Tensor) -> torch.Tensor:
 
 
 @torch.no_grad()
-def _bio_hidden_at_timesteps(model: PMNISTBioModel, x: torch.Tensor, timesteps: tuple[int, ...]) -> torch.Tensor:
+def _bio_hidden_at_timesteps(
+    model: PMNISTBioModel, x: torch.Tensor, timesteps: tuple[int, ...]
+) -> torch.Tensor:
     """Return hidden states [B, len(timesteps), H] at 1-indexed timesteps."""
     drives = model.thalamus(x)
     _b, t_len, _ = drives.shape
@@ -226,7 +230,9 @@ def _bio_hidden_at_timesteps(model: PMNISTBioModel, x: torch.Tensor, timesteps: 
 
 
 @torch.no_grad()
-def _art_hidden_at_timesteps(model: nn.Module, x: torch.Tensor, timesteps: tuple[int, ...]) -> torch.Tensor:
+def _art_hidden_at_timesteps(
+    model: nn.Module, x: torch.Tensor, timesteps: tuple[int, ...]
+) -> torch.Tensor:
     """Return core outputs [B, len(timesteps), H] at 1-indexed timesteps."""
     z = model.input_proj(x)
     out, _ = model.core(z)
@@ -321,7 +327,9 @@ def eval_temporal_curve(
     )
 
 
-def _prob_stats(logits: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+def _prob_stats(
+    logits: torch.Tensor,
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
     """Per-sample stats from logits [B, C]."""
     probs = F.softmax(logits, dim=1)
     max_prob, _ = probs.max(dim=1)
@@ -382,7 +390,9 @@ def eval_prefix_diagnostics(
             sum_margin[t] += margin.double().sum().cpu()
             sum_entropy[t] += entropy.double().sum().cpu()
             idx = y.long()
-            sum_correct_prob[t] += probs[torch.arange(b, device=probs.device), idx].double().sum().cpu()
+            sum_correct_prob[t] += (
+                probs[torch.arange(b, device=probs.device), idx].double().sum().cpu()
+            )
 
             if t > 0:
                 flipped = pred_t != preds[:, t - 1]
@@ -409,10 +419,14 @@ def eval_prefix_diagnostics(
             flip_rate.append(n_flip[t].item() / float(n_flip_denom[t]))
 
     per_sample_preds = (
-        np.concatenate(pred_chunks, axis=0) if store_per_sample and pred_chunks else np.empty((0, t_len))
+        np.concatenate(pred_chunks, axis=0)
+        if store_per_sample and pred_chunks
+        else np.empty((0, t_len))
     )
     per_sample_labels = (
-        np.concatenate(label_chunks, axis=0) if store_per_sample and label_chunks else np.empty((0,))
+        np.concatenate(label_chunks, axis=0)
+        if store_per_sample and label_chunks
+        else np.empty((0,))
     )
 
     return PrefixDiagnostics(
@@ -438,11 +452,15 @@ def prefix_delta_accuracy(diag: PrefixDiagnostics) -> list[float]:
     return [acc[0]] + [acc[i] - acc[i - 1] for i in range(1, len(acc))]
 
 
-def time_to_threshold(diag: PrefixDiagnostics, thresholds: tuple[float, ...] = (0.5, 0.8, 0.9)) -> dict[str, int | None]:
+def time_to_threshold(
+    diag: PrefixDiagnostics, thresholds: tuple[float, ...] = (0.5, 0.8, 0.9)
+) -> dict[str, int | None]:
     out: dict[str, int | None] = {}
     for thr in thresholds:
         key = f"t_at_{int(thr * 100)}pct"
-        hit = next((t for t, a in zip(diag.timesteps, diag.prefix_acc) if a >= thr), None)
+        hit = next(
+            (t for t, a in zip(diag.timesteps, diag.prefix_acc, strict=False) if a >= thr), None
+        )
         out[key] = hit
     return out
 
@@ -499,7 +517,7 @@ def confusion_at_timestep(preds: np.ndarray, labels: np.ndarray, t_index: int) -
     """10x10 confusion matrix at zero-based timestep index."""
     cm = np.zeros((10, 10), dtype=np.int64)
     p = preds[:, t_index]
-    for yt, yp in zip(labels, p):
+    for yt, yp in zip(labels, p, strict=False):
         cm[int(yt), int(yp)] += 1
     return cm
 
@@ -518,7 +536,9 @@ def diagnostics_to_frames(diag: PrefixDiagnostics) -> dict[str, Any]:
     rows_flip = []
     delta = prefix_delta_accuracy(diag)
     for i, t in enumerate(diag.timesteps):
-        rows_acc.append({**base, "timestep": t, "prefix_acc": diag.prefix_acc[i], "prefix_delta_acc": delta[i]})
+        rows_acc.append(
+            {**base, "timestep": t, "prefix_acc": diag.prefix_acc[i], "prefix_delta_acc": delta[i]}
+        )
         rows_conf.append(
             {
                 **base,

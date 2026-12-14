@@ -7,18 +7,17 @@ import json
 import logging
 import math
 from dataclasses import asdict, dataclass, replace
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal
 
 import torch
 import torch.nn as nn
+from nn_model.input_augment import TrainAugmentSpec, apply_train_augment
 from torch.utils.data import DataLoader
 
 from nn_model_artificial.config import ArtificialModelConfig, RunSpec
-from nn_model.input_augment import TrainAugmentSpec, apply_train_augment
 from nn_model_artificial.data import (
-    PMNISTCache,
     load_pmnist_cache,
     loader_contract_summary,
     make_loaders,
@@ -66,7 +65,7 @@ def make_run_dir(
     lr: float,
     model_type: str = "gru",
 ) -> Path:
-    ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
+    ts = datetime.now(UTC).strftime("%Y%m%d_%H%M%S")
     tag = f"artificial_{model_type}"
     name = spec.run_name or f"EXP_{ts}_p{spec.pixels_per_step}_lr{lr:g}_{tag}"
     out = runs_root / name
@@ -244,9 +243,7 @@ def run_experiment(
 
     from nn_model_artificial.param_match import count_trainable_parameters
 
-    model = _build_baseline(
-        model_type, cfg.input_dim, cfg.hidden_size, cfg.num_classes
-    ).to(dev)
+    model = _build_baseline(model_type, cfg.input_dim, cfg.hidden_size, cfg.num_classes).to(dev)
     baseline_trainable = count_trainable_parameters(model)
 
     train_loader, val_loader, _test_loader = make_loaders(
@@ -259,7 +256,7 @@ def run_experiment(
     )
     criterion = nn.CrossEntropyLoss()
 
-    started = datetime.now(timezone.utc).isoformat()
+    started = datetime.now(UTC).isoformat()
     config_payload: dict[str, Any] = {
         "model_type": f"artificial_{model_type}",
         **{k: (str(v) if isinstance(v, Path) else v) for k, v in asdict(cfg).items()},
@@ -279,9 +276,7 @@ def run_experiment(
     }
     if spec.train_augment is not None and spec.train_augment.is_active():
         config_payload["train_augment"] = spec.train_augment.to_dict()
-    (output_dir / "config.json").write_text(
-        json.dumps(config_payload, indent=2), encoding="utf-8"
-    )
+    (output_dir / "config.json").write_text(json.dumps(config_payload, indent=2), encoding="utf-8")
 
     sep = "=" * 72
     print(sep)
@@ -360,9 +355,7 @@ def run_experiment(
             epochs_without_improve = 0
             torch.save(model.state_dict(), output_dir / "best_model.pt")
             meta = {"epoch": epoch, "val_acc": val_acc, "val_loss": val_loss}
-            (output_dir / "best_meta.json").write_text(
-                json.dumps(meta, indent=2), encoding="utf-8"
-            )
+            (output_dir / "best_meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
             print(f"  >>> saved best_model.pt val_acc={val_acc:.4f}")
         else:
             epochs_without_improve += 1
@@ -372,20 +365,14 @@ def run_experiment(
             print(f"  >>> stop: {stop_reason} at epoch {epoch}")
             break
 
-        if (
-            epoch >= spec.safety_val_collapse_after_epoch
-            and val_acc < spec.safety_val_collapse_acc
-        ):
+        if epoch >= spec.safety_val_collapse_after_epoch and val_acc < spec.safety_val_collapse_acc:
             stop_reason = "val_collapse"
             print(f"  >>> stop: {stop_reason} val_acc={val_acc:.4f} at epoch {epoch}")
             break
 
         if epoch >= spec.early_stop_min_epochs:
             gap = tr_acc - val_acc
-            if (
-                tr_acc >= spec.safety_memorization_train_acc
-                and gap >= spec.safety_memorization_gap
-            ):
+            if tr_acc >= spec.safety_memorization_train_acc and gap >= spec.safety_memorization_gap:
                 stop_reason = "memorization_gap"
                 print(
                     f"  >>> stop: {stop_reason} train_acc={tr_acc:.4f} "
@@ -408,16 +395,14 @@ def run_experiment(
         stop_reason = "completed"
 
     early_stopped = stop_reason != "completed"
-    finished = datetime.now(timezone.utc).isoformat()
+    finished = datetime.now(UTC).isoformat()
     config_payload["best_val_acc"] = best_val_acc
     config_payload["best_epoch"] = best_epoch
     config_payload["finished_at"] = finished
     config_payload["stop_reason"] = stop_reason
     config_payload["epochs_completed"] = last_epoch
     config_payload["early_stopped"] = early_stopped
-    (output_dir / "config.json").write_text(
-        json.dumps(config_payload, indent=2), encoding="utf-8"
-    )
+    (output_dir / "config.json").write_text(json.dumps(config_payload, indent=2), encoding="utf-8")
 
     return RunResult(
         run_id=spec.run_id,

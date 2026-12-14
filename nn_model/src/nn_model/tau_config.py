@@ -1,4 +1,5 @@
 """Load membrane τ (ms) for Phase-3 leak from JSON; optional env and CLI overrides."""
+
 from __future__ import annotations
 
 import json

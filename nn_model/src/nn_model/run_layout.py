@@ -233,14 +233,7 @@ def bio_fashion_run_dir(
     root: Path | None = None,
 ) -> Path:
     return (
-        runs_root(root)
-        / "biological"
-        / family
-        / "H512"
-        / f"p{p}"
-        / "fashion"
-        / "baseline"
-        / run_id
+        runs_root(root) / "biological" / family / "H512" / f"p{p}" / "fashion" / "baseline" / run_id
     )
 
 
@@ -272,15 +265,7 @@ def bio_run_dir(
     *,
     root: Path | None = None,
 ) -> Path:
-    return (
-        runs_root(root)
-        / "biological"
-        / family
-        / "H512"
-        / f"p{p}"
-        / axis_change
-        / run_id
-    )
+    return runs_root(root) / "biological" / family / "H512" / f"p{p}" / axis_change / run_id
 
 
 def art_run_dir(
@@ -291,15 +276,7 @@ def art_run_dir(
     *,
     root: Path | None = None,
 ) -> Path:
-    return (
-        runs_root(root)
-        / "artificial"
-        / family
-        / "H512"
-        / f"p{p}"
-        / str(target_b)
-        / run_id
-    )
+    return runs_root(root) / "artificial" / family / "H512" / f"p{p}" / str(target_b) / run_id
 
 
 def canonical_run_dir(run_id: str, *, root: Path | None = None) -> Path:
@@ -310,7 +287,9 @@ def canonical_run_dir(run_id: str, *, root: Path | None = None) -> Path:
             return bio_fashion_run_dir(family, p, run_id, root=root)
         if run_id.startswith(("art_gru", "art_rnn")):
             family = art_family_from_run_id(run_id)
-            return art_fashion_run_dir(family, p, art_target_b_from_run_id(run_id), run_id, root=root)
+            return art_fashion_run_dir(
+                family, p, art_target_b_from_run_id(run_id), run_id, root=root
+            )
     if is_bio_thesis_run_id(run_id):
         family = bio_family_from_run_id(run_id)
         return bio_run_dir(family, p, axis_from_run_id(run_id), run_id, root=root)
@@ -391,12 +370,7 @@ def discover_final_runs(*, root: Path | None = None) -> dict[str, Path]:
 
 
 def artifacts_dir(root: Path | None = None) -> Path:
-    return (
-        nn_model_root(root).parent
-        / "cortical_v2_prep"
-        / "artifacts"
-        / "H512_within_fixedk_pure"
-    )
+    return nn_model_root(root).parent / "cortical_v2_prep" / "artifacts" / "H512_within_fixedk_pure"
 
 
 def artifacts_dir_random_matched(root: Path | None = None) -> Path:

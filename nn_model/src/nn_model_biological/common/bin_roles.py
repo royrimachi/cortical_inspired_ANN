@@ -6,7 +6,6 @@ from dataclasses import dataclass
 
 import numpy as np
 import torch
-
 from nn_model.topology import cell_class_from_bin_label
 
 _DEFAULT_THALAMIC_TARGETS = ("L4_PC", "L6_PC")
@@ -81,9 +80,7 @@ def column_mask_from_bins(
     dtype: torch.dtype = torch.float32,
 ) -> torch.Tensor:
     """Length-``H`` column mask: 1 on presynaptic units in listed bins."""
-    return row_mask_from_bins(
-        offsets, bin_indices, H=H, device=device, dtype=dtype
-    )
+    return row_mask_from_bins(offsets, bin_indices, H=H, device=device, dtype=dtype)
 
 
 def bin_roles_from_labels(src_labels: list[str]) -> BinRoles:

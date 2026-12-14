@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Evaluate a saved artificial GRU run."""
+
 from __future__ import annotations
 
 import argparse

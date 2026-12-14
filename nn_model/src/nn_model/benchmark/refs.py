@@ -20,7 +20,7 @@ def load_refs(path: Path | None = None) -> dict[str, str]:
         if k == "notes" or not isinstance(v, str):
             continue
         rel = Path(v)
-        resolved = ( _NN_MODEL_ROOT / rel).resolve() if not rel.is_absolute() else rel.resolve()
+        resolved = (_NN_MODEL_ROOT / rel).resolve() if not rel.is_absolute() else rel.resolve()
         out[k] = str(resolved)
     return out
 

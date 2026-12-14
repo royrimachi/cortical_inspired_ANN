@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import csv
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from nn_model.benchmark.param_ledger import cortical_ledger_from_artifacts
@@ -43,7 +43,7 @@ def main() -> int:
             }
         )
     payload = {
-        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "generated_at": datetime.now(UTC).isoformat(),
         "definition": {
             "A": "trainable parameter count",
             "B": "gradient_active (structural nonzero receiving gradients)",

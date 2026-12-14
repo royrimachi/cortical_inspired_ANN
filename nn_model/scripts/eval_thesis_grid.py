@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Run test eval for all ok runs in a thesis grid_summary.csv."""
+
 from __future__ import annotations
 
 import argparse

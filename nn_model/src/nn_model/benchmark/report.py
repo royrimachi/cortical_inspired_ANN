@@ -132,16 +132,14 @@ def build_report(
     for r in rows:
         va = r["best_val_acc"]
         ta = r["test_acc"]
-        va_s = f"{100*va:.2f}%" if va is not None else "N/A"
-        ta_s = f"{100*ta:.2f}%" if ta is not None else "N/A"
+        va_s = f"{100 * va:.2f}%" if va is not None else "N/A"
+        ta_s = f"{100 * ta:.2f}%" if ta is not None else "N/A"
         if r["family"] == "cortical":
             ep_trained = cortical_epochs if cortical_epochs is not None else "ref"
         else:
             ep_trained = art_epochs if art_epochs is not None else "?"
         be = r["best_epoch"]
-        md_lines.append(
-            f"| {r['family']} | {ep_trained} | {be} | {va_s} | {ta_s} |"
-        )
+        md_lines.append(f"| {r['family']} | {ep_trained} | {be} | {va_s} | {ta_s} |")
 
     md_lines.extend(
         [
@@ -167,7 +165,9 @@ def build_report(
         md_lines.append("|--------|----------|")
         for fam, res in cond.get("families", {}).items():
             acc = res.get("test_acc")
-            md_lines.append(f"| {fam} | {100*acc:.2f}% |" if acc is not None else f"| {fam} | N/A |")
+            md_lines.append(
+                f"| {fam} | {100 * acc:.2f}% |" if acc is not None else f"| {fam} | N/A |"
+            )
         md_lines.append("")
 
     clean_cort = families.get("cortical", {}).get("test_acc")
@@ -193,7 +193,7 @@ def build_report(
         fig.tight_layout()
         fig.savefig(plots_dir / "robustness_curves.png", dpi=150)
         plt.close(fig)
-        md_lines.append(f"![robustness](plots/robustness_curves.png)")
+        md_lines.append("![robustness](plots/robustness_curves.png)")
         md_lines.append("")
 
     h3 = "incomplete"
@@ -204,10 +204,7 @@ def build_report(
                 continue
             c_acc = cond.get("families", {}).get("cortical", {}).get("test_acc")
             best_art = max(
-                (
-                    cond.get("families", {}).get(f, {}).get("test_acc")
-                    for f in ("gru", "rnn")
-                ),
+                (cond.get("families", {}).get(f, {}).get("test_acc") for f in ("gru", "rnn")),
                 key=lambda x: x if x is not None else -1,
             )
             if c_acc is not None and best_art is not None:

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import torch
 import torch.nn as nn
+
 from nn_model_biological.common.bin_roles import ReadoutSlices
 
 
@@ -62,9 +63,13 @@ class LaminarReadout(nn.Module):
         self._r1_l23 = int(slices.r1_l23)
         self._r0_l5 = int(slices.r0_l5)
         self._r1_l5 = int(slices.r1_l5)
-        self._ranges = slices.ranges if slices.ranges else (
-            (slices.r0_l23, slices.r1_l23),
-            (slices.r0_l5, slices.r1_l5),
+        self._ranges = (
+            slices.ranges
+            if slices.ranges
+            else (
+                (slices.r0_l23, slices.r1_l23),
+                (slices.r0_l5, slices.r1_l5),
+            )
         )
         self.d_ro = int(slices.d_ro)
         self.head = nn.Linear(self.d_ro, int(num_classes), dtype=dtype)

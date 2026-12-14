@@ -14,11 +14,9 @@ def test_no_imports_from_nn_model_biological() -> None:
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):
                 for alias in node.names:
-                    assert not alias.name.startswith(
-                        "nn_model_biological"
-                    ), f"{path.name} imports {alias.name}"
+                    assert not alias.name.startswith("nn_model_biological"), (
+                        f"{path.name} imports {alias.name}"
+                    )
             elif isinstance(node, ast.ImportFrom):
                 mod = node.module or ""
-                assert not mod.startswith(
-                    "nn_model_biological"
-                ), f"{path.name} imports from {mod}"
+                assert not mod.startswith("nn_model_biological"), f"{path.name} imports from {mod}"

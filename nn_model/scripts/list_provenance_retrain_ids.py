@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from nn_model.run_layout import canonical_run_dir, pixels_from_run_id  # noqa: E402
+from nn_model.run_layout import canonical_run_dir  # noqa: E402
 from nn_model.thesis_audit import _trust_checks, audit_run  # noqa: E402
 
 _LEGACY = "/artifacts/H512/pmnist"

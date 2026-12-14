@@ -300,7 +300,4 @@ def audit_suite(
     base = nn_model_root(root)
     ids = sorted(run_ids or load_manifest_run_ids(root=base))
     rows = manifest_rows or {}
-    return [
-        audit_run(rid, root=base, manifest_row=rows.get(rid))
-        for rid in ids
-    ]
+    return [audit_run(rid, root=base, manifest_row=rows.get(rid)) for rid in ids]

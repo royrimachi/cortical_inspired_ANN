@@ -8,7 +8,6 @@ import sys
 from pathlib import Path
 
 import pytest
-
 from mock_extraction._common import CIRCUIT_CONFIG
 
 pytestmark = pytest.mark.skipif(

@@ -9,14 +9,15 @@ import matplotlib.pyplot as plt
 import numpy as np
 import torch
 
-from cortical_v2_prep.blueprint_io import block_mask_from_p_density
 from cortical_v2_prep.build_random_matched import (
     _bin_nnz_grid,
     _stitch_dense,
 )
 
 
-def _load_pair(reference_dir: Path, random_dir: Path) -> tuple[
+def _load_pair(
+    reference_dir: Path, random_dir: Path
+) -> tuple[
     dict[str, torch.Tensor],
     dict[str, torch.Tensor],
     dict[str, torch.Tensor],
@@ -39,7 +40,9 @@ def _all_nonzero_values(blocks: dict[str, torch.Tensor]) -> np.ndarray:
     return np.asarray(vals, dtype=np.float64)
 
 
-def _block_l1_mass(blocks: dict[str, torch.Tensor], masks: dict[str, torch.Tensor]) -> dict[str, float]:
+def _block_l1_mass(
+    blocks: dict[str, torch.Tensor], masks: dict[str, torch.Tensor]
+) -> dict[str, float]:
     out: dict[str, float] = {}
     for key in sorted(masks.keys()):
         w = blocks[key].detach().cpu().numpy()
@@ -222,7 +225,7 @@ def _plot_global_connectivity(
     if remap_path.is_file():
         remap = torch.load(remap_path, map_location="cpu", weights_only=True)
         flow = np.zeros((b, b), dtype=np.float64)
-        for (sb, tb), (sr, tr) in zip(remap["brain_bins"], remap["random_bins"], strict=True):
+        for (_sb, _tb), (sr, tr) in zip(remap["brain_bins"], remap["random_bins"], strict=True):
             flow[int(tr), int(sr)] += 1.0
         fig, ax = plt.subplots(figsize=(8, 7))
         im = ax.imshow(flow, aspect="equal", cmap="Blues")
@@ -232,7 +235,9 @@ def _plot_global_connectivity(
         ax.set_yticklabels(short, fontsize=5)
         ax.set_xlabel("random target bin (where edge landed)")
         ax.set_ylabel("random source bin")
-        ax.set_title("Edge landing count by random bin pair\n(summed over brain origins)", fontsize=10)
+        ax.set_title(
+            "Edge landing count by random bin pair\n(summed over brain origins)", fontsize=10
+        )
         fig.colorbar(im, ax=ax, fraction=0.046, pad=0.04, label="count")
         fig.tight_layout()
         p09 = "09_population_remap_flow.png"
@@ -242,10 +247,10 @@ def _plot_global_connectivity(
 
         # brain→random source×target remap
         flow_bt = np.zeros((b, b), dtype=np.float64)
-        for (sb, tb), (sr, tr) in zip(remap["brain_bins"], remap["random_bins"], strict=True):
+        for (sb, tb), (_sr, _tr) in zip(remap["brain_bins"], remap["random_bins"], strict=True):
             flow_bt[int(tb), int(sb)] += 1.0
         fig2, axes2 = plt.subplots(1, 2, figsize=(14, 6))
-        im0 = axes2[0].imshow(flow_bt, aspect="equal", cmap="Purples")
+        axes2[0].imshow(flow_bt, aspect="equal", cmap="Purples")
         axes2[0].set_title("Brain bin pairs (origin mass)", fontsize=10)
         im1 = axes2[1].imshow(flow, aspect="equal", cmap="Blues")
         axes2[1].set_title("Random bin pairs (destination mass)", fontsize=10)
@@ -286,9 +291,7 @@ def _plot_global_connectivity(
     return written
 
 
-def _pick_sample_blocks(
-    ref_masks: dict[str, torch.Tensor], *, n: int = 6
-) -> list[str]:
+def _pick_sample_blocks(ref_masks: dict[str, torch.Tensor], *, n: int = 6) -> list[str]:
     scored: list[tuple[int, str]] = []
     for key, m in ref_masks.items():
         k = int(m.sum().item())
@@ -367,7 +370,7 @@ def run_visualize_random_matched(
 
     ref_sorted = np.sort(ref_vals)
     rnd_sorted = np.sort(rnd_vals)
-  # ECDF of sorted values — identical curves if same multiset
+    # ECDF of sorted values — identical curves if same multiset
     x = np.linspace(0, 1, len(ref_sorted))
     axes[1].plot(ref_sorted, x, label="brain (sorted)", color="C0", lw=1.5)
     axes[1].plot(rnd_sorted, x, label="random (sorted)", color="C1", lw=1.5, ls="--")
@@ -412,8 +415,13 @@ def run_visualize_random_matched(
         )
     fig, ax = plt.subplots(figsize=(6, 4))
     ax.hist(jaccards, bins=20, color="seagreen", edgecolor="white", alpha=0.85)
-    ax.axvline(float(np.mean(jaccards)), color="crimson", ls="--", lw=1.5,
-               label=f"mean = {np.mean(jaccards):.3f}")
+    ax.axvline(
+        float(np.mean(jaccards)),
+        color="crimson",
+        ls="--",
+        lw=1.5,
+        label=f"mean = {np.mean(jaccards):.3f}",
+    )
     ax.set_xlabel("Jaccard(ref mask, random mask)")
     ax.set_ylabel("blocks")
     ax.set_title("Within-block connectivity overlap (lower = more reshuffled)")
@@ -437,7 +445,9 @@ def run_visualize_random_matched(
         axes[0, j].set_title(f"{key}\nbrain nnz={k}", fontsize=7)
         axes[0, j].set_xticks([])
         axes[0, j].set_yticks([])
-        axes[1, j].imshow(zm, aspect="auto", cmap="Oranges", vmin=0, vmax=1, interpolation="nearest")
+        axes[1, j].imshow(
+            zm, aspect="auto", cmap="Oranges", vmin=0, vmax=1, interpolation="nearest"
+        )
         axes[1, j].set_title(f"random (J={jac:.2f})", fontsize=7)
         axes[1, j].set_xticks([])
         axes[1, j].set_yticks([])
@@ -509,8 +519,7 @@ def run_visualize_random_matched(
             "mask_jaccard_max": float(np.max(jaccards)),
             "nonzero_w_count": int(len(ref_vals)),
             "w_values_identical_multiset": bool(
-                len(ref_vals) == len(rnd_vals)
-                and np.allclose(np.sort(ref_vals), np.sort(rnd_vals))
+                len(ref_vals) == len(rnd_vals) and np.allclose(np.sort(ref_vals), np.sort(rnd_vals))
             ),
         },
     }

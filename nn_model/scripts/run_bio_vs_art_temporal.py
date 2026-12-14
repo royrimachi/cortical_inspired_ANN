@@ -19,9 +19,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import temporal_compare_helpers as tch  # noqa: E402
 
-CACHE_PATH = (
-    ROOT.parent / "cortical_v2_prep/artifacts/H512_within_fixedk_pure/pmnist_cache_p28.pt"
-)
+CACHE_PATH = ROOT.parent / "cortical_v2_prep/artifacts/H512_within_fixedk_pure/pmnist_cache_p28.pt"
 OUT_DIR = ROOT / "runs/bio_vs_art_temporal"
 DIAG_DIR = OUT_DIR / "diagnostics"
 BIO_GRU_ROOT = ROOT / "runs/biological/gru/H512_p28_fixedk_pure_builtin_lr_axis"
@@ -49,9 +47,9 @@ def _export_curves(curves: list[tch.CurveResult], runs: list[dict]) -> None:
     prefix_rows, step_rows, summary_rows = [], [], []
     for cr in curves:
         base = {k: getattr(cr, k) for k in ("run_id", "label", "family", "paradigm", "split")}
-        for t, a in zip(cr.timesteps, cr.prefix_acc):
+        for t, a in zip(cr.timesteps, cr.prefix_acc, strict=False):
             prefix_rows.append({**base, "metric": "prefix", "timestep": t, "accuracy": a})
-        for t, a in zip(cr.timesteps, cr.step_acc):
+        for t, a in zip(cr.timesteps, cr.step_acc, strict=False):
             step_rows.append({**base, "metric": "step", "timestep": t, "accuracy": a})
         mid = len(cr.timesteps) // 2
         summary_rows.append(
@@ -89,7 +87,9 @@ def _export_diagnostics(diag_results: list[tch.PrefixDiagnostics], runs: list[di
         if d.per_sample_preds.size:
             ec = tch.earliest_correct_timestep(d.per_sample_preds, d.per_sample_labels)
             for i, t_first in enumerate(ec):
-                earliest_rows.append({**base, "sample_index": int(i), "earliest_correct_t": int(t_first)})
+                earliest_rows.append(
+                    {**base, "sample_index": int(i), "earliest_correct_t": int(t_first)}
+                )
 
     pd.DataFrame(delta_rows).to_csv(DIAG_DIR / "prefix_delta_accuracy.csv", index=False)
     pd.DataFrame(conf_rows).to_csv(DIAG_DIR / "prefix_confidence.csv", index=False)
@@ -101,7 +101,9 @@ def _export_diagnostics(diag_results: list[tch.PrefixDiagnostics], runs: list[di
     ref = next((d for d in diag_results if d.per_sample_preds.size), None)
     traj_rows: list[dict] = []
     if ref is not None:
-        example_idx = tch.select_trajectory_example_indices(ref.per_sample_labels, n_examples=12, seed=42)
+        example_idx = tch.select_trajectory_example_indices(
+            ref.per_sample_labels, n_examples=12, seed=42
+        )
         for d in diag_results:
             if d.per_sample_preds.size == 0:
                 continue
@@ -149,7 +151,7 @@ def _plot_diagnostics_csv() -> None:
 
     def plot_family(df, ycol, fname, ylabel):
         fig, axes = plt.subplots(1, 2, figsize=(11, 4))
-        for ax, family in zip(axes, ("gru", "rnn")):
+        for ax, family in zip(axes, ("gru", "rnn"), strict=False):
             sub = df[df["family"] == family]
             for (paradigm, label), g in sub.groupby(["paradigm", "label"]):
                 ax.plot(
@@ -176,7 +178,7 @@ def _plot_diagnostics_csv() -> None:
 
     fig, axes = plt.subplots(1, 2, figsize=(11, 4))
     thr_cols = [c for c in ttt_df.columns if c.startswith("t_at_")]
-    for ax, family in zip(axes, ("gru", "rnn")):
+    for ax, family in zip(axes, ("gru", "rnn"), strict=False):
         sub = ttt_df[ttt_df["family"] == family].reset_index(drop=True)
         w = 0.25
         for j, col in enumerate(thr_cols):

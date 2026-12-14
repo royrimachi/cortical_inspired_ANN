@@ -24,7 +24,7 @@
 
     % Flux Vertical Principal
     \node (input) [block, fill=orange!5, draw=orange!60!black] {\textbf{Input Stream}\\Sequence $u_t \in \mathbb{R}^{B \times T \times 1}$\\\footnotesize (CPU Cache $\rightarrow$ Pinned RAM $\rightarrow$ CUDA)};
-    
+
     % Mòduls estructurals dins del model
     \node (encoder) [block, below=1.2cm of input, fill=white] {\textbf{Encoder (Linear Layer)}\\Pixels $\rightarrow$ Thalamic Space};
     \node (grid_cell) [block, below=0.6cm of encoder, fill=white] {\textbf{Cortical Grid Cell ($V_2$ Core)}\\Recurrent State Update $h_t = f(h_{t-1}, u_t)$};
@@ -34,13 +34,13 @@
         \node (wrapper_bg) [wrapper, fit=(encoder) (grid_cell), label={[anchor=south west, font=\tiny\bfseries\color{gray!60!black}, yshift=0.05cm]north west:Sequential Task Model (CUDA-Hygiene Device Placement)}] {};
     \end{scope}
 
-    % Readout Gateway per sota del model 
+    % Readout Gateway per sota del model
     \node (fork_node) [fork, below=1.4cm of grid_cell] {Readout\\Pooling};
-    
+
     % Rutes bifurcades simètriques
     \node (path_a) [leaf, below left=0.8cm and 0.4cm of fork_node] {\textbf{Path A: Last State Only}\\Feedforward Classification\\\footnotesize (Runs A, B, C)};
     \node (path_b) [leaf, below right=0.8cm and 0.4cm of fork_node] {\textbf{Path B: Mean Tail Integration}\\ Temporal Average Window | $K=5$\\\footnotesize (Run D)};
-    
+
     % Nodes finals de Loss
     \node (loss_a) [loss, below=0.8cm of path_a] {CrossEntropyLoss};
     \node (loss_b) [loss, below=0.8cm of path_b] {CrossEntropyLoss};
@@ -49,11 +49,11 @@
     \draw [arrow] (input) -- (encoder);
     \draw [arrow] (encoder) -- (grid_cell);
     \draw [arrow] (grid_cell) -- (fork_node);
-    
+
     % Connexions ortogonals netes sense encavallaments
     \draw [arrow] (fork_node.west) -- ++(-0.6,0) |- (path_a.north);
     \draw [arrow] (fork_node.east) -- ++(0.6,0) |- (path_b.north);
-    
+
     \draw [arrow] (path_a) -- (loss_a);
     \draw [arrow] (path_b) -- (loss_b);
 
@@ -80,15 +80,15 @@
     % Estructura de nodes base
     \node (h_prev) [state] {\textbf{$h_{t-1}$}\\\footnotesize (Previous Cortical State)};
     \node (u_t) [rectangle, draw=orange!60!black, fill=orange!5, right=3.5cm of h_prev, text width=2.6cm, text centered, minimum height=0.8cm] {\textbf{$u_t$}\\\footnotesize (Thalamic Input Step)};
-    
+
     % Capes de processat inferiors
     \node (thalamus) [box, below=1.2cm of u_t] {\textbf{Thalamic Projection}\\\footnotesize Layer-Specific Gates};
     \node (delta_h) [box, below=1.2cm of h_prev] {\textbf{$\Delta h_t$ Calculation}\\\footnotesize Gated State ($r_t \odot \tilde{h}_t$)};
-    
+
     % Operadors de l'stencil d'integració d'Euler
     \node (mult_alpha) [op, left=1.4cm of delta_h] {$\odot$};
     \node (add_h) [op, above=2.8cm of mult_alpha] {$+$};
-    
+
     % Estat de sortida final cap a dalt
     \node (h_next) [state, above=2.8cm of h_prev] {\textbf{$h_{t}$}\\\footnotesize (Updated Cortical State)};
 
@@ -97,10 +97,10 @@
     \draw [arrow] (h_prev) -- (delta_h);
     \draw [arrow] (thalamus) -- (delta_h);
     \draw [arrow] (delta_h) -- (mult_alpha);
-    
+
     % Fletxa de paràmetre de leak alineada netament per dalt del node multiplicador
     \draw [arrow] ($(mult_alpha)+(0,1.2)$) -- (mult_alpha) node[midway, right, font=\scriptsize] {$\alpha = \frac{dt}{\tau}$ (Leak Factor)};
-    
+
     % Fletxes de retorn corregides sense superposició de text
     \draw [arrow] (mult_alpha) -- (add_h) node[midway, left=0.25cm, font=\scriptsize\bfseries\color{blue!80!black}] {$\alpha \cdot \Delta h_t$};
     \draw [arrow] (h_prev) -- (add_h) node[midway, right=0.25cm, font=\scriptsize\color{gray!70!black}] {Residual Copy};
@@ -128,22 +128,22 @@
     % Fonts d'informació (Dalt)
     \node (bbp_cache) [source] {\textbf{BBP Anatomical Cache}\\\footnotesize (topology.pt structural)};
     \node (adam_grad) [source, right=1.5cm of bbp_cache] {\textbf{PyTorch Adam Gradient}\\\footnotesize ($\Delta \Theta$ Active Weights)};
-    
+
     % Submatrius subjacents
     \node (w_bio) [matrix_box, below=1.0cm of bbp_cache] {\textbf{Frozen Base Matrix}\\$W_{\text{bio}} \in \mathbb{R}^{N \times N}$};
     \node (w_inc) [matrix_box, below=1.0cm of adam_grad] {\textbf{Plastic term (learned)}\\$\lambda\,\mathrm{softplus}(\Delta\Theta)\odot\Sigma$};
-    
+
     % Càlcul de la posició central simètrica de l'operador suma
     \path (w_bio.south) -- (w_inc.south) node[midway, below=0.8cm] (plus_pos) {};
     \node (plus) [operator] at (plus_pos) {$+$};
-    
+
     \node (blended) [matrix_box, below=0.8cm of plus, text width=5.6cm] {\textbf{Recurrent $W_{\text{eff}}$ (cell)}\\$W_{\text{eff}} = M \odot (W_{\text{bio}} + \lambda\,\mathrm{softplus}(\Delta\Theta)\odot\Sigma)$\\\footnotesize (\texttt{dense\_gates.effective\_W}; Dale on plastic term; mask on sum)};
-    
+
     % Thalamus post-step (routing.py) — not the same as recurrent W_eff
     \node (clamp_op) [rectangle, draw=red!60!black, fill=red!5, rounded corners, below=1.0cm of blended, text width=5.6cm, text centered, minimum height=1.0cm, font=\small] {\textbf{Thalamus only: \texttt{clamp\_masked\_weights()}}\\\footnotesize \texttt{routing.py}: zero forbidden rows of $W_{\text{in}}$ after each optimizer step (not Dale for $W_{\text{eff}}$)};
-    
+
     \node (bool_mask) [rectangle, draw=gray!70, fill=gray!20, left=0.6cm of clamp_op, text width=2.4cm, text centered, font=\scriptsize] {\textbf{Boolean Mask}\\$\mathbf{M} \in \{0, 1\}^{N \times N}$\\\tiny (Frozen Graph Topology)};
-    
+
     % Resultat final del Connectoma
     \node (final_w) [matrix_box, below=1.0cm of clamp_op, fill=green!5, draw=green!60!black, text width=5.8cm] {\textbf{Masked Final Weight Matrix}\\Zeros strictly locked: $W_{ij} \equiv 0 \iff M_{ij}=0$};
 

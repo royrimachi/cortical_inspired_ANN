@@ -3,16 +3,15 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from typing import Union
 
-import torch.nn as nn
+import torch
 
 from nn_model_biological.common.artifacts import V2Topology
-from nn_model_biological.config import CellType, BioCellConfig
-from nn_model_biological.rnn_bio.cell import CorticalElmanCell, RecurrenceMode
+from nn_model_biological.config import BioCellConfig, CellType
 from nn_model_biological.gru_bio.cell import CorticallyGatedResidualGRUCell
+from nn_model_biological.rnn_bio.cell import CorticalElmanCell
 
-CorticalCell = Union[CorticallyGatedResidualGRUCell, CorticalElmanCell]
+CorticalCell = CorticallyGatedResidualGRUCell | CorticalElmanCell
 
 
 def build_cell(

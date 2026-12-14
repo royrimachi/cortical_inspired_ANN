@@ -9,7 +9,6 @@ Reads metrics.csv via thesis_manifest.json + runs/artificial/ and produces:
 
 from __future__ import annotations
 
-import math
 import sys
 from pathlib import Path
 
@@ -108,7 +107,9 @@ def plot_canonical_learning_curves(out_path: Path) -> None:
                 zorder=5,
             )
 
-    ax.set_title("Standard baseline training curves (canonical fair pairs)", fontsize=12, fontweight="bold")
+    ax.set_title(
+        "Standard baseline training curves (canonical fair pairs)", fontsize=12, fontweight="bold"
+    )
     ax.set_xlabel("Epoch")
     ax.set_ylabel("Validation accuracy")
     ax.set_ylim(0.0, 1.0)
@@ -125,7 +126,7 @@ def plot_all_learning_curves(out_path: Path) -> None:
     runs = load_suite_runs(phase="ART")
     groups = ["final", "fashion", "trainaug"]
     fig, axes = plt.subplots(1, 3, figsize=(15, 4.5), sharey=True)
-    for ax, grp in zip(axes, groups):
+    for ax, grp in zip(axes, groups, strict=False):
         ax.set_title(grp.replace("_", " ").title(), fontsize=11, fontweight="bold")
         ax.set_xlabel("Epoch")
         ax.set_ylabel("Validation accuracy")
@@ -163,7 +164,7 @@ def plot_summary_bar(out_path: Path) -> None:
     ax.grid(True, axis="x", alpha=0.25, zorder=0)
     ax.set_axisbelow(True)
 
-    for bar, val, ep in zip(bars, vals, epochs):
+    for bar, val, ep in zip(bars, vals, epochs, strict=False):
         cy = bar.get_y() + bar.get_height() / 2
         label = f"{val:.1f}%  (ep {ep})"
         if val >= 18:

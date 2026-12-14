@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -22,7 +22,9 @@ def main() -> int:
     lines.append("# Sparse p=28 full comparison report")
     lines.append("")
     lines.append("C_trainable_nnz definition:")
-    lines.append("- GRU: nnz(M&col_pv)+nnz(M&col_sst)+nnz(M&col_vip)+nnz(M&col_pc)+3H+thal_active+readout")
+    lines.append(
+        "- GRU: nnz(M&col_pv)+nnz(M&col_sst)+nnz(M&col_vip)+nnz(M&col_pc)+3H+thal_active+readout"
+    )
     lines.append("- RNN_FULL: nnz(M&col_rec_full)+H+thal_active+readout")
     lines.append("")
     lines.append("## C targets")
@@ -32,7 +34,9 @@ def main() -> int:
         lines.append(f"| {r['family']} | {r['H_tag']} | {r['C_trainable_nnz']} |")
     lines.append("")
     lines.append("## Biological full runs")
-    lines.append("| family | H | tau_mode | lr | batch | best_val_acc | best_epoch | final_val_acc | stop_reason | epochs_completed |")
+    lines.append(
+        "| family | H | tau_mode | lr | batch | best_val_acc | best_epoch | final_val_acc | stop_reason | epochs_completed |"
+    )
     lines.append("|---|---|---|---:|---:|---:|---:|---:|---|---:|")
     for r in bio:
         lines.append(
@@ -40,7 +44,9 @@ def main() -> int:
         )
     lines.append("")
     lines.append("## Artificial C-matched full runs")
-    lines.append("| family | source_target_family | H | target_C | hidden_size | baseline_trainable | delta | best_val_acc | stop_reason | epochs_completed |")
+    lines.append(
+        "| family | source_target_family | H | target_C | hidden_size | baseline_trainable | delta | best_val_acc | stop_reason | epochs_completed |"
+    )
     lines.append("|---|---|---|---:|---:|---:|---:|---:|---|---:|")
     for r in art:
         lines.append(
@@ -49,7 +55,7 @@ def main() -> int:
 
     OUT_MD.write_text("\n".join(lines) + "\n", encoding="utf-8")
     payload = {
-        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "generated_at": datetime.now(UTC).isoformat(),
         "c_targets": ct,
         "biological": bio,
         "artificial": art,

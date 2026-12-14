@@ -55,9 +55,7 @@ def load_permutation_from_file(perm_path: Path) -> torch.Tensor:
         perm = raw
     perm = perm.detach().cpu().long().reshape(-1)
     if perm.numel() != PIXELS_PER_IMAGE:
-        raise ValueError(
-            f"{path}: perm length {perm.numel()} != {PIXELS_PER_IMAGE}"
-        )
+        raise ValueError(f"{path}: perm length {perm.numel()} != {PIXELS_PER_IMAGE}")
     if perm.unique().numel() != PIXELS_PER_IMAGE:
         raise ValueError(f"{path}: perm is not a valid permutation of 784 indices")
     return perm
@@ -216,9 +214,7 @@ def run_build_sequence_cache(
     p = int(pixels_per_step if pixels_per_step is not None else cfg.pixels_per_step)
 
     if dataset == "fashion_mnist" and reuse_perm is None:
-        raise ValueError(
-            "fashion_mnist requires --reuse-perm (canonical MNIST perm_784.pt)."
-        )
+        raise ValueError("fashion_mnist requires --reuse-perm (canonical MNIST perm_784.pt).")
 
     perm_source = str(reuse_perm.resolve()) if reuse_perm is not None else "perm_seed"
     perm = resolve_permutation(
@@ -229,9 +225,7 @@ def run_build_sequence_cache(
     )
 
     data = _load_sequence_data(cfg, dataset)
-    return _save_cache_for_p(
-        cfg, data, perm, p, dataset=dataset, perm_source=perm_source
-    )
+    return _save_cache_for_p(cfg, data, perm, p, dataset=dataset, perm_source=perm_source)
 
 
 def run_build_sequence_caches(
@@ -242,9 +236,7 @@ def run_build_sequence_caches(
     reuse_perm: Path | None = None,
 ) -> list[Path]:
     if dataset == "fashion_mnist" and reuse_perm is None:
-        raise ValueError(
-            "fashion_mnist requires --reuse-perm (canonical MNIST perm_784.pt)."
-        )
+        raise ValueError("fashion_mnist requires --reuse-perm (canonical MNIST perm_784.pt).")
 
     cfg.artifacts_dir.mkdir(parents=True, exist_ok=True)
     perm_source = str(reuse_perm.resolve()) if reuse_perm is not None else "perm_seed"
@@ -258,9 +250,7 @@ def run_build_sequence_caches(
     paths: list[Path] = []
     for p in pixels_per_steps:
         paths.append(
-            _save_cache_for_p(
-                cfg, data, perm, int(p), dataset=dataset, perm_source=perm_source
-            )
+            _save_cache_for_p(cfg, data, perm, int(p), dataset=dataset, perm_source=perm_source)
         )
     return paths
 

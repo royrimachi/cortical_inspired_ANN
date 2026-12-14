@@ -89,14 +89,16 @@ print('art p28:', len(art_p28), '| art p14:', len(art_p14))
 display(tc.pairing_table(CTX))
 """
         ),
-        md("## Section 1 — Theoretical sizing & capacity match\n\nClosed forms for dense artificial models (`nn.Linear` input projection + recurrent core + readout):\n\n- **RNN:** $2H^2 + (p+13)H + 10$ → p=28: $41H$; p=14: $27H$\n- **GRU:** $6H^2 + (p+17)H + 10$ → p=28: $45H$; p=14: $31H$\n\nBio **B** (gradient-active) comes from sparse plasticity ledgers; art **H** from `solve_hidden_size(target_B, input_dim=p)`."),
+        md(
+            "## Section 1 — Theoretical sizing & capacity match\n\nClosed forms for dense artificial models (`nn.Linear` input projection + recurrent core + readout):\n\n- **RNN:** $2H^2 + (p+13)H + 10$ → p=28: $41H$; p=14: $27H$\n- **GRU:** $6H^2 + (p+17)H + 10$ → p=28: $45H$; p=14: $31H$\n\nBio **B** (gradient-active) comes from sparse plasticity ledgers; art **H** from `solve_hidden_size(target_B, input_dim=p)`."
+        ),
         code(
-            f"""from nn_model_artificial.param_match import solve_hidden_size
+            """from nn_model_artificial.param_match import solve_hidden_size
 
 model_type = CTX.cfg['model_type']
 for p in (28, 14):
     coef = tc.art_linear_coef(p, model_type)
-    print(f'p={{p}}: linear coef = input_dim+{{13 if model_type==\"rnn\" else 17}} = {{coef}}')
+    print(f'p={p}: linear coef = input_dim+{13 if model_type==\"rnn\" else 17} = {coef}')
     for art_id, art_row in sorted(CTX.art_rows.items()):
         if tc.pixels_from_run_id(art_id) != p:
             continue
@@ -104,15 +106,17 @@ for p in (28, 14):
         tb = int(art_row['reference_target_B'])
         h_s, actual, delta = solve_hidden_size(tb, model_type=model_type, input_dim=p)
         v = tc.verify_art_params(model_type, h, input_dim=p, paths=PATHS)
-        print(f'  {{art_id}}: target_B={{tb}} manifest_H={{h}} solve_H={{h_s}}')
-        print(f'    formula={{v[\"formula\"]}} pytorch={{v[\"pytorch_trainable\"]}} grad_active={{v[\"gradient_active\"]}}')
+        print(f'  {art_id}: target_B={tb} manifest_H={h} solve_H={h_s}')
+        print(f'    formula={v[\"formula\"]} pytorch={v[\"pytorch_trainable\"]} grad_active={v[\"gradient_active\"]}')
         assert v['formula'] == v['pytorch_trainable'] == v['count_baseline_params']
         assert h == h_s or abs(actual - tb) == abs(int(art_row.get('abs_delta_vs_B', delta)))
 
 display(tc.pairing_table(CTX))
 """
         ),
-        md("## Section 2 — p=28 nominal regime\n\nProtocol audit, telemetry recomputation from `metrics.csv`, intra-bio axis sweep (7 variants), and **fair** bio↔art rows (manifest-linked, B-matched)."),
+        md(
+            "## Section 2 — p=28 nominal regime\n\nProtocol audit, telemetry recomputation from `metrics.csv`, intra-bio axis sweep (7 variants), and **fair** bio↔art rows (manifest-linked, B-matched)."
+        ),
         code(
             """protocol_rows = []
 for rid, d in CTX.bio_dirs.items():
@@ -146,7 +150,9 @@ if not fair_p28.empty:
     display(fair_p28[['axis', 'bio_run_id', 'art_run_id', 'bio_B', 'target_B', 'bio_val_acc', 'art_val_acc', 'delta_bio_minus_art', 'B_ok']])
 """
         ),
-        md("### Early stopping (p=28)\n\nEpoch at CSV argmax vs `epochs_completed` / `stop_reason`."),
+        md(
+            "### Early stopping (p=28)\n\nEpoch at CSV argmax vs `epochs_completed` / `stop_reason`."
+        ),
         code(
             """if not fair_p28.empty:
     fig, ax = plt.subplots(figsize=(10, 4))
@@ -239,17 +245,17 @@ if not delta_pp.empty:
         ),
         md("## Section 5 — Verification & interpretation"),
         code(
-            f"""# Final asserts
-assert len(bio_p28) == 7, f'expected 7 bio p28, got {{len(bio_p28)}}'
-assert len(art_p28) == 2, f'expected 2 art p28, got {{len(art_p28)}}'
+            """# Final asserts
+assert len(bio_p28) == 7, f'expected 7 bio p28, got {len(bio_p28)}'
+assert len(art_p28) == 2, f'expected 2 art p28, got {len(art_p28)}'
 assert len(bio_p14) >= 1, 'missing bio p14 baseline'
 assert len(art_p14) >= 1, 'missing art p14 baseline'
 assert (PATHS.artifacts_dir / 'topology.pt').is_file()
 
 p28_audits = [tc.audit_metrics(d, 'biological' if rid in CTX.bio_dirs else 'artificial')
-              for rid, d in {{**CTX.bio_dirs, **CTX.art_dirs}}.items() if tc.pixels_from_run_id(rid)==28]
+              for rid, d in {**CTX.bio_dirs, **CTX.art_dirs}.items() if tc.pixels_from_run_id(rid)==28]
 failed = [a['run_id'] for a in p28_audits if a['telemetry_status'] != 'ok']
-assert not failed, f'telemetry drift: {{failed}}'
+assert not failed, f'telemetry drift: {failed}'
 
 if not fair_p28.empty:
     assert (fair_p28['bio_B'] == fair_p28['target_B']).all(), 'fair p28 rows must match B'
@@ -301,7 +307,11 @@ if test_errors:
 def main() -> None:
     nb_dir = Path(__file__).resolve().parent
     specs = [
-        ("08_rnnfull_bio_vs_art_comparison.ipynb", "rnn", "RNN-full biological vs artificial Elman"),
+        (
+            "08_rnnfull_bio_vs_art_comparison.ipynb",
+            "rnn",
+            "RNN-full biological vs artificial Elman",
+        ),
         ("10_gru_bio_vs_artificial_p28_bmatch.ipynb", "gru", "GRU-bio vs artificial GRU"),
     ]
     for fname, family, title in specs:

@@ -1,8 +1,8 @@
 import ast
 import inspect
 
-from nn_model_biological.gru_bio.cell import CorticallyGatedResidualGRUCell
 from nn_model_biological.common.dense_gates import DenseGateStack
+from nn_model_biological.gru_bio.cell import CorticallyGatedResidualGRUCell
 
 
 def _has_for_over_blocks(source: str) -> bool:

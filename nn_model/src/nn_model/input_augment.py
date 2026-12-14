@@ -75,9 +75,7 @@ def apply_train_augment(
     if spec.noise_sigma > 0:
         out = apply_gaussian_noise(out, spec.noise_sigma)
     if spec.packet_drop_frac > 0:
-        out = apply_packet_silence(
-            out, spec.packet_drop_frac, pixels_per_step=pixels_per_step
-        )
+        out = apply_packet_silence(out, spec.packet_drop_frac, pixels_per_step=pixels_per_step)
     return out
 
 

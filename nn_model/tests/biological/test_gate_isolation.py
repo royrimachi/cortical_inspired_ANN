@@ -1,7 +1,5 @@
 import torch
 
-from nn_model_biological.common.bin_roles import column_mask_from_bins
-
 
 def test_pv_only_affects_pre_r(toy_cell, toy_topo):
     offsets = toy_cell.offsets

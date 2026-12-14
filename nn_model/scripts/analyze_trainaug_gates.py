@@ -101,7 +101,7 @@ def main() -> None:
         ("z_sat_low_frac", "Fraction $z_t < 0.05$"),
     ]
     colors = {"baseline": "#1565C0", "trainaug_noise": "#C62828"}
-    for ax, (col, title) in zip(axes.flat, metrics):
+    for ax, (col, title) in zip(axes.flat, metrics, strict=False):
         for cond, grp in agg.groupby("condition"):
             ax.plot(
                 grp["timestep"],

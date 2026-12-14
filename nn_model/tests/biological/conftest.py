@@ -7,7 +7,6 @@ from pathlib import Path
 import numpy as np
 import pytest
 import torch
-
 from nn_model_biological.common.artifacts import V2Topology, load_v2_artifacts
 from nn_model_biological.config import BioCellConfig
 
@@ -108,12 +107,7 @@ def toy_cell(toy_topo: V2Topology) -> torch.nn.Module:
 
 @pytest.fixture
 def prod_artifacts_dir() -> Path | None:
-    p = (
-        Path(__file__).resolve().parents[2]
-        / ".."
-        / "cortical_v2_prep"
-        / "artifacts"
-    ).resolve()
+    p = (Path(__file__).resolve().parents[2] / ".." / "cortical_v2_prep" / "artifacts").resolve()
     if (p / "topology.pt").is_file():
         return p
     alt = Path(__file__).resolve().parents[3] / "cortical_v2_prep" / "artifacts"

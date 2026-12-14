@@ -140,4 +140,3 @@ Use a small controlled grid:
 - `docs/v2_mathematical_physics.md`
 - `docs/v2_training_methodology.md`
 - `docs/biological_experiments.md`
-

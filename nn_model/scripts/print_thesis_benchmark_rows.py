@@ -27,9 +27,7 @@ def _row(
     stop: str | None = None,
 ) -> str:
     ep_col = str(epochs) if stop is None or stop == "completed" else f"{epochs}*"
-    return (
-        f"{label} & {ep_col} & {best_ep} & {_pct(val)} & {_pct(test)} & {h} \\\\"
-    )
+    return f"{label} & {ep_col} & {best_ep} & {_pct(val)} & {_pct(test)} & {h} \\\\"
 
 
 def main() -> int:
@@ -60,7 +58,16 @@ def main() -> int:
     print(r"\midrule")
 
     cort = families.get("cortical", {})
-    print(_row("Cortical (ref.)", cort_epochs, int(cort.get("best_epoch", 0)), cort.get("best_val_acc"), cort.get("test_acc"), args.cortical_h))
+    print(
+        _row(
+            "Cortical (ref.)",
+            cort_epochs,
+            int(cort.get("best_epoch", 0)),
+            cort.get("best_val_acc"),
+            cort.get("test_acc"),
+            args.cortical_h,
+        )
+    )
 
     for fam, tag in (("gru", "GRU"), ("rnn", "RNN")):
         data = families.get(fam, {})

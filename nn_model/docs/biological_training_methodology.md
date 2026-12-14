@@ -121,4 +121,3 @@ Gatekeeper behavior in V2:
 - `docs/v2_mathematical_physics.md`
 - `docs/v2_design_decisions.md`
 - `docs/biological_experiments.md`
-

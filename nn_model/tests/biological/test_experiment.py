@@ -2,13 +2,11 @@
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 import pandas as pd
 import pytest
 import torch
-
 from nn_model_biological.common.experiment import RunSpec, run_experiment
 
 
@@ -45,9 +43,7 @@ def test_experiment_writes_metrics_and_epoch0_empty_train(
     art.mkdir()
     # Copy topology not needed if we point cell to existing — use m2 toy via mock:
     # run_experiment needs topology.pt — skip if we can't build quickly
-    topo_files = (
-        Path(__file__).resolve().parents[3] / "cortical_v2_prep" / "artifacts"
-    )
+    topo_files = Path(__file__).resolve().parents[3] / "cortical_v2_prep" / "artifacts"
     if not (topo_files / "topology.pt").is_file():
         pytest.skip("prod topology required for from_artifacts")
     import shutil

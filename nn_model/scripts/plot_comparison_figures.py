@@ -101,7 +101,14 @@ def plot_fair_pair_summary_bars(out_path: Path) -> None:
     std_vals = [_val_acc(m["art"]) for _, _, m in pairs]
 
     fig, ax = plt.subplots(figsize=(9, 5))
-    ax.bar(x - width / 2, bio_vals, width, label=STYLE["bio"]["label"], color=STYLE["bio"]["color"], edgecolor="0.25")
+    ax.bar(
+        x - width / 2,
+        bio_vals,
+        width,
+        label=STYLE["bio"]["label"],
+        color=STYLE["bio"]["color"],
+        edgecolor="0.25",
+    )
     ax.bar(
         x + width / 2,
         std_vals,
@@ -118,7 +125,7 @@ def plot_fair_pair_summary_bars(out_path: Path) -> None:
     ax.grid(True, axis="y", alpha=0.3)
     ax.legend(loc="lower right")
 
-    for i, (bv, sv) in enumerate(zip(bio_vals, std_vals)):
+    for i, (bv, sv) in enumerate(zip(bio_vals, std_vals, strict=False)):
         delta = bv - sv
         ymax = max(bv, sv)
         ax.annotate(
@@ -145,7 +152,7 @@ def plot_fair_pair_curves_grid(out_path: Path) -> None:
         ("Bio RNN", 14, 56, FAIR_P14["rnn"]),
     ]
     fig, axes = plt.subplots(2, 2, figsize=(11, 8), sharey=True)
-    for ax, (fam, p, t, mapping) in zip(axes.flat, panels):
+    for ax, (fam, p, t, mapping) in zip(axes.flat, panels, strict=False):
         _plot_pair_curve(ax, mapping["bio"], side="bio", label="Bio")
         _plot_pair_curve(ax, mapping["art"], side="standard", label="Standard")
         ax.set_title(f"{fam}, $p={p}$, $T={t}$", fontweight="bold")
@@ -155,7 +162,9 @@ def plot_fair_pair_curves_grid(out_path: Path) -> None:
         ax.legend(loc="lower right", fontsize=8)
     axes[0, 0].set_ylabel("Validation accuracy")
     axes[1, 0].set_ylabel("Validation accuracy")
-    fig.suptitle("Learning curves: Bio vs standard (matched $N_{\\mathrm{grad}}$)", fontweight="bold", y=1.01)
+    fig.suptitle(
+        "Learning curves: Bio vs standard (matched $N_{\\mathrm{grad}}$)", fontweight="bold", y=1.01
+    )
     fig.tight_layout()
     fig.savefig(out_path, dpi=200, bbox_inches="tight")
     plt.close(fig)
@@ -228,7 +237,7 @@ def plot_bio_std_stress_panel(out_path: Path) -> None:
                     "art": TRAINAUG[fam]["art_base" if c == "baseline" else f"art_{c}"],
                 },
             )
-            for lbl, c in zip(cond_labels, conditions)
+            for lbl, c in zip(cond_labels, conditions, strict=False)
         ]
         _plot_bio_std_pair_bars(
             ax,
@@ -254,7 +263,7 @@ def plot_random_conn_bars(out_path: Path) -> None:
     x = np.arange(len(conn_keys))
     width = 0.5
 
-    for ax, fam, fam_label in zip(axes, ("gru", "rnn"), ("Bio GRU", "Bio RNN")):
+    for ax, fam, fam_label in zip(axes, ("gru", "rnn"), ("Bio GRU", "Bio RNN"), strict=False):
         vals = [_val_acc(RANDOM_CONN[fam][key]) for key in conn_keys]
         colors = [CONN_COLORS[k] for k in conn_keys]
         ax.bar(x, vals, width, color=colors, edgecolor="0.25")
@@ -263,8 +272,16 @@ def plot_random_conn_bars(out_path: Path) -> None:
         ax.set_ylim(0.93, 0.96)
         ax.set_title(fam_label, fontweight="bold", fontsize=10)
         ax.grid(True, axis="y", alpha=0.3)
-        for xi, val in zip(x, vals):
-            ax.annotate(f"{val:.4f}", (xi, val), ha="center", va="bottom", fontsize=8, xytext=(0, 2), textcoords="offset points")
+        for xi, val in zip(x, vals, strict=False):
+            ax.annotate(
+                f"{val:.4f}",
+                (xi, val),
+                ha="center",
+                va="bottom",
+                fontsize=8,
+                xytext=(0, 2),
+                textcoords="offset points",
+            )
 
     axes[0].set_ylabel("Validation accuracy ($p=28$)")
     fig.suptitle("Connectivity ablation: brain vs random-matched wiring", fontweight="bold", y=1.02)
@@ -280,7 +297,9 @@ def main() -> None:
     plot_fair_pair_curves_grid(MEMORIA_FIGURES / "fair_pair_curves_grid.png")
     plot_bio_std_stress_panel(MEMORIA_FIGURES / "stress_comparisons_panel.png")
     plot_random_conn_bars(MEMORIA_FIGURES / "random_conn_comparison_bars.png")
-    print("Comparison figures (bars, curves, stress, random-conn) done. Run export_chapter9_analysis.py for prefix grid.")
+    print(
+        "Comparison figures (bars, curves, stress, random-conn) done. Run export_chapter9_analysis.py for prefix grid."
+    )
 
 
 if __name__ == "__main__":

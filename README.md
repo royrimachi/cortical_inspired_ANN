@@ -26,6 +26,8 @@ uv run pre-commit install
 uv run cortical-v2-prep --help
 
 make lint               # ruff
+make format             # apply Ruff fixes, organize imports, and format
+make format-check       # check Ruff fixes/imports and formatting
 make type               # mypy (typed core: cortical_v2_prep/src, nn_model/src)
 make test               # pytest for all three components
 make check              # lint + type + test
