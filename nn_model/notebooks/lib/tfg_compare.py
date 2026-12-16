@@ -170,7 +170,29 @@ def load_thesis_or_master_runs(paths: StudyPaths) -> list[dict]:
     manifest = resolve_suite_manifest(paths)
     if manifest is None:
         return []
-    return load_json(manifest).get("runs", [])
+    runs = load_json(manifest).get("runs", [])
+
+    meta_by_id: dict[str, dict] = {}
+    for aux_path in (
+        paths.grids_dir / MASTER_MANIFEST,
+        paths.grids_dir / "thesis_suite" / "hyperparams.json",
+    ):
+        if aux_path.is_file():
+            for aux_row in load_json(aux_path).get("runs", []):
+                rid = str(aux_row.get("run_id", ""))
+                if rid:
+                    meta_by_id.setdefault(rid, aux_row)
+
+    enriched: list[dict] = []
+    for raw in runs:
+        row = dict(raw)
+        aux = meta_by_id.get(str(row.get("run_id", "")))
+        if aux:
+            for key in ("linked_bio_run_ids", "solved_trainable", "abs_delta_vs_B"):
+                if not row.get(key) and aux.get(key) is not None:
+                    row[key] = aux[key]
+        enriched.append(row)
+    return enriched
 
 
 def resolve_run_dir(run_id: str, paths: StudyPaths) -> Path | None:
@@ -643,15 +665,17 @@ def delta_pp_table(ctx: StudyContext) -> pd.DataFrame:
     bio_p28 = f"{fc['bio_prefix']}_H512_p28_fixedk_pure_builtin_baseline"
     bio_p14 = fc["bio_p14_baseline_id"]
 
+    art_p14 = ctx.bio_to_art.get(bio_p14) or next(
+        (aid for aid in ctx.art_rows if pixels_from_run_id(aid) == 14 and "fashion" not in aid),
+        None,
+    )
+
     for paradigm, p28_id, p14_id in [
         ("biological", bio_p28, bio_p14),
         (
             "artificial",
             _baseline_art_p28_id(ctx),
-            next(
-                (aid for aid in ctx.art_rows if pixels_from_run_id(aid) == 14),
-                None,
-            ),
+            art_p14,
         ),
     ]:
         if not p28_id or not p14_id:

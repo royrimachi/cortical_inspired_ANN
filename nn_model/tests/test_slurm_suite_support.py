@@ -412,3 +412,70 @@ def test_render_h512_progress_report_handles_all_45_art_runs(tmp_path: Path) -> 
     # _match_groups_table must remain scoped to the 4 clean-MNIST p=28 art controls
     mg = rep._match_groups_table()
     assert len(mg) == 4
+
+
+def test_tfg_compare_populates_bio_to_art_and_delta_pp(tmp_path: Path) -> None:
+    lib_dir = str((NN_MODEL_ROOT / "notebooks" / "lib").resolve())
+    if lib_dir not in sys.path:
+        sys.path.insert(0, lib_dir)
+    import tfg_compare as tc
+
+    paths = tc.init_paths(NN_MODEL_ROOT)
+    cases = [
+        (
+            "gru",
+            "art_gru_H512_p28_B11951",
+            "art_gru_H512_p14_B8871",
+            "gru_bio_H512_p28_fixedk_pure_builtin_baseline",
+            "gru_bio_H512_p14_fixedk_pure_builtin_baseline",
+        ),
+        (
+            "rnn",
+            "art_rnn_H512_p28_B10927",
+            "art_rnn_H512_p14_B7847",
+            "rnn_bio_full_H512_p28_fixedk_pure_builtin_baseline",
+            "rnn_bio_full_H512_p14_fixedk_pure_builtin_baseline",
+        ),
+    ]
+    gru_ctx = None
+    for family, art_p28, art_p14, bio_p28, bio_p14 in cases:
+        ctx = tc.build_study(family, paths)
+        assert ctx.bio_to_art[bio_p28] == art_p28
+        assert ctx.bio_to_art[bio_p14] == art_p14
+        assert tc._baseline_art_p28_id(ctx) == art_p28
+        if family == "gru":
+            gru_ctx = ctx
+
+    assert gru_ctx is not None
+
+    def _make_fake_run(rid: str, val_acc: float) -> Path:
+        d = tmp_path / rid
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "config.json").write_text(
+            json.dumps(
+                {"run_id": rid, "stop_reason": "early_stop_patience", "epochs_completed": 5}
+            ),
+            encoding="utf-8",
+        )
+        (d / "best_meta.json").write_text(
+            json.dumps({"epoch": 5, "val_acc": val_acc}),
+            encoding="utf-8",
+        )
+        (d / "metrics.csv").write_text(
+            f"epoch,train_loss,train_acc,val_loss,val_acc\n5,0.2,0.95,0.2,{val_acc}\n",
+            encoding="utf-8",
+        )
+        return d
+
+    gru_ctx.bio_dirs["gru_bio_H512_p28_fixedk_pure_builtin_baseline"] = _make_fake_run(
+        "gru_bio_H512_p28_fixedk_pure_builtin_baseline", 0.9454
+    )
+    gru_ctx.bio_dirs["gru_bio_H512_p14_fixedk_pure_builtin_baseline"] = _make_fake_run(
+        "gru_bio_H512_p14_fixedk_pure_builtin_baseline", 0.9040
+    )
+    gru_ctx.art_dirs["art_gru_H512_p28_B11951"] = _make_fake_run("art_gru_H512_p28_B11951", 0.9478)
+    gru_ctx.art_dirs["art_gru_H512_p14_B8871"] = _make_fake_run("art_gru_H512_p14_B8871", 0.9360)
+
+    df = tc.delta_pp_table(gru_ctx)
+    assert len(df) == 2
+    assert set(df["paradigm"]) == {"biological", "artificial"}
